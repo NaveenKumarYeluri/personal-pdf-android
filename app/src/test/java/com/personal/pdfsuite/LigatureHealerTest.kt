@@ -1,0 +1,29 @@
+package com.personal.pdfsuite.pdf
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class LigatureHealerTest {
+
+    @Test
+    fun heal_repairsStandardUnicodeLigatures() {
+        assertEquals(
+            "official office waffle muffin first",
+            LigatureHealer.heal("o\uFB03cial o\uFB03ce wa\uFB04e mu\uFB03n \uFB01rst")
+        )
+    }
+
+    @Test
+    fun heal_repairsBrokenCalibriCMapTokens() {
+        assertEquals(
+            "Partition Implementation specific different difficult",
+            LigatureHealer.heal("Par\u019fon Implementa\u019fon spe\ufffdc dif\ufffderent dif\ufffdcult")
+        )
+    }
+
+    @Test
+    fun toWinAnsiSafe_normalizesSmartTypography() {
+        val input = "\u201CHello \u2014 World\u201D \u2022 Item\u2026"
+        assertEquals("\"Hello - World\" * Item...", LigatureHealer.toWinAnsiSafe(input))
+    }
+}

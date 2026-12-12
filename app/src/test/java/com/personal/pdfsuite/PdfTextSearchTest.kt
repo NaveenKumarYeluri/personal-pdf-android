@@ -1,0 +1,57 @@
+package com.personal.pdfsuite.pdf
+
+import com.personal.pdfsuite.model.NormRect
+import com.personal.pdfsuite.model.TextWordBox
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class PdfTextSearchTest {
+
+    private fun samplePages(): List<ExtractedPageText> {
+        val p0Words = listOf(
+            TextWordBox("Personal", NormRect(0.10f, 0.10f, 0.25f, 0.13f)),
+            TextWordBox("PDF", NormRect(0.26f, 0.10f, 0.34f, 0.13f)),
+            TextWordBox("Suite", NormRect(0.35f, 0.10f, 0.45f, 0.13f)),
+            TextWordBox("signature", NormRect(0.10f, 0.20f, 0.24f, 0.23f)),
+            TextWordBox("signatures", NormRect(0.25f, 0.20f, 0.41f, 0.23f))
+        )
+        val p1Words = listOf(
+            TextWordBox("PDF", NormRect(0.12f, 0.15f, 0.22f, 0.18f)),
+            TextWordBox("Encryption", NormRect(0.23f, 0.15f, 0.42f, 0.18f))
+        )
+        return listOf(
+            ExtractedPageText(0, "Personal PDF Suite signature signatures", p0Words),
+            ExtractedPageText(1, "PDF Encryption", p1Words)
+        )
+    }
+
+    @Test
+    fun searchPages_mergesSameLineWordsForPhraseMatch() {
+        val matches = PdfTextSearch.searchPages(samplePages(), "Personal PDF Suite")
+        assertEquals(1, matches.size)
+        assertEquals(0, matches.first().pageIndex)
+        assertEquals(1, matches.first().rects.size)
+        val r = matches.first().rects.first()
+        assertEquals(0.10f, r.left, 0.01f)
+        assertEquals(0.45f, r.right, 0.01f)
+    }
+
+    @Test
+    fun searchPages_respectsWholeWordAndCaseSensitivity() {
+        val pages = samplePages()
+        val insensitiveAll = PdfTextSearch.searchPages(pages, "signature", caseSensitive = false, wholeWord = false)
+        assertEquals(2, insensitiveAll.size)
+
+        val wholeWordOnly = PdfTextSearch.searchPages(pages, "signature", caseSensitive = false, wholeWord = true)
+        assertEquals(1, wholeWordOnly.size)
+
+        val caseSensitiveMiss = PdfTextSearch.searchPages(pages, "personal", caseSensitive = true, wholeWord = false)
+        assertTrue(caseSensitiveMiss.isEmpty())
+    }
+
+    @Test
+    fun searchPages_emptyQueryReturnsEmptyList() {
+        assertTrue(PdfTextSearch.searchPages(samplePages(), "   ").isEmpty())
+    }
+}
