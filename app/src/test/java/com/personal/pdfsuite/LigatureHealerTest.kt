@@ -16,8 +16,8 @@ class LigatureHealerTest {
     @Test
     fun heal_repairsBrokenCalibriCMapTokens() {
         assertEquals(
-            "Partition Implementation specific different difficult",
-            LigatureHealer.heal("Par\u019fon Implementa\u019fon spe\ufffdc dif\ufffderent dif\ufffdcult")
+            "Partition partition Implementation specific different difficult",
+            LigatureHealer.heal("Par\u019f\u019fon par\ufffd\ufffdon Implementa\u019fon spe\ufffdc dif\ufffderent dif\ufffdcult")
         )
     }
 
