@@ -1,0 +1,327 @@
+package com.personal.pdfsuite.model
+
+import java.util.UUID
+
+fun newItemId(): String = UUID.randomUUID().toString().replace("-", "").take(12)
+
+enum class ThemeMode(val label: String) {
+    LIGHT("Light"),
+    DARK("Dark"),
+    SYSTEM("System")
+}
+
+enum class AccentPreset(val key: String, val label: String, val colorArgb: Long) {
+    CRIMSON("crimson", "Acrobat Crimson", 0xFFEA2E3F),
+    ROYAL_BLUE("blue", "Royal Blue", 0xFF2563EB),
+    EMERALD("emerald", "Emerald Green", 0xFF059669),
+    AMETHYST("amethyst", "Amethyst Purple", 0xFF7C3AED),
+    AMBER("amber", "Sunset Amber", 0xFFD97706),
+    OCEAN_TEAL("teal", "Ocean Teal", 0xFF0D9488),
+    SLATE("slate", "Slate Gray", 0xFF475569);
+
+    companion object {
+        fun fromKey(key: String?): AccentPreset =
+            entries.firstOrNull { it.key == key } ?: CRIMSON
+    }
+}
+
+enum class BottomNavTab {
+    READ,
+    ANNOTATE,
+    SIGN_EDIT,
+    TOOLS
+}
+
+enum class ToolMode(val label: String, val isDragDrawing: Boolean = false, val isTextMarkup: Boolean = false) {
+    READ("Read & Select"),
+    PEN("Freehand Pen", isDragDrawing = true),
+    HIGHLIGHTER("Highlighter", isDragDrawing = true),
+    ERASER("Eraser", isDragDrawing = true),
+    HIGHLIGHT_TEXT("Highlight Text", isTextMarkup = true),
+    UNDERLINE_TEXT("Underline Text", isTextMarkup = true),
+    STRIKETHROUGH_TEXT("Strikethrough Text", isTextMarkup = true),
+    STICKY_NOTE("Sticky Note"),
+    TEXT_BOX("Add Text Box"),
+    RECTANGLE("Rectangle", isDragDrawing = true),
+    ELLIPSE("Ellipse / Circle", isDragDrawing = true),
+    LINE("Line", isDragDrawing = true),
+    ARROW("Arrow", isDragDrawing = true),
+    SIGNATURE("Place Signature"),
+    STAMP("Place Stamp"),
+    WHITEOUT("Whiteout Box", isDragDrawing = true),
+    REDACT("Redaction Box", isDragDrawing = true)
+}
+
+enum class ShapeType {
+    RECTANGLE,
+    ELLIPSE,
+    LINE,
+    ARROW
+}
+
+enum class TextMarkupType {
+    HIGHLIGHT,
+    UNDERLINE,
+    STRIKETHROUGH
+}
+
+enum class StampKind {
+    TEXT_STAMP,
+    SIGNATURE_IMAGE
+}
+
+enum class TextBoxAlign(val label: String) {
+    LEFT("Left"),
+    CENTER("Center"),
+    RIGHT("Right")
+}
+
+enum class BatesPosition(val key: String, val label: String) {
+    TOP_LEFT("top-left", "Top Left"),
+    TOP_CENTER("top-center", "Top Center"),
+    TOP_RIGHT("top-right", "Top Right"),
+    BOTTOM_LEFT("bottom-left", "Bottom Left"),
+    BOTTOM_CENTER("bottom-center", "Bottom Center"),
+    BOTTOM_RIGHT("bottom-right", "Bottom Right")
+}
+
+data class NormPoint(
+    val x: Float,
+    val y: Float
+)
+
+data class NormRect(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float
+) {
+    val width: Float get() = (right - left).coerceAtLeast(0.001f)
+    val height: Float get() = (bottom - top).coerceAtLeast(0.001f)
+
+    fun normalized(): NormRect = NormRect(
+        left = minOf(left, right).coerceIn(0f, 1f),
+        top = minOf(top, bottom).coerceIn(0f, 1f),
+        right = maxOf(left, right).coerceIn(0f, 1f),
+        bottom = maxOf(top, bottom).coerceIn(0f, 1f)
+    )
+
+    fun contains(nx: Float, ny: Float, pad: Float = 0.015f): Boolean =
+        nx >= left - pad && nx <= right + pad && ny >= top - pad && ny <= bottom + pad
+
+    fun intersects(other: NormRect): Boolean =
+        left <= other.right && right >= other.left && top <= other.bottom && bottom >= other.top
+}
+
+sealed interface SelectableOverlay {
+    val id: String
+    val pageIndex: Int
+    val locked: Boolean
+}
+
+data class InkStrokeItem(
+    val id: String = newItemId(),
+    val pageIndex: Int,
+    val points: List<NormPoint>,
+    val colorArgb: Long,
+    val strokeWidthPt: Float = 3f,
+    val opacity: Float = 1f,
+    val isHighlighter: Boolean = false
+)
+
+data class ShapeAnnotationItem(
+    override val id: String = newItemId(),
+    override val pageIndex: Int,
+    val type: ShapeType,
+    val rect: NormRect,
+    val colorArgb: Long = 0xFFEF4444,
+    val strokeWidthPt: Float = 2.5f,
+    val opacity: Float = 1f,
+    override val locked: Boolean = false
+) : SelectableOverlay
+
+data class TextMarkupItem(
+    val id: String = newItemId(),
+    val pageIndex: Int,
+    val type: TextMarkupType,
+    val rects: List<NormRect>,
+    val colorArgb: Long = 0xFFEAB308,
+    val opacity: Float = 0.38f
+)
+
+data class StickyNoteItem(
+    override val id: String = newItemId(),
+    override val pageIndex: Int,
+    val x: Float,
+    val y: Float,
+    val text: String = "Note",
+    val author: String = "Personal PDF Suite",
+    val colorArgb: Long = 0xFFFACC15,
+    override val locked: Boolean = false
+) : SelectableOverlay
+
+data class FloatingTextItem(
+    override val id: String = newItemId(),
+    override val pageIndex: Int,
+    val rect: NormRect,
+    val text: String,
+    val fontFamily: String = "Helvetica",
+    val fontSizePt: Float = 14f,
+    val colorArgb: Long = 0xFF000000,
+    val isBold: Boolean = false,
+    val isItalic: Boolean = false,
+    val align: TextBoxAlign = TextBoxAlign.LEFT,
+    override val locked: Boolean = false
+) : SelectableOverlay
+
+data class StampOverlayItem(
+    override val id: String = newItemId(),
+    override val pageIndex: Int,
+    val kind: StampKind,
+    val rect: NormRect,
+    val text: String = "",
+    val colorArgb: Long = 0xFFDC2626,
+    val fontSizePt: Float = 18f,
+    val opacity: Float = 0.9f,
+    val rotationDeg: Float = -8f,
+    val imagePath: String? = null,
+    override val locked: Boolean = false
+) : SelectableOverlay
+
+data class MaskBoxItem(
+    override val id: String = newItemId(),
+    override val pageIndex: Int,
+    val isRedaction: Boolean,
+    val rect: NormRect,
+    override val locked: Boolean = false
+) : SelectableOverlay
+
+data class DocumentAnnotationState(
+    val strokes: List<InkStrokeItem> = emptyList(),
+    val shapes: List<ShapeAnnotationItem> = emptyList(),
+    val markups: List<TextMarkupItem> = emptyList(),
+    val notes: List<StickyNoteItem> = emptyList(),
+    val textBoxes: List<FloatingTextItem> = emptyList(),
+    val stamps: List<StampOverlayItem> = emptyList(),
+    val masks: List<MaskBoxItem> = emptyList()
+) {
+    val isEmpty: Boolean
+        get() = strokes.isEmpty() && shapes.isEmpty() && markups.isEmpty() &&
+            notes.isEmpty() && textBoxes.isEmpty() && stamps.isEmpty() && masks.isEmpty()
+
+    val hasRedactions: Boolean
+        get() = masks.any { it.isRedaction }
+
+    val totalCount: Int
+        get() = strokes.size + shapes.size + markups.size + notes.size +
+            textBoxes.size + stamps.size + masks.size
+}
+
+data class PageInfo(
+    val pageIndex: Int,
+    val visualWidthPt: Float,
+    val visualHeightPt: Float,
+    val rotation: Int
+) {
+    val aspectRatio: Float get() = (visualWidthPt / visualHeightPt.coerceAtLeast(1f)).coerceIn(0.2f, 5f)
+}
+
+data class TextWordBox(
+    val text: String,
+    val rect: NormRect
+)
+
+data class SearchMatch(
+    val pageIndex: Int,
+    val snippet: String,
+    val rects: List<NormRect>
+)
+
+data class OutlineNode(
+    val id: String = newItemId(),
+    val title: String,
+    val pageIndex: Int,
+    val level: Int,
+    val isCustomBookmark: Boolean = false
+)
+
+data class FormFieldItem(
+    val qualifiedName: String,
+    val fieldType: String,
+    val value: String,
+    val isCheckBox: Boolean = false,
+    val isChecked: Boolean = false,
+    val isReadOnly: Boolean = false,
+    val options: List<String> = emptyList()
+)
+
+data class DocumentMetadata(
+    val title: String = "",
+    val author: String = "",
+    val subject: String = "",
+    val keywords: String = "",
+    val creator: String = "",
+    val producer: String = "",
+    val pageCount: Int = 0,
+    val isEncrypted: Boolean = false,
+    val fileSizeBytes: Long = 0L
+)
+
+data class PageOperation(
+    val originalIndex: Int?, // null => insert blank A4 page
+    val rotationDelta: Int = 0,
+    val isCopy: Boolean = false
+) {
+    fun displayLabel(): String {
+        val base = if (originalIndex != null) "Page ${originalIndex + 1}" else "Blank A4"
+        val copyTag = if (isCopy) " (Copy)" else ""
+        val normRot = ((rotationDelta % 360) + 360) % 360
+        val rotTag = if (normRot != 0) " (${normRot}°)" else ""
+        return "$base$copyTag$rotTag"
+    }
+}
+
+data class WatermarkConfig(
+    val text: String = "CONFIDENTIAL",
+    val angleDeg: Int = 45,
+    val opacity: Float = 0.25f,
+    val fontSizePt: Int = 48,
+    val colorArgb: Long = 0xFFDC2626
+)
+
+data class BatesConfig(
+    val format: String = "Page {page} of {total}",
+    val position: BatesPosition = BatesPosition.BOTTOM_CENTER,
+    val startNumber: Int = 1,
+    val prefix: String = "",
+    val fontSizePt: Int = 10,
+    val colorArgb: Long = 0xFF334155
+)
+
+data class RecentDocumentEntry(
+    val uriString: String,
+    val displayName: String,
+    val lastOpenedMs: Long,
+    val fileSizeBytes: Long
+)
+
+data class SavedSignatureEntry(
+    val id: String,
+    val label: String,
+    val filePath: String
+)
+
+data class ToolOptions(
+    val activeTool: ToolMode = ToolMode.READ,
+    val colorArgb: Long = 0xFFEF4444,
+    val highlighterColorArgb: Long = 0xFFFACC15,
+    val strokeWidthPt: Float = 4f,
+    val highlighterWidthPt: Float = 18f,
+    val opacity: Float = 1f,
+    val highlighterOpacity: Float = 0.38f,
+    val fontFamily: String = "Helvetica",
+    val fontSizePt: Float = 14f,
+    val activeStampText: String = "APPROVED",
+    val activeStampColorArgb: Long = 0xFF16A34A,
+    val activeSignaturePath: String? = null
+)
