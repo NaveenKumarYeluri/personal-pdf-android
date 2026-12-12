@@ -1,58 +1,1507 @@
 package com.personal.pdfsuite.ui
 
+import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.CallMerge
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.Redo
+import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkAdd
+import androidx.compose.material.icons.filled.BorderColor
+import androidx.compose.material.icons.filled.Build
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.Draw
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FitScreen
+import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.filled.NoteAdd
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.RotateRight
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.SaveAs
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.ZoomIn
+import androidx.compose.material.icons.filled.ZoomOut
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DrawerValue
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalDrawerSheet
+import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.personal.pdfsuite.model.AccentPreset
+import com.personal.pdfsuite.model.BottomNavTab
+import com.personal.pdfsuite.model.FloatingTextItem
+import com.personal.pdfsuite.model.MaskBoxItem
+import com.personal.pdfsuite.model.ShapeAnnotationItem
+import com.personal.pdfsuite.model.StampKind
+import com.personal.pdfsuite.model.StampOverlayItem
+import com.personal.pdfsuite.model.StickyNoteItem
+import com.personal.pdfsuite.model.ThemeMode
+import com.personal.pdfsuite.model.ToolMode
+import com.personal.pdfsuite.ui.components.AboutDialog
+import com.personal.pdfsuite.ui.components.AnnotateBottomSheet
+import com.personal.pdfsuite.ui.components.BatesDialog
+import com.personal.pdfsuite.ui.components.ConfirmRedactionDialog
+import com.personal.pdfsuite.ui.components.CustomStampDialog
+import com.personal.pdfsuite.ui.components.ExtractTextDialog
+import com.personal.pdfsuite.ui.components.FloatingTextDialog
+import com.personal.pdfsuite.ui.components.FormFillerDialog
+import com.personal.pdfsuite.ui.components.MergeDialog
+import com.personal.pdfsuite.ui.components.MetadataDialog
+import com.personal.pdfsuite.ui.components.OrganizerDialog
+import com.personal.pdfsuite.ui.components.PageJumpDialog
+import com.personal.pdfsuite.ui.components.PasswordUnlockDialog
+import com.personal.pdfsuite.ui.components.PdfPageCanvas
+import com.personal.pdfsuite.ui.components.ProtectPdfDialog
+import com.personal.pdfsuite.ui.components.SignEditBottomSheet
+import com.personal.pdfsuite.ui.components.SignatureStudioDialog
+import com.personal.pdfsuite.ui.components.SplitDialog
+import com.personal.pdfsuite.ui.components.SplitResultsDialog
+import com.personal.pdfsuite.ui.components.StickyNoteDialog
+import com.personal.pdfsuite.ui.components.ToolsHubBottomSheet
+import com.personal.pdfsuite.ui.components.WatermarkDialog
+import com.personal.pdfsuite.ui.theme.PdfSuiteTheme
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PdfSuiteApp() {
-    var selectedUri by remember { mutableStateOf<Uri?>(null) }
+fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val drawerState = rememberDrawerState(DrawerValue.Closed)
+    val snackbarHostState = remember { SnackbarHostState() }
+    val listState = rememberLazyListState()
+
+    var showOverflowMenu by remember { mutableStateOf(false) }
+    var showAnnotateSheet by remember { mutableStateOf(false) }
+    var showSignEditSheet by remember { mutableStateOf(false) }
+    var showToolsSheet by remember { mutableStateOf(false) }
+    var showSignatureStudio by remember { mutableStateOf(false) }
+    var showOrganizer by remember { mutableStateOf(false) }
+    var showWatermarkDialog by remember { mutableStateOf(false) }
+    var showBatesDialog by remember { mutableStateOf(false) }
+    var showSplitDialog by remember { mutableStateOf(false) }
+    var showMergeDialog by remember { mutableStateOf(false) }
+    var showProtectDialog by remember { mutableStateOf(false) }
+    var showMetadataDialog by remember { mutableStateOf(false) }
+    var showFormFillerDialog by remember { mutableStateOf(false) }
+    var showCustomStampDialog by remember { mutableStateOf(false) }
+    var showPageJumpDialog by remember { mutableStateOf(false) }
+    var showConfirmRedactions by remember { mutableStateOf(false) }
+    var showBookmarkPrompt by remember { mutableStateOf(false) }
+    var showAboutDialog by remember { mutableStateOf(false) }
+
     val openDocLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
-    ) { uri -> selectedUri = uri }
+    ) { uri ->
+        if (uri != null) {
+            viewModel.openPdfUri(uri)
+        }
+    }
 
-    MaterialTheme {
-        Scaffold(
-            topBar = {
-                TopAppBar(title = { Text("Personal PDF Suite (Android)") })
-            }
-        ) { innerPadding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(innerPadding)
-                    .padding(24.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = selectedUri?.toString() ?: "Open a PDF to view, annotate, sign, or organize",
-                    style = MaterialTheme.typography.bodyLarge
+    val createDocLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("*/*")
+    ) { destUri ->
+        if (destUri != null) {
+            viewModel.writePendingFileToUri(destUri)
+        } else {
+            viewModel.clearPendingCreateDoc()
+        }
+    }
+
+    // Trigger SAF CreateDocument when VM stages an output file
+    val pendingCreate = viewModel.pendingSaveFileForCreateDoc
+    LaunchedEffect(pendingCreate) {
+        if (pendingCreate != null) {
+            createDocLauncher.launch(viewModel.pendingCreateDocTitle)
+        }
+    }
+
+    // Snackbar delivery
+    val snackMsg = viewModel.snackbarMessage
+    LaunchedEffect(snackMsg) {
+        if (snackMsg != null) {
+            snackbarHostState.showSnackbar(snackMsg)
+            viewModel.consumeSnackbar()
+        }
+    }
+
+    // Programmatic scroll to page
+    val scrollEvent = viewModel.scrollToPageEvent
+    LaunchedEffect(scrollEvent) {
+        if (scrollEvent != null && viewModel.pages.isNotEmpty()) {
+            val target = scrollEvent.first.coerceIn(0, viewModel.pages.lastIndex)
+            listState.animateScrollToItem(target)
+            viewModel.clearScrollEvent()
+        }
+    }
+
+    // Keep currentPageIndex synced with visible LazyColumn item
+    val firstVisiblePage by remember {
+        derivedStateOf { listState.firstVisibleItemIndex }
+    }
+    LaunchedEffect(firstVisiblePage, viewModel.hasDocument) {
+        if (viewModel.hasDocument && viewModel.pages.isNotEmpty()) {
+            viewModel.currentPageIndex = firstVisiblePage.coerceIn(0, viewModel.pages.lastIndex)
+        }
+    }
+
+    PdfSuiteTheme(themeMode = viewModel.themeMode, accentPreset = viewModel.accentPreset) {
+        val accentColor = MaterialTheme.colorScheme.primary
+
+        ModalNavigationDrawer(
+            drawerState = drawerState,
+            gesturesEnabled = viewModel.hasDocument && !viewModel.toolOptions.activeTool.isDragDrawing,
+            drawerContent = {
+                AppNavigationDrawerContent(
+                    viewModel = viewModel,
+                    onJumpToPage = { idx ->
+                        viewModel.jumpToPage(idx)
+                        scope.launch { drawerState.close() }
+                    },
+                    onOpenPdf = {
+                        scope.launch { drawerState.close() }
+                        openDocLauncher.launch(arrayOf("application/pdf"))
+                    },
+                    onNewBlank = {
+                        scope.launch { drawerState.close() }
+                        viewModel.createBlankDocument()
+                    },
+                    onLoadSample = {
+                        scope.launch { drawerState.close() }
+                        viewModel.loadSampleDocument()
+                    },
+                    onOpenMerge = {
+                        scope.launch { drawerState.close() }
+                        showMergeDialog = true
+                    },
+                    onAddBookmark = {
+                        showBookmarkPrompt = true
+                    },
+                    onOpenMetadata = {
+                        scope.launch { drawerState.close() }
+                        showMetadataDialog = true
+                    },
+                    onOpenAbout = {
+                        scope.launch { drawerState.close() }
+                        showAboutDialog = true
+                    }
                 )
-                Spacer(modifier = Modifier.height(16.dp))
-                Button(onClick = { openDocLauncher.launch(arrayOf("application/pdf")) }) {
+            }
+        ) {
+            Scaffold(
+                snackbarHost = { SnackbarHost(snackbarHostState) },
+                topBar = {
+                    TopAppBar(
+                        navigationIcon = {
+                            IconButton(onClick = { scope.launch { drawerState.open() } }) {
+                                Icon(Icons.Filled.Menu, contentDescription = "Navigation Drawer")
+                            }
+                        },
+                        title = {
+                            Column {
+                                Text(
+                                    text = if (viewModel.hasDocument) {
+                                        val dirtyPrefix = if (viewModel.isDirty) "* " else ""
+                                        "$dirtyPrefix${viewModel.displayName}"
+                                    } else {
+                                        "Personal PDF Suite"
+                                    },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                                if (viewModel.hasDocument && viewModel.pages.isNotEmpty()) {
+                                    Text(
+                                        text = "Page ${viewModel.currentPageIndex + 1} of ${viewModel.pages.size} • ${(viewModel.zoomScale * 100).toInt()}%",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        },
+                        actions = {
+                            if (viewModel.hasDocument) {
+                                IconButton(onClick = {
+                                    viewModel.isSearchOpen = !viewModel.isSearchOpen
+                                }) {
+                                    Icon(Icons.Filled.Search, contentDescription = "Search")
+                                }
+                                if (viewModel.canUndo) {
+                                    IconButton(onClick = { viewModel.undo() }) {
+                                        Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Undo")
+                                    }
+                                }
+                                IconButton(onClick = { viewModel.prepareSaveToSourceOrPrompt() }) {
+                                    Icon(Icons.Filled.Save, contentDescription = "Save")
+                                }
+                                Box {
+                                    IconButton(onClick = { showOverflowMenu = true }) {
+                                        Icon(Icons.Filled.MoreVert, contentDescription = "More")
+                                    }
+                                    DropdownMenu(
+                                        expanded = showOverflowMenu,
+                                        onDismissRequest = { showOverflowMenu = false }
+                                    ) {
+                                        DropdownMenuItem(
+                                            text = { Text("Open Another PDF") },
+                                            leadingIcon = { Icon(Icons.Filled.FolderOpen, null) },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                openDocLauncher.launch(arrayOf("application/pdf"))
+                                            }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("Save As...") },
+                                            leadingIcon = { Icon(Icons.Filled.SaveAs, null) },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                viewModel.prepareSaveAsPrompt()
+                                            }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("Share PDF") },
+                                            leadingIcon = { Icon(Icons.Filled.Share, null) },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                viewModel.shareCurrentDocument(context)
+                                            }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("Print") },
+                                            leadingIcon = { Icon(Icons.Filled.Print, null) },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                viewModel.printCurrentDocument(context)
+                                            }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("Document Properties") },
+                                            leadingIcon = { Icon(Icons.Filled.Info, null) },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                showMetadataDialog = true
+                                            }
+                                        )
+                                        if (viewModel.canRedo) {
+                                            DropdownMenuItem(
+                                                text = { Text("Redo") },
+                                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.Redo, null) },
+                                                onClick = {
+                                                    showOverflowMenu = false
+                                                    viewModel.redo()
+                                                }
+                                            )
+                                        }
+                                        HorizontalDivider()
+                                        DropdownMenuItem(
+                                            text = { Text("Close Document") },
+                                            leadingIcon = { Icon(Icons.Filled.Close, null) },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                viewModel.closeDocument()
+                                            }
+                                        )
+                                    }
+                                }
+                            } else {
+                                IconButton(onClick = { openDocLauncher.launch(arrayOf("application/pdf")) }) {
+                                    Icon(Icons.Filled.FolderOpen, contentDescription = "Open PDF")
+                                }
+                            }
+                        }
+                    )
+                },
+                bottomBar = {
+                    if (viewModel.hasDocument) {
+                        NavigationBar {
+                            NavigationBarItem(
+                                selected = viewModel.activeTab == BottomNavTab.READ &&
+                                    viewModel.toolOptions.activeTool == ToolMode.READ,
+                                onClick = {
+                                    viewModel.activeTab = BottomNavTab.READ
+                                    viewModel.selectTool(ToolMode.READ)
+                                },
+                                icon = { Icon(Icons.Filled.Visibility, contentDescription = "Read") },
+                                label = { Text("Read") }
+                            )
+                            NavigationBarItem(
+                                selected = viewModel.activeTab == BottomNavTab.ANNOTATE,
+                                onClick = {
+                                    viewModel.activeTab = BottomNavTab.ANNOTATE
+                                    showAnnotateSheet = true
+                                },
+                                icon = { Icon(Icons.Filled.Draw, contentDescription = "Annotate") },
+                                label = { Text("Annotate") }
+                            )
+                            NavigationBarItem(
+                                selected = viewModel.activeTab == BottomNavTab.SIGN_EDIT,
+                                onClick = {
+                                    viewModel.activeTab = BottomNavTab.SIGN_EDIT
+                                    showSignEditSheet = true
+                                },
+                                icon = { Icon(Icons.Filled.BorderColor, contentDescription = "Sign & Edit") },
+                                label = { Text("Sign & Edit") }
+                            )
+                            NavigationBarItem(
+                                selected = viewModel.activeTab == BottomNavTab.TOOLS,
+                                onClick = {
+                                    viewModel.activeTab = BottomNavTab.TOOLS
+                                    showToolsSheet = true
+                                },
+                                icon = { Icon(Icons.Filled.Build, contentDescription = "Tools") },
+                                label = { Text("Tools") }
+                            )
+                        }
+                    }
+                }
+            ) { innerPadding ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(innerPadding)
+                        .background(MaterialTheme.colorScheme.background)
+                ) {
+                    if (!viewModel.hasDocument) {
+                        HomeWelcomeView(
+                            recentDocs = viewModel.recentDocuments,
+                            onOpenPdf = { openDocLauncher.launch(arrayOf("application/pdf")) },
+                            onCreateBlank = { viewModel.createBlankDocument() },
+                            onLoadSample = { viewModel.loadSampleDocument() },
+                            onOpenMerge = { showMergeDialog = true },
+                            onOpenRecent = { entry ->
+                                viewModel.openPdfUri(Uri.parse(entry.uriString))
+                            }
+                        )
+                    } else {
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            // Inline Search Bar
+                            AnimatedVisibility(visible = viewModel.isSearchOpen) {
+                                SearchTopPanel(
+                                    query = viewModel.searchQuery,
+                                    caseSensitive = viewModel.searchCaseSensitive,
+                                    wholeWord = viewModel.searchWholeWord,
+                                    matchIndex = viewModel.activeMatchIndex,
+                                    matchCount = viewModel.searchMatches.size,
+                                    onQueryChange = { viewModel.runSearch(it) },
+                                    onToggleCase = { viewModel.toggleCaseSensitive() },
+                                    onToggleWholeWord = { viewModel.toggleWholeWord() },
+                                    onPrev = { viewModel.stepSearchMatch(-1) },
+                                    onNext = { viewModel.stepSearchMatch(1) },
+                                    onClose = { viewModel.isSearchOpen = false }
+                                )
+                            }
+
+                            // Active Tool Strip
+                            AnimatedVisibility(visible = viewModel.toolOptions.activeTool != ToolMode.READ) {
+                                ActiveToolBanner(
+                                    tool = viewModel.toolOptions.activeTool,
+                                    hasRedactions = viewModel.annotations.hasRedactions,
+                                    onApplyRedactions = { showConfirmRedactions = true },
+                                    onDone = {
+                                        viewModel.selectTool(ToolMode.READ)
+                                        viewModel.activeTab = BottomNavTab.READ
+                                    }
+                                )
+                            }
+
+                            // Selected Item Action Strip
+                            val selectedId = viewModel.selectedOverlayId
+                            val selectedOverlay = selectedId?.let { viewModel.findOverlayById(it) }
+                            AnimatedVisibility(visible = selectedOverlay != null && viewModel.toolOptions.activeTool == ToolMode.READ) {
+                                if (selectedOverlay != null) {
+                                    SelectedOverlayBar(
+                                        overlay = selectedOverlay,
+                                        onEdit = { viewModel.editSelectedOverlay() },
+                                        onRotate90 = { viewModel.rotateSelectedOverlay(90f) },
+                                        onToggleLock = { viewModel.toggleLockSelectedOverlay() },
+                                        onDelete = { viewModel.deleteSelectedOverlay() },
+                                        onDeselect = { viewModel.selectedOverlayId = null }
+                                    )
+                                }
+                            }
+
+                            // Multi-Page Continuous Viewer + Pinch-to-Zoom
+                            Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+                                val hScroll = rememberScrollState()
+                                val isDragDrawTool = viewModel.toolOptions.activeTool.isDragDrawing ||
+                                    viewModel.toolOptions.activeTool.isTextMarkup
+
+                                BoxWithConstraints(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .pointerInput(Unit) {
+                                            awaitEachGesture {
+                                                while (true) {
+                                                    val event = awaitPointerEvent()
+                                                    val pressedCount = event.changes.count { it.pressed }
+                                                    if (pressedCount >= 2) {
+                                                        val zoomChange = event.calculateZoom()
+                                                        if (zoomChange != 1f) {
+                                                            viewModel.adjustZoom(viewModel.zoomScale * zoomChange)
+                                                            event.changes.forEach { it.consume() }
+                                                        }
+                                                    }
+                                                    if (pressedCount == 0) break
+                                                }
+                                            }
+                                        }
+                                ) {
+                                    val baseWidthDp = maxWidth
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .horizontalScroll(hScroll, enabled = viewModel.zoomScale > 1.02f)
+                                    ) {
+                                        LazyColumn(
+                                            state = listState,
+                                            userScrollEnabled = !isDragDrawTool,
+                                            contentPadding = PaddingValues(
+                                                start = 10.dp,
+                                                end = 10.dp,
+                                                top = 12.dp,
+                                                bottom = 84.dp
+                                            ),
+                                            verticalArrangement = Arrangement.spacedBy(14.dp),
+                                            modifier = Modifier
+                                                .width(baseWidthDp * viewModel.zoomScale)
+                                                .fillMaxHeight()
+                                        ) {
+                                            items(
+                                                items = viewModel.pages,
+                                                key = { "${viewModel.renderRevision}_${it.pageIndex}" }
+                                            ) { page ->
+                                                val pageMatches = remember(viewModel.searchMatches, page.pageIndex) {
+                                                    viewModel.searchMatches.mapIndexedNotNull { idx, m ->
+                                                        if (m.pageIndex == page.pageIndex) idx to m else null
+                                                    }
+                                                }
+                                                PdfPageCanvas(
+                                                    pageInfo = page,
+                                                    renderRevision = viewModel.renderRevision,
+                                                    zoomScale = viewModel.zoomScale,
+                                                    toolOptions = viewModel.toolOptions,
+                                                    annotations = viewModel.annotations,
+                                                    pageMatches = pageMatches,
+                                                    activeMatchIndex = viewModel.activeMatchIndex,
+                                                    selectedOverlayId = viewModel.selectedOverlayId,
+                                                    accentColor = accentColor,
+                                                    renderPage = { pIdx, widthPx ->
+                                                        viewModel.renderPageBitmap(pIdx, widthPx)
+                                                    },
+                                                    onSelectOverlay = { viewModel.selectedOverlayId = it },
+                                                    onDoubleTapZoom = {
+                                                        viewModel.adjustZoom(if (viewModel.zoomScale > 1.25f) 1f else 2f)
+                                                    },
+                                                    onCommitStroke = { pIdx, pts -> viewModel.addInkStroke(pIdx, pts) },
+                                                    onCommitShape = { pIdx, type, s, e -> viewModel.addShape(pIdx, type, s, e) },
+                                                    onCommitMask = { pIdx, isRedact, s, e -> viewModel.addMaskBox(pIdx, isRedact, s, e) },
+                                                    onCommitTextMarkup = { pIdx, type, r -> viewModel.addTextMarkupFromDrag(pIdx, type, r) },
+                                                    onTapStickyNoteTool = { pIdx, pt -> viewModel.addOrEditStickyNoteAt(pIdx, pt) },
+                                                    onOpenStickyNote = { note -> viewModel.editingNote = note },
+                                                    onTapTextBoxTool = { pIdx, pt -> viewModel.requestNewTextBoxAt(pIdx, pt) },
+                                                    onEditFloatingText = { box -> viewModel.editingTextBox = box },
+                                                    onTapStampOrSignatureTool = { pIdx, pt -> viewModel.placeStampAt(pIdx, pt) },
+                                                    onEraseNear = { pIdx, pt -> viewModel.eraseNear(pIdx, pt) },
+                                                    onBeginOverlayTransform = { viewModel.snapshotForGestureUndo() },
+                                                    onMoveOverlay = { id, dx, dy -> viewModel.moveOverlayBy(id, dx, dy) },
+                                                    onResizeOverlay = { id, dw, dh -> viewModel.resizeOverlayBy(id, dw, dh) }
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // Floating Page Navigation & Zoom Pill
+                                FloatingPageZoomPill(
+                                    currentPage = viewModel.currentPageIndex,
+                                    totalPages = viewModel.pages.size,
+                                    zoomScale = viewModel.zoomScale,
+                                    onPrevPage = { viewModel.jumpToPage(viewModel.currentPageIndex - 1) },
+                                    onNextPage = { viewModel.jumpToPage(viewModel.currentPageIndex + 1) },
+                                    onOpenPageJump = { showPageJumpDialog = true },
+                                    onZoomOut = { viewModel.adjustZoom(viewModel.zoomScale - 0.25f) },
+                                    onZoomReset = { viewModel.adjustZoom(1f) },
+                                    onZoomIn = { viewModel.adjustZoom(viewModel.zoomScale + 0.25f) },
+                                    modifier = Modifier
+                                        .align(Alignment.BottomCenter)
+                                        .padding(bottom = 12.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    // Busy Overlay
+                    if (viewModel.isBusy) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(Color.Black.copy(alpha = 0.45f)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                tonalElevation = 8.dp,
+                                modifier = Modifier.padding(24.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(20.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                                    Spacer(Modifier.width(16.dp))
+                                    Text(viewModel.busyMessage, style = MaterialTheme.typography.bodyMedium)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // --- Bottom Sheets & Modal Dialogs ---
+
+        if (showAnnotateSheet) {
+            AnnotateBottomSheet(
+                toolOptions = viewModel.toolOptions,
+                canUndo = viewModel.canUndo,
+                canRedo = viewModel.canRedo,
+                hasAnnotations = !viewModel.annotations.isEmpty,
+                onSelectTool = { viewModel.selectTool(it) },
+                onUpdateColor = { viewModel.updateToolColor(it) },
+                onUpdateStrokeWidth = { viewModel.updateStrokeWidth(it) },
+                onUpdateOpacity = { viewModel.updateOpacity(it) },
+                onUndo = { viewModel.undo() },
+                onRedo = { viewModel.redo() },
+                onClearAll = { viewModel.clearAllAnnotations() },
+                onDismiss = { showAnnotateSheet = false }
+            )
+        }
+
+        if (showSignEditSheet) {
+            SignEditBottomSheet(
+                toolOptions = viewModel.toolOptions,
+                savedSignatures = viewModel.savedSignatures,
+                hasRedactions = viewModel.annotations.hasRedactions,
+                formFieldCount = viewModel.formFields.size,
+                onOpenSignatureStudio = { showSignatureStudio = true },
+                onSelectSignature = { viewModel.selectSignatureForPlacement(it) },
+                onSelectStamp = { label, color -> viewModel.selectStamp(label, color) },
+                onOpenCustomStamp = { showCustomStampDialog = true },
+                onSelectTool = { viewModel.selectTool(it) },
+                onApplyRedactions = { showConfirmRedactions = true },
+                onOpenFormFiller = { showFormFillerDialog = true },
+                onFlattenAll = { viewModel.flattenFormsAndAnnotations() },
+                onDismiss = { showSignEditSheet = false }
+            )
+        }
+
+        if (showToolsSheet) {
+            ToolsHubBottomSheet(
+                onOpenOrganizer = { showOrganizer = true },
+                onOpenSplit = { showSplitDialog = true },
+                onOpenMerge = { showMergeDialog = true },
+                onOpenWatermark = { showWatermarkDialog = true },
+                onOpenBates = { showBatesDialog = true },
+                onOpenProtect = { showProtectDialog = true },
+                onOpenMetadata = { showMetadataDialog = true },
+                onExportCurrentPagePng = { viewModel.exportCurrentPagePng() },
+                onExtractText = { viewModel.extractAllTextPreview() },
+                onPrint = { viewModel.printCurrentDocument(context) },
+                onShare = { viewModel.shareCurrentDocument(context) },
+                onSaveAs = { viewModel.prepareSaveAsPrompt() },
+                onDismiss = { showToolsSheet = false }
+            )
+        }
+
+        if (showSignatureStudio) {
+            SignatureStudioDialog(
+                savedSignatures = viewModel.savedSignatures,
+                onSaveAndPlaceSignature = { bmp, label ->
+                    showSignatureStudio = false
+                    viewModel.saveAndSelectSignature(bmp, label)
+                },
+                onSelectSavedSignature = { entry ->
+                    showSignatureStudio = false
+                    viewModel.selectSignatureForPlacement(entry)
+                },
+                onDeleteSavedSignature = { viewModel.deleteSavedSignature(it) },
+                onDismiss = { showSignatureStudio = false }
+            )
+        }
+
+        if (showOrganizer) {
+            OrganizerDialog(
+                pageCount = viewModel.pages.size,
+                renderThumbnail = { viewModel.renderThumbnailBitmap(it) },
+                onApply = { ops ->
+                    showOrganizer = false
+                    viewModel.applyPageOperations(ops)
+                },
+                onExtractSelected = { ops ->
+                    showOrganizer = false
+                    viewModel.extractPagesAsNewPdf(ops)
+                },
+                onDismiss = { showOrganizer = false }
+            )
+        }
+
+        if (viewModel.pendingPasswordFile != null) {
+            PasswordUnlockDialog(
+                fileName = viewModel.pendingPasswordName,
+                errorMessage = viewModel.passwordErrorMessage,
+                onUnlock = { viewModel.submitUnlockPassword(it) },
+                onDismiss = { viewModel.dismissPasswordPrompt() }
+            )
+        }
+
+        viewModel.editingNote?.let { note ->
+            StickyNoteDialog(
+                initial = note,
+                onSave = { viewModel.saveStickyNote(it) },
+                onDismiss = { viewModel.editingNote = null }
+            )
+        }
+
+        viewModel.editingTextBox?.let { box ->
+            FloatingTextDialog(
+                initial = box,
+                onSave = { viewModel.saveFloatingTextBox(it) },
+                onDismiss = {
+                    viewModel.editingTextBox = null
+                    viewModel.pendingNewTextBoxPosition = null
+                }
+            )
+        }
+
+        if (showCustomStampDialog) {
+            CustomStampDialog(
+                onConfirm = { label, color ->
+                    showCustomStampDialog = false
+                    viewModel.selectStamp(label, color)
+                },
+                onDismiss = { showCustomStampDialog = false }
+            )
+        }
+
+        if (showWatermarkDialog) {
+            WatermarkDialog(
+                onApply = { cfg ->
+                    showWatermarkDialog = false
+                    viewModel.applyWatermark(cfg)
+                },
+                onDismiss = { showWatermarkDialog = false }
+            )
+        }
+
+        if (showBatesDialog) {
+            BatesDialog(
+                onApply = { cfg ->
+                    showBatesDialog = false
+                    viewModel.applyBatesNumbering(cfg)
+                },
+                onDismiss = { showBatesDialog = false }
+            )
+        }
+
+        if (showSplitDialog) {
+            SplitDialog(
+                totalPages = viewModel.pages.size,
+                onSplit = { byRanges, spec, n ->
+                    showSplitDialog = false
+                    viewModel.splitDocument(byRanges, spec, n)
+                },
+                onDismiss = { showSplitDialog = false }
+            )
+        }
+
+        if (viewModel.pendingSplitOutputs.isNotEmpty()) {
+            SplitResultsDialog(
+                outputs = viewModel.pendingSplitOutputs,
+                onSaveOutput = { viewModel.triggerSaveSplitFile(it) },
+                onShareOutput = { viewModel.shareSingleFile(context, it.file, it.suggestedName) },
+                onDismiss = { viewModel.pendingSplitOutputs = emptyList() }
+            )
+        }
+
+        if (showMergeDialog) {
+            MergeDialog(
+                hasCurrentDocument = viewModel.hasDocument,
+                currentDocName = viewModel.displayName,
+                resolveName = { viewModel.resolveDisplayName(it) },
+                onMerge = { uris, includeCurr ->
+                    showMergeDialog = false
+                    viewModel.mergePdfUris(uris, includeCurr)
+                },
+                onDismiss = { showMergeDialog = false }
+            )
+        }
+
+        if (showProtectDialog) {
+            ProtectPdfDialog(
+                onProtect = { pw, allowPrint, allowCopy ->
+                    showProtectDialog = false
+                    viewModel.encryptAndExportPdf(pw, allowPrint, allowCopy)
+                },
+                onDismiss = { showProtectDialog = false }
+            )
+        }
+
+        if (showMetadataDialog) {
+            MetadataDialog(
+                metadata = viewModel.metadata,
+                onSave = { updated ->
+                    showMetadataDialog = false
+                    viewModel.updateMetadata(updated)
+                },
+                onDismiss = { showMetadataDialog = false }
+            )
+        }
+
+        if (showFormFillerDialog) {
+            FormFillerDialog(
+                fields = viewModel.formFields,
+                onSaveFields = { updated ->
+                    showFormFillerDialog = false
+                    viewModel.updateFormFields(updated)
+                },
+                onDismiss = { showFormFillerDialog = false }
+            )
+        }
+
+        viewModel.extractedTextPreview?.let { txt ->
+            ExtractTextDialog(
+                extractedText = txt,
+                onDismiss = { viewModel.extractedTextPreview = null }
+            )
+        }
+
+        if (showPageJumpDialog) {
+            PageJumpDialog(
+                currentPage1Based = viewModel.currentPageIndex + 1,
+                totalPages = viewModel.pages.size.coerceAtLeast(1),
+                onJump = { idx ->
+                    showPageJumpDialog = false
+                    viewModel.jumpToPage(idx)
+                },
+                onDismiss = { showPageJumpDialog = false }
+            )
+        }
+
+        if (showConfirmRedactions) {
+            val count = viewModel.annotations.masks.count { it.isRedaction }
+            ConfirmRedactionDialog(
+                redactionCount = count,
+                onConfirm = {
+                    showConfirmRedactions = false
+                    viewModel.applyRedactionsPermanently()
+                },
+                onDismiss = { showConfirmRedactions = false }
+            )
+        }
+
+        if (showBookmarkPrompt) {
+            var bmTitle by remember { mutableStateOf("Page ${viewModel.currentPageIndex + 1} Bookmark") }
+            AlertDialog(
+                onDismissRequest = { showBookmarkPrompt = false },
+                title = { Text("Add Bookmark") },
+                text = {
+                    OutlinedTextField(
+                        value = bmTitle,
+                        onValueChange = { bmTitle = it },
+                        label = { Text("Bookmark Label") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                },
+                confirmButton = {
+                    Button(onClick = {
+                        viewModel.addCustomBookmark(bmTitle, viewModel.currentPageIndex)
+                        showBookmarkPrompt = false
+                    }) { Text("Add") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showBookmarkPrompt = false }) { Text("Cancel") }
+                }
+            )
+        }
+
+        if (showAboutDialog) {
+            AboutDialog(onDismiss = { showAboutDialog = false })
+        }
+    }
+}
+
+@Composable
+private fun HomeWelcomeView(
+    recentDocs: List<com.personal.pdfsuite.model.RecentDocumentEntry>,
+    onOpenPdf: () -> Unit,
+    onCreateBlank: () -> Unit,
+    onLoadSample: () -> Unit,
+    onOpenMerge: () -> Unit,
+    onOpenRecent: (com.personal.pdfsuite.model.RecentDocumentEntry) -> Unit
+) {
+    val dateFmt = remember { SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()) }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+            shape = RoundedCornerShape(20.dp)
+        ) {
+            Column(modifier = Modifier.padding(20.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Surface(
+                        shape = RoundedCornerShape(14.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        modifier = Modifier.size(48.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                Icons.Filled.PictureAsPdf,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(28.dp)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Column {
+                        Text(
+                            text = "Personal PDF Suite",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = "Private, offline mobile PDF editor & signer",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = onOpenPdf, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Filled.FolderOpen, null)
+                    Spacer(Modifier.width(8.dp))
                     Text("Open PDF Document")
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(onClick = onCreateBlank, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.Filled.NoteAdd, null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Blank A4", maxLines = 1)
+                    }
+                    OutlinedButton(onClick = onOpenMerge, modifier = Modifier.weight(1f)) {
+                        Icon(Icons.AutoMirrored.Filled.CallMerge, null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Merge", maxLines = 1)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                TextButton(onClick = onLoadSample, modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                    Text("Load Interactive Sample PDF")
+                }
+            }
+        }
+
+        if (recentDocs.isNotEmpty()) {
+            Text(
+                text = "Recent Documents",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Column {
+                    recentDocs.forEachIndexed { idx, entry ->
+                        ListItem(
+                            headlineContent = {
+                                Text(entry.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            },
+                            supportingContent = {
+                                val sizeKb = (entry.fileSizeBytes / 1024).coerceAtLeast(1)
+                                Text("${sizeKb} KB • ${dateFmt.format(Date(entry.lastOpenedMs))}")
+                            },
+                            leadingContent = {
+                                Icon(Icons.Filled.Description, null, tint = MaterialTheme.colorScheme.primary)
+                            },
+                            modifier = Modifier.clickable { onOpenRecent(entry) }
+                        )
+                        if (idx < recentDocs.lastIndex) HorizontalDivider()
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchTopPanel(
+    query: String,
+    caseSensitive: Boolean,
+    wholeWord: Boolean,
+    matchIndex: Int,
+    matchCount: Int,
+    onQueryChange: (String) -> Unit,
+    onToggleCase: () -> Unit,
+    onToggleWholeWord: () -> Unit,
+    onPrev: () -> Unit,
+    onNext: () -> Unit,
+    onClose: () -> Unit
+) {
+    Surface(tonalElevation = 4.dp, modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = onQueryChange,
+                    placeholder = { Text("Search in PDF...") },
+                    singleLine = true,
+                    modifier = Modifier.weight(1f)
+                )
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = if (matchCount == 0) "0/0" else "${matchIndex + 1}/$matchCount",
+                    style = MaterialTheme.typography.labelMedium
+                )
+                IconButton(onClick = onPrev, enabled = matchCount > 0) {
+                    Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Previous")
+                }
+                IconButton(onClick = onNext, enabled = matchCount > 0) {
+                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Next")
+                }
+                IconButton(onClick = onClose) {
+                    Icon(Icons.Filled.Close, contentDescription = "Close Search")
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = caseSensitive, onClick = onToggleCase, label = { Text("Match Case") })
+                FilterChip(selected = wholeWord, onClick = onToggleWholeWord, label = { Text("Whole Word") })
+            }
+        }
+    }
+}
+
+@Composable
+private fun ActiveToolBanner(
+    tool: ToolMode,
+    hasRedactions: Boolean,
+    onApplyRedactions: () -> Unit,
+    onDone: () -> Unit
+) {
+    Surface(
+        color = MaterialTheme.colorScheme.primaryContainer,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = "Active: ${tool.label}",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                val hint = when {
+                    tool.isDragDrawing -> "Drag on page to draw • Use ◀ ▶ below to switch pages"
+                    tool.isTextMarkup -> "Drag across text on page to mark up"
+                    else -> "Tap anywhere on page to place"
+                }
+                Text(
+                    text = hint,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                if (tool == ToolMode.REDACT && hasRedactions) {
+                    AssistChip(onClick = onApplyRedactions, label = { Text("Apply Redact") })
+                }
+                AssistChip(onClick = onDone, label = { Text("Done") })
+            }
+        }
+    }
+}
+
+@Composable
+private fun SelectedOverlayBar(
+    overlay: com.personal.pdfsuite.model.SelectableOverlay,
+    onEdit: () -> Unit,
+    onRotate90: () -> Unit,
+    onToggleLock: () -> Unit,
+    onDelete: () -> Unit,
+    onDeselect: () -> Unit
+) {
+    val label = when (overlay) {
+        is StampOverlayItem -> if (overlay.kind == StampKind.SIGNATURE_IMAGE) "Signature" else "Stamp"
+        is FloatingTextItem -> "Text Box"
+        is StickyNoteItem -> "Note"
+        is ShapeAnnotationItem -> "Shape"
+        is MaskBoxItem -> if (overlay.isRedaction) "Redaction" else "Whiteout"
+    }
+    Surface(tonalElevation = 3.dp, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 10.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text("$label:", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
+            if (overlay is StickyNoteItem || overlay is FloatingTextItem) {
+                AssistChip(
+                    onClick = onEdit,
+                    label = { Text("Edit") },
+                    leadingIcon = { Icon(Icons.Filled.Edit, null, Modifier.size(16.dp)) }
+                )
+            }
+            if (overlay is StampOverlayItem) {
+                AssistChip(
+                    onClick = onRotate90,
+                    label = { Text("Rotate 90°") },
+                    leadingIcon = { Icon(Icons.Filled.RotateRight, null, Modifier.size(16.dp)) }
+                )
+            }
+            AssistChip(
+                onClick = onToggleLock,
+                label = { Text(if (overlay.locked) "Unlock" else "Lock") },
+                leadingIcon = {
+                    Icon(if (overlay.locked) Icons.Filled.LockOpen else Icons.Filled.Lock, null, Modifier.size(16.dp))
+                }
+            )
+            AssistChip(
+                onClick = onDelete,
+                label = { Text("Delete", color = MaterialTheme.colorScheme.error) },
+                leadingIcon = {
+                    Icon(Icons.Filled.Delete, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.error)
+                }
+            )
+            IconButton(onClick = onDeselect, modifier = Modifier.size(28.dp)) {
+                Icon(Icons.Filled.Close, contentDescription = "Deselect", modifier = Modifier.size(16.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun FloatingPageZoomPill(
+    currentPage: Int,
+    totalPages: Int,
+    zoomScale: Float,
+    onPrevPage: () -> Unit,
+    onNextPage: () -> Unit,
+    onOpenPageJump: () -> Unit,
+    onZoomOut: () -> Unit,
+    onZoomReset: () -> Unit,
+    onZoomIn: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(24.dp),
+        tonalElevation = 6.dp,
+        shadowElevation = 6.dp,
+        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            IconButton(
+                onClick = onPrevPage,
+                enabled = currentPage > 0,
+                modifier = Modifier.size(34.dp)
+            ) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous page", Modifier.size(20.dp))
+            }
+            Text(
+                text = "${currentPage + 1} / ${totalPages.coerceAtLeast(1)}",
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                modifier = Modifier
+                    .clickable(onClick = onOpenPageJump)
+                    .padding(horizontal = 6.dp, vertical = 4.dp)
+            )
+            IconButton(
+                onClick = onNextPage,
+                enabled = currentPage < totalPages - 1,
+                modifier = Modifier.size(34.dp)
+            ) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Next page", Modifier.size(20.dp))
+            }
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(18.dp)
+                    .background(MaterialTheme.colorScheme.outlineVariant)
+            )
+            IconButton(onClick = onZoomOut, modifier = Modifier.size(32.dp)) {
+                Icon(Icons.Filled.ZoomOut, "Zoom out", Modifier.size(18.dp))
+            }
+            IconButton(onClick = onZoomReset, modifier = Modifier.size(32.dp)) {
+                Icon(Icons.Filled.FitScreen, "Fit width", Modifier.size(18.dp))
+            }
+            IconButton(onClick = onZoomIn, modifier = Modifier.size(32.dp)) {
+                Icon(Icons.Filled.ZoomIn, "Zoom in", Modifier.size(18.dp))
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppNavigationDrawerContent(
+    viewModel: PdfSuiteViewModel,
+    onJumpToPage: (Int) -> Unit,
+    onOpenPdf: () -> Unit,
+    onNewBlank: () -> Unit,
+    onLoadSample: () -> Unit,
+    onOpenMerge: () -> Unit,
+    onAddBookmark: () -> Unit,
+    onOpenMetadata: () -> Unit,
+    onOpenAbout: () -> Unit
+) {
+    var drawerTab by remember { mutableIntStateOf(0) }
+    ModalDrawerSheet(modifier = Modifier.width(310.dp)) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+                Text("Personal PDF Suite", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Text(
+                    text = if (viewModel.hasDocument) "${viewModel.displayName} (${viewModel.pages.size} pages)" else "No document open",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            PrimaryTabRow(selectedTabIndex = drawerTab) {
+                Tab(selected = drawerTab == 0, onClick = { drawerTab = 0 }, text = { Text("Pages") })
+                Tab(selected = drawerTab == 1, onClick = { drawerTab = 1 }, text = { Text("Outline") })
+                Tab(selected = drawerTab == 2, onClick = { drawerTab = 2 }, text = { Text("Theme") })
+            }
+
+            when (drawerTab) {
+                0 -> {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(2),
+                        contentPadding = PaddingValues(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        items(viewModel.pages, key = { "thumb_${viewModel.renderRevision}_${it.pageIndex}" }) { page ->
+                            var thumb by remember(page.pageIndex, viewModel.renderRevision) {
+                                mutableStateOf<ImageBitmap?>(null)
+                            }
+                            LaunchedEffect(page.pageIndex, viewModel.renderRevision) {
+                                thumb = viewModel.renderThumbnailBitmap(page.pageIndex)?.asImageBitmap()
+                            }
+                            val isCurrent = page.pageIndex == viewModel.currentPageIndex
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onJumpToPage(page.pageIndex) },
+                                border = if (isCurrent) {
+                                    BorderStroke(2.dp, MaterialTheme.colorScheme.primary)
+                                } else {
+                                    BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                }
+                            ) {
+                                Column(
+                                    modifier = Modifier.padding(6.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .aspectRatio(0.72f)
+                                            .clip(RoundedCornerShape(4.dp))
+                                            .background(Color.White),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        val t = thumb
+                                        if (t != null) {
+                                            Image(
+                                                bitmap = t,
+                                                contentDescription = "Page ${page.pageIndex + 1}",
+                                                contentScale = ContentScale.Fit,
+                                                modifier = Modifier.fillMaxSize()
+                                            )
+                                        }
+                                    }
+                                    Spacer(Modifier.height(4.dp))
+                                    Text(
+                                        "Page ${page.pageIndex + 1}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                1 -> {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Table of Contents", style = MaterialTheme.typography.labelLarge)
+                            TextButton(onClick = onAddBookmark, enabled = viewModel.hasDocument) {
+                                Icon(Icons.Filled.BookmarkAdd, null, Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Add")
+                            }
+                        }
+                        HorizontalDivider()
+                        val allNodes = viewModel.outline + viewModel.customBookmarks
+                        if (allNodes.isEmpty()) {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Text(
+                                    "No outline or bookmarks yet.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        } else {
+                            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                                items(allNodes, key = { it.id }) { node ->
+                                    ListItem(
+                                        headlineContent = {
+                                            Text(
+                                                node.title,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
+                                                modifier = Modifier.padding(start = ((node.level - 1) * 12).dp)
+                                            )
+                                        },
+                                        supportingContent = { Text("Page ${node.pageIndex + 1}") },
+                                        leadingContent = {
+                                            Icon(
+                                                Icons.Filled.Bookmark,
+                                                null,
+                                                tint = if (node.isCustomBookmark) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        },
+                                        trailingContent = if (node.isCustomBookmark) {
+                                            {
+                                                IconButton(onClick = { viewModel.removeCustomBookmark(node.id) }) {
+                                                    Icon(Icons.Filled.Delete, "Delete bookmark", Modifier.size(18.dp))
+                                                }
+                                            }
+                                        } else null,
+                                        modifier = Modifier.clickable { onJumpToPage(node.pageIndex) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                else -> {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .verticalScroll(rememberScrollState())
+                            .padding(vertical = 8.dp)
+                    ) {
+                        Text(
+                            "Theme Mode",
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                        )
+                        Row(
+                            modifier = Modifier.padding(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            ThemeMode.entries.forEach { mode ->
+                                FilterChip(
+                                    selected = viewModel.themeMode == mode,
+                                    onClick = { viewModel.setTheme(mode) },
+                                    label = { Text(mode.label) }
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            "Accent Color",
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                        )
+                        Row(
+                            modifier = Modifier
+                                .padding(horizontal = 16.dp)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            AccentPreset.entries.forEach { preset ->
+                                Surface(
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .clickable { viewModel.setAccent(preset) },
+                                    shape = CircleShape,
+                                    color = Color(preset.colorArgb),
+                                    border = if (viewModel.accentPreset == preset) {
+                                        BorderStroke(3.dp, MaterialTheme.colorScheme.onSurface)
+                                    } else null
+                                ) {}
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        HorizontalDivider()
+                        ListItem(
+                            headlineContent = { Text("Open PDF Document") },
+                            leadingContent = { Icon(Icons.Filled.FolderOpen, null) },
+                            modifier = Modifier.clickable(onClick = onOpenPdf)
+                        )
+                        ListItem(
+                            headlineContent = { Text("Create Blank A4 PDF") },
+                            leadingContent = { Icon(Icons.Filled.NoteAdd, null) },
+                            modifier = Modifier.clickable(onClick = onNewBlank)
+                        )
+                        ListItem(
+                            headlineContent = { Text("Load Sample PDF") },
+                            leadingContent = { Icon(Icons.Filled.PictureAsPdf, null) },
+                            modifier = Modifier.clickable(onClick = onLoadSample)
+                        )
+                        ListItem(
+                            headlineContent = { Text("Merge PDFs") },
+                            leadingContent = { Icon(Icons.AutoMirrored.Filled.CallMerge, null) },
+                            modifier = Modifier.clickable(onClick = onOpenMerge)
+                        )
+                        if (viewModel.hasDocument) {
+                            ListItem(
+                                headlineContent = { Text("Document Properties") },
+                                leadingContent = { Icon(Icons.Filled.Info, null) },
+                                modifier = Modifier.clickable(onClick = onOpenMetadata)
+                            )
+                        }
+                        ListItem(
+                            headlineContent = { Text("About Personal PDF Suite") },
+                            leadingContent = { Icon(Icons.Filled.Info, null) },
+                            modifier = Modifier.clickable(onClick = onOpenAbout)
+                        )
+                    }
                 }
             }
         }

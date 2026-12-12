@@ -1,0 +1,1332 @@
+package com.personal.pdfsuite.ui.components
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.CallMerge
+import androidx.compose.material.icons.automirrored.filled.CallSplit
+import androidx.compose.material.icons.automirrored.filled.FormatAlignLeft
+import androidx.compose.material.icons.automirrored.filled.FormatAlignRight
+import androidx.compose.material.icons.automirrored.filled.Redo
+import androidx.compose.material.icons.automirrored.filled.Undo
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowDownward
+import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.AutoFixOff
+import androidx.compose.material.icons.filled.BorderColor
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.Comment
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.CropSquare
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Draw
+import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.FormatAlignCenter
+import androidx.compose.material.icons.filled.FormatBold
+import androidx.compose.material.icons.filled.FormatItalic
+import androidx.compose.material.icons.filled.FormatStrikethrough
+import androidx.compose.material.icons.filled.FormatUnderlined
+import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.HorizontalRule
+import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Pin
+import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.SaveAs
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.TextFields
+import androidx.compose.material.icons.filled.TextSnippet
+import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
+import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.dp
+import com.personal.pdfsuite.model.BatesConfig
+import com.personal.pdfsuite.model.BatesPosition
+import com.personal.pdfsuite.model.DocumentMetadata
+import com.personal.pdfsuite.model.FloatingTextItem
+import com.personal.pdfsuite.model.FormFieldItem
+import com.personal.pdfsuite.model.SavedSignatureEntry
+import com.personal.pdfsuite.model.StickyNoteItem
+import com.personal.pdfsuite.model.TextBoxAlign
+import com.personal.pdfsuite.model.ToolMode
+import com.personal.pdfsuite.model.ToolOptions
+import com.personal.pdfsuite.model.WatermarkConfig
+import com.personal.pdfsuite.pdf.SplitOutputFile
+
+val ColorSwatches = listOf(
+    0xFFEF4444L,
+    0xFF2563EBL,
+    0xFF10B981L,
+    0xFFFACC15L,
+    0xFF7C3AEDL,
+    0xFF000000L
+)
+
+private val StampPresets = listOf(
+    "APPROVED" to 0xFF16A34AL,
+    "REJECTED" to 0xFFDC2626L,
+    "CONFIDENTIAL" to 0xFFB91C1CL,
+    "DRAFT" to 0xFFD97706L,
+    "FINAL" to 0xFF2563EBL,
+    "VOID" to 0xFF475569L,
+    "PAID" to 0xFF059669L
+)
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Suppress("DEPRECATION")
+@Composable
+fun AnnotateBottomSheet(
+    toolOptions: ToolOptions,
+    canUndo: Boolean,
+    canRedo: Boolean,
+    hasAnnotations: Boolean,
+    onSelectTool: (ToolMode) -> Unit,
+    onUpdateColor: (Long) -> Unit,
+    onUpdateStrokeWidth: (Float) -> Unit,
+    onUpdateOpacity: (Float) -> Unit,
+    onUndo: () -> Unit,
+    onRedo: () -> Unit,
+    onClearAll: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val isHighlighter = toolOptions.activeTool == ToolMode.HIGHLIGHTER ||
+        toolOptions.activeTool == ToolMode.HIGHLIGHT_TEXT
+    val activeColor = if (isHighlighter) toolOptions.highlighterColorArgb else toolOptions.colorArgb
+    val activeWidth = if (toolOptions.activeTool == ToolMode.HIGHLIGHTER) toolOptions.highlighterWidthPt else toolOptions.strokeWidthPt
+    val activeOpacity = if (toolOptions.activeTool == ToolMode.HIGHLIGHTER) toolOptions.highlighterOpacity else toolOptions.opacity
+
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 8.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Annotate & Markup", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                Row {
+                    IconButton(onClick = onUndo, enabled = canUndo) {
+                        Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Undo")
+                    }
+                    IconButton(onClick = onRedo, enabled = canRedo) {
+                        Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = "Redo")
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                ToolChip(ToolMode.PEN, Icons.Filled.Draw, "Pen", toolOptions.activeTool) {
+                    onSelectTool(ToolMode.PEN); onDismiss()
+                }
+                ToolChip(ToolMode.HIGHLIGHTER, Icons.Filled.BorderColor, "Highlighter", toolOptions.activeTool) {
+                    onSelectTool(ToolMode.HIGHLIGHTER); onDismiss()
+                }
+                ToolChip(ToolMode.ERASER, Icons.Filled.CleaningServices, "Eraser", toolOptions.activeTool) {
+                    onSelectTool(ToolMode.ERASER); onDismiss()
+                }
+                ToolChip(ToolMode.HIGHLIGHT_TEXT, Icons.Filled.EditNote, "Highlight Text", toolOptions.activeTool) {
+                    onSelectTool(ToolMode.HIGHLIGHT_TEXT); onDismiss()
+                }
+                ToolChip(ToolMode.UNDERLINE_TEXT, Icons.Filled.FormatUnderlined, "Underline", toolOptions.activeTool) {
+                    onSelectTool(ToolMode.UNDERLINE_TEXT); onDismiss()
+                }
+                ToolChip(ToolMode.STRIKETHROUGH_TEXT, Icons.Filled.FormatStrikethrough, "Strike", toolOptions.activeTool) {
+                    onSelectTool(ToolMode.STRIKETHROUGH_TEXT); onDismiss()
+                }
+                ToolChip(ToolMode.STICKY_NOTE, Icons.Filled.Comment, "Sticky Note", toolOptions.activeTool) {
+                    onSelectTool(ToolMode.STICKY_NOTE); onDismiss()
+                }
+                ToolChip(ToolMode.TEXT_BOX, Icons.Filled.TextFields, "Text Box", toolOptions.activeTool) {
+                    onSelectTool(ToolMode.TEXT_BOX); onDismiss()
+                }
+                ToolChip(ToolMode.RECTANGLE, Icons.Filled.CropSquare, "Rectangle", toolOptions.activeTool) {
+                    onSelectTool(ToolMode.RECTANGLE); onDismiss()
+                }
+                ToolChip(ToolMode.ELLIPSE, Icons.Filled.RadioButtonUnchecked, "Ellipse", toolOptions.activeTool) {
+                    onSelectTool(ToolMode.ELLIPSE); onDismiss()
+                }
+                ToolChip(ToolMode.LINE, Icons.Filled.HorizontalRule, "Line", toolOptions.activeTool) {
+                    onSelectTool(ToolMode.LINE); onDismiss()
+                }
+                ToolChip(ToolMode.ARROW, Icons.AutoMirrored.Filled.ArrowForward, "Arrow", toolOptions.activeTool) {
+                    onSelectTool(ToolMode.ARROW); onDismiss()
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+            Text("Color", style = MaterialTheme.typography.labelLarge)
+            Spacer(modifier = Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ColorSwatches.forEach { argb ->
+                    Surface(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .clickable { onUpdateColor(argb) },
+                        shape = CircleShape,
+                        color = Color(argb),
+                        border = if (activeColor == argb) {
+                            BorderStroke(3.dp, MaterialTheme.colorScheme.primary)
+                        } else {
+                            BorderStroke(1.dp, Color.Gray.copy(alpha = 0.5f))
+                        }
+                    ) {}
+                }
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            Text("Stroke Thickness (${activeWidth.toInt()} pt)", style = MaterialTheme.typography.labelLarge)
+            Slider(
+                value = activeWidth,
+                onValueChange = onUpdateStrokeWidth,
+                valueRange = if (toolOptions.activeTool == ToolMode.HIGHLIGHTER) 8f..36f else 1f..20f
+            )
+
+            Text("Opacity (${(activeOpacity * 100).toInt()}%)", style = MaterialTheme.typography.labelLarge)
+            Slider(
+                value = activeOpacity,
+                onValueChange = onUpdateOpacity,
+                valueRange = 0.1f..1f
+            )
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                OutlinedButton(
+                    enabled = hasAnnotations,
+                    onClick = { onClearAll(); onDismiss() },
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) {
+                    Icon(Icons.Filled.Delete, null, Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Clear All")
+                }
+                Button(onClick = onDismiss) { Text("Done") }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun SignEditBottomSheet(
+    toolOptions: ToolOptions,
+    savedSignatures: List<SavedSignatureEntry>,
+    hasRedactions: Boolean,
+    formFieldCount: Int,
+    onOpenSignatureStudio: () -> Unit,
+    onSelectSignature: (SavedSignatureEntry) -> Unit,
+    onSelectStamp: (String, Long) -> Unit,
+    onOpenCustomStamp: () -> Unit,
+    onSelectTool: (ToolMode) -> Unit,
+    onApplyRedactions: () -> Unit,
+    onOpenFormFiller: () -> Unit,
+    onFlattenAll: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 8.dp)
+        ) {
+            Text("Fill, Sign & Content Edit", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Spacer(modifier = Modifier.height(10.dp))
+
+            Button(
+                onClick = { onDismiss(); onOpenSignatureStudio() },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Icon(Icons.Filled.Draw, null)
+                Spacer(Modifier.width(8.dp))
+                Text("Open Signature Studio (Draw / Type / Upload)")
+            }
+
+            if (savedSignatures.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Text("Quick Saved Signatures", style = MaterialTheme.typography.labelLarge)
+                Spacer(modifier = Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    savedSignatures.forEach { sig ->
+                        FilterChip(
+                            selected = toolOptions.activeTool == ToolMode.SIGNATURE && toolOptions.activeSignaturePath == sig.filePath,
+                            onClick = { onSelectSignature(sig); onDismiss() },
+                            label = { Text(sig.label) }
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+            Text("Content, Forms & Redaction", style = MaterialTheme.typography.labelLarge)
+            Spacer(modifier = Modifier.height(6.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                ToolChip(ToolMode.TEXT_BOX, Icons.Filled.TextFields, "Add Text Box", toolOptions.activeTool) {
+                    onSelectTool(ToolMode.TEXT_BOX); onDismiss()
+                }
+                ToolChip(ToolMode.WHITEOUT, Icons.Filled.AutoFixOff, "Whiteout Box", toolOptions.activeTool) {
+                    onSelectTool(ToolMode.WHITEOUT); onDismiss()
+                }
+                ToolChip(ToolMode.REDACT, Icons.Filled.Security, "Mark Redaction", toolOptions.activeTool) {
+                    onSelectTool(ToolMode.REDACT); onDismiss()
+                }
+            }
+
+            if (hasRedactions) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Button(
+                    onClick = { onDismiss(); onApplyRedactions() },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Filled.Security, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text("Apply Redactions Permanently")
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+            Text("Stamps", style = MaterialTheme.typography.labelLarge)
+            Spacer(modifier = Modifier.height(6.dp))
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                StampPresets.forEach { (label, color) ->
+                    FilterChip(
+                        selected = toolOptions.activeTool == ToolMode.STAMP && toolOptions.activeStampText == label,
+                        onClick = { onSelectStamp(label, color); onDismiss() },
+                        label = { Text(label, color = Color(color), fontWeight = FontWeight.Bold) }
+                    )
+                }
+                FilterChip(
+                    selected = false,
+                    onClick = { onDismiss(); onOpenCustomStamp() },
+                    label = { Text("+ Custom Stamp") }
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            HorizontalDivider()
+            ListItem(
+                headlineContent = { Text("Fill Interactive Form Fields ($formFieldCount)") },
+                supportingContent = { Text("Edit AcroForm text inputs and checkboxes") },
+                leadingContent = { Icon(Icons.Filled.EditNote, null, tint = MaterialTheme.colorScheme.primary) },
+                modifier = Modifier.clickable(enabled = formFieldCount > 0) {
+                    onDismiss(); onOpenFormFiller()
+                }
+            )
+            ListItem(
+                headlineContent = { Text("Flatten Forms & Burn Annotations") },
+                supportingContent = { Text("Permanently bake annotations and form fields into PDF") },
+                leadingContent = { Icon(Icons.Filled.Layers, null, tint = MaterialTheme.colorScheme.primary) },
+                modifier = Modifier.clickable {
+                    onDismiss(); onFlattenAll()
+                }
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ToolsHubBottomSheet(
+    onOpenOrganizer: () -> Unit,
+    onOpenSplit: () -> Unit,
+    onOpenMerge: () -> Unit,
+    onOpenWatermark: () -> Unit,
+    onOpenBates: () -> Unit,
+    onOpenProtect: () -> Unit,
+    onOpenMetadata: () -> Unit,
+    onExportCurrentPagePng: () -> Unit,
+    onExtractText: () -> Unit,
+    onPrint: () -> Unit,
+    onShare: () -> Unit,
+    onSaveAs: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp, vertical = 6.dp)
+        ) {
+            Text(
+                text = "Organize, Security & Export Tools",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+            )
+            ToolTile(Icons.Filled.GridView, "Visual Page Organizer", "Reorder, rotate, duplicate, blank page, extract & delete") {
+                onDismiss(); onOpenOrganizer()
+            }
+            ToolTile(Icons.AutoMirrored.Filled.CallSplit, "Split PDF", "Split by page ranges or every N pages") {
+                onDismiss(); onOpenSplit()
+            }
+            ToolTile(Icons.AutoMirrored.Filled.CallMerge, "Merge / Combine PDFs", "Concatenate multiple PDF documents") {
+                onDismiss(); onOpenMerge()
+            }
+            ToolTile(Icons.Filled.WaterDrop, "Add Watermark", "Diagonal or horizontal text watermark across all pages") {
+                onDismiss(); onOpenWatermark()
+            }
+            ToolTile(Icons.Filled.Pin, "Page Numbers / Bates", "Header or footer numbering with custom prefix & format") {
+                onDismiss(); onOpenBates()
+            }
+            ToolTile(Icons.Filled.Lock, "Protect PDF (AES-256)", "Encrypt document with password and permissions") {
+                onDismiss(); onOpenProtect()
+            }
+            ToolTile(Icons.Filled.Info, "Document Properties", "View or update Title, Author, Subject & Keywords") {
+                onDismiss(); onOpenMetadata()
+            }
+            ToolTile(Icons.Filled.Image, "Export Current Page to PNG", "High-DPI PNG image export") {
+                onDismiss(); onExportCurrentPagePng()
+            }
+            ToolTile(Icons.Filled.TextSnippet, "Extract Full Text (.txt)", "Clean ligature-healed document text") {
+                onDismiss(); onExtractText()
+            }
+            ToolTile(Icons.Filled.Print, "Print Document", "Native Android Print Spooler") {
+                onDismiss(); onPrint()
+            }
+            ToolTile(Icons.Filled.Share, "Share PDF", "Send current PDF via Android Share sheet") {
+                onDismiss(); onShare()
+            }
+            ToolTile(Icons.Filled.SaveAs, "Save As New PDF Copy", "Save via Storage Access Framework") {
+                onDismiss(); onSaveAs()
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
+    }
+}
+
+@Composable
+private fun ToolChip(
+    mode: ToolMode,
+    icon: ImageVector,
+    label: String,
+    activeTool: ToolMode,
+    onClick: () -> Unit
+) {
+    FilterChip(
+        selected = activeTool == mode,
+        onClick = onClick,
+        label = { Text(label) },
+        leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp)) }
+    )
+}
+
+@Composable
+private fun ToolTile(icon: ImageVector, title: String, subtitle: String, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(title, fontWeight = FontWeight.Medium) },
+        supportingContent = { Text(subtitle, style = MaterialTheme.typography.bodySmall) },
+        leadingContent = { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        modifier = Modifier.clickable(onClick = onClick)
+    )
+}
+
+// --- Modal Dialogs ---
+
+@Composable
+fun PasswordUnlockDialog(
+    fileName: String,
+    errorMessage: String?,
+    onUnlock: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var password by remember { mutableStateOf("") }
+    var showPw by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Password Required") },
+        text = {
+            Column {
+                Text("\"$fileName\" is encrypted. Enter the password to open it.")
+                Spacer(Modifier.height(10.dp))
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text("Document Password") },
+                    singleLine = true,
+                    visualTransformation = if (showPw) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        IconButton(onClick = { showPw = !showPw }) {
+                            Icon(if (showPw) Icons.Filled.VisibilityOff else Icons.Filled.Visibility, null)
+                        }
+                    },
+                    isError = errorMessage != null,
+                    supportingText = errorMessage?.let { { Text(it) } },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(enabled = password.isNotEmpty(), onClick = { onUnlock(password) }) {
+                Text("Unlock")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+
+@Suppress("DEPRECATION")
+@Composable
+fun WatermarkDialog(
+    onApply: (WatermarkConfig) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var text by remember { mutableStateOf("CONFIDENTIAL") }
+    var angle by remember { mutableFloatStateOf(45f) }
+    var opacity by remember { mutableFloatStateOf(0.25f) }
+    var fontSize by remember { mutableFloatStateOf(48f) }
+    var colorArgb by remember { mutableLongStateOf(0xFFDC2626L) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add Watermark") },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    label = { Text("Watermark Text") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(8.dp))
+                Text("Angle (${angle.toInt()}°)", style = MaterialTheme.typography.labelMedium)
+                Slider(value = angle, onValueChange = { angle = it }, valueRange = -90f..90f)
+                Text("Opacity (${(opacity * 100).toInt()}%)", style = MaterialTheme.typography.labelMedium)
+                Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 0.08f..0.9f)
+                Text("Font Size (${fontSize.toInt()} pt)", style = MaterialTheme.typography.labelMedium)
+                Slider(value = fontSize, onValueChange = { fontSize = it }, valueRange = 18f..96f)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ColorSwatches.forEach { argb ->
+                        Surface(
+                            modifier = Modifier.size(28.dp).clickable { colorArgb = argb },
+                            shape = CircleShape,
+                            color = Color(argb),
+                            border = if (colorArgb == argb) BorderStroke(2.5.dp, MaterialTheme.colorScheme.primary) else null
+                        ) {}
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                onApply(
+                    WatermarkConfig(
+                        text = text,
+                        angleDeg = angle.toInt(),
+                        opacity = opacity,
+                        fontSizePt = fontSize.toInt(),
+                        colorArgb = colorArgb
+                    )
+                )
+            }) { Text("Apply") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun BatesDialog(
+    onApply: (BatesConfig) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var format by remember { mutableStateOf("Page {page} of {total}") }
+    var prefix by remember { mutableStateOf("") }
+    var startNumber by remember { mutableStateOf("1") }
+    var fontSize by remember { mutableStateOf("10") }
+    var position by remember { mutableStateOf(BatesPosition.BOTTOM_CENTER) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Page & Bates Numbering") },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                OutlinedTextField(
+                    value = format,
+                    onValueChange = { format = it },
+                    label = { Text("Format ({page}, {total})") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(
+                    value = prefix,
+                    onValueChange = { prefix = it },
+                    label = { Text("Optional Prefix (e.g. EXH-)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = startNumber,
+                        onValueChange = { startNumber = it.filter(Char::isDigit) },
+                        label = { Text("Start #") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = fontSize,
+                        onValueChange = { fontSize = it.filter(Char::isDigit) },
+                        label = { Text("Font pt") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Text("Anchor Position", style = MaterialTheme.typography.labelMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    BatesPosition.entries.forEach { pos ->
+                        FilterChip(
+                            selected = position == pos,
+                            onClick = { position = pos },
+                            label = { Text(pos.label) }
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                onApply(
+                    BatesConfig(
+                        format = format,
+                        position = position,
+                        startNumber = startNumber.toIntOrNull()?.coerceAtLeast(1) ?: 1,
+                        prefix = prefix,
+                        fontSizePt = fontSize.toIntOrNull()?.coerceIn(7, 36) ?: 10
+                    )
+                )
+            }) { Text("Apply") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+fun SplitDialog(
+    totalPages: Int,
+    onSplit: (byRanges: Boolean, rangeSpec: String, pagesPerChunk: Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var byRanges by remember { mutableStateOf(true) }
+    var rangeSpec by remember { mutableStateOf(if (totalPages > 1) "1-1, 2-$totalPages" else "1") }
+    var pagesPerChunk by remember { mutableStateOf("1") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Split PDF ($totalPages pages)") },
+        text = {
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { byRanges = true }) {
+                    RadioButton(selected = byRanges, onClick = { byRanges = true })
+                    Text("Split by page ranges (e.g. 1-3, 5)")
+                }
+                if (byRanges) {
+                    OutlinedTextField(
+                        value = rangeSpec,
+                        onValueChange = { rangeSpec = it },
+                        label = { Text("Page ranges") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { byRanges = false }) {
+                    RadioButton(selected = !byRanges, onClick = { byRanges = false })
+                    Text("Split every N pages")
+                }
+                if (!byRanges) {
+                    OutlinedTextField(
+                        value = pagesPerChunk,
+                        onValueChange = { pagesPerChunk = it.filter(Char::isDigit) },
+                        label = { Text("Pages per file") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                onSplit(byRanges, rangeSpec, pagesPerChunk.toIntOrNull()?.coerceAtLeast(1) ?: 1)
+            }) { Text("Split") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+fun SplitResultsDialog(
+    outputs: List<SplitOutputFile>,
+    onSaveOutput: (SplitOutputFile) -> Unit,
+    onShareOutput: (SplitOutputFile) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Split Ready (${outputs.size} files)") },
+        text = {
+            LazyColumn(modifier = Modifier.heightIn(max = 300.dp)) {
+                itemsIndexed(outputs) { _, item ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(item.suggestedName, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                        IconButton(onClick = { onShareOutput(item) }) {
+                            Icon(Icons.Filled.Share, contentDescription = "Share")
+                        }
+                        TextButton(onClick = { onSaveOutput(item) }) {
+                            Text("Save")
+                        }
+                    }
+                    HorizontalDivider()
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = onDismiss) { Text("Done") }
+        }
+    )
+}
+
+@Composable
+fun MergeDialog(
+    hasCurrentDocument: Boolean,
+    currentDocName: String,
+    resolveName: (Uri) -> String?,
+    onMerge: (uris: List<Uri>, includeCurrentFirst: Boolean) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var selectedUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
+    var includeCurrentFirst by remember { mutableStateOf(hasCurrentDocument) }
+
+    val picker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris ->
+        if (uris.isNotEmpty()) {
+            selectedUris = selectedUris + uris
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Merge PDFs") },
+        text = {
+            Column {
+                if (hasCurrentDocument) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable { includeCurrentFirst = !includeCurrentFirst }
+                    ) {
+                        Checkbox(checked = includeCurrentFirst, onCheckedChange = { includeCurrentFirst = it })
+                        Text("Start with \"$currentDocName\"", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                OutlinedButton(
+                    onClick = { picker.launch(arrayOf("application/pdf")) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Filled.Add, null)
+                    Spacer(Modifier.width(6.dp))
+                    Text("Add PDF Files...")
+                }
+                Spacer(Modifier.height(8.dp))
+                if (selectedUris.isEmpty()) {
+                    Text("No additional PDF files queued.", style = MaterialTheme.typography.bodySmall)
+                } else {
+                    LazyColumn(modifier = Modifier.heightIn(max = 220.dp)) {
+                        itemsIndexed(selectedUris) { idx, uri ->
+                            val name = remember(uri) { resolveName(uri) ?: "Document_${idx + 1}.pdf" }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text("${idx + 1}. $name", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                                IconButton(
+                                    enabled = idx > 0,
+                                    onClick = {
+                                        val m = selectedUris.toMutableList()
+                                        val tmp = m[idx - 1]; m[idx - 1] = m[idx]; m[idx] = tmp
+                                        selectedUris = m
+                                    }
+                                ) { Icon(Icons.Filled.ArrowUpward, null, Modifier.size(16.dp)) }
+                                IconButton(
+                                    enabled = idx < selectedUris.lastIndex,
+                                    onClick = {
+                                        val m = selectedUris.toMutableList()
+                                        val tmp = m[idx + 1]; m[idx + 1] = m[idx]; m[idx] = tmp
+                                        selectedUris = m
+                                    }
+                                ) { Icon(Icons.Filled.ArrowDownward, null, Modifier.size(16.dp)) }
+                                IconButton(onClick = {
+                                    selectedUris = selectedUris.toMutableList().apply { removeAt(idx) }
+                                }) { Icon(Icons.Filled.Delete, null, Modifier.size(16.dp)) }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            val totalSources = selectedUris.size + (if (includeCurrentFirst && hasCurrentDocument) 1 else 0)
+            Button(
+                enabled = totalSources >= 2 || selectedUris.isNotEmpty(),
+                onClick = { onMerge(selectedUris, includeCurrentFirst) }
+            ) { Text("Merge ($totalSources)") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+fun ProtectPdfDialog(
+    onProtect: (password: String, allowPrint: Boolean, allowCopy: Boolean) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var password by remember { mutableStateOf("") }
+    var confirm by remember { mutableStateOf("") }
+    var showPasswords by remember { mutableStateOf(false) }
+    var allowPrint by remember { mutableStateOf(true) }
+    var allowCopy by remember { mutableStateOf(true) }
+
+    val passwordsMatch = password.isNotEmpty() && password == confirm
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Protect PDF (AES-256)") },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text("Password") },
+                    singleLine = true,
+                    visualTransformation = if (showPasswords) VisualTransformation.None else PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(
+                    value = confirm,
+                    onValueChange = { confirm = it },
+                    label = { Text("Confirm Password") },
+                    singleLine = true,
+                    visualTransformation = if (showPasswords) VisualTransformation.None else PasswordVisualTransformation(),
+                    isError = confirm.isNotEmpty() && !passwordsMatch,
+                    supportingText = if (confirm.isNotEmpty()) {
+                        { Text(if (passwordsMatch) "Passwords match" else "Passwords do not match") }
+                    } else null,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { showPasswords = !showPasswords }) {
+                    Checkbox(checked = showPasswords, onCheckedChange = { showPasswords = it })
+                    Text("Show Passwords", style = MaterialTheme.typography.bodySmall)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { allowPrint = !allowPrint }) {
+                    Checkbox(checked = allowPrint, onCheckedChange = { allowPrint = it })
+                    Text("Allow Printing", style = MaterialTheme.typography.bodySmall)
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { allowCopy = !allowCopy }) {
+                    Checkbox(checked = allowCopy, onCheckedChange = { allowCopy = it })
+                    Text("Allow Copying Text", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            Button(enabled = passwordsMatch, onClick = { onProtect(password, allowPrint, allowCopy) }) {
+                Text("Encrypt & Save")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+fun MetadataDialog(
+    metadata: DocumentMetadata,
+    onSave: (DocumentMetadata) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var title by remember { mutableStateOf(metadata.title) }
+    var author by remember { mutableStateOf(metadata.author) }
+    var subject by remember { mutableStateOf(metadata.subject) }
+    var keywords by remember { mutableStateOf(metadata.keywords) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Document Properties") },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Text(
+                    text = "${metadata.pageCount} pages • ${metadata.fileSizeBytes / 1024} KB • Encrypted: ${if (metadata.isEncrypted) "Yes" else "No"}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") }, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(value = author, onValueChange = { author = it }, label = { Text("Author") }, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(value = subject, onValueChange = { subject = it }, label = { Text("Subject") }, modifier = Modifier.fillMaxWidth())
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(value = keywords, onValueChange = { keywords = it }, label = { Text("Keywords") }, modifier = Modifier.fillMaxWidth())
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                val updated = metadata.copy(title = title, author = author, subject = subject, keywords = keywords)
+                if (updated != metadata) onSave(updated) else onDismiss()
+            }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+    )
+}
+
+@Composable
+fun FormFillerDialog(
+    fields: List<FormFieldItem>,
+    onSaveFields: (List<FormFieldItem>) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var editable by remember(fields) { mutableStateOf(fields) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Fill PDF Form Fields") },
+        text = {
+            LazyColumn(modifier = Modifier.heightIn(max = 340.dp)) {
+                itemsIndexed(editable) { idx, field ->
+                    if (field.isCheckBox) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = !field.isReadOnly) {
+                                    editable = editable.toMutableList().apply {
+                                        set(idx, field.copy(isChecked = !field.isChecked))
+                                    }
+                                }
+                                .padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Checkbox(
+                                checked = field.isChecked,
+                                enabled = !field.isReadOnly,
+                                onCheckedChange = { chk ->
+                                    editable = editable.toMutableList().apply {
+                                        set(idx, field.copy(isChecked = chk))
+                                    }
+                                }
+                            )
+                            Text(field.qualifiedName, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    } else {
+                        OutlinedTextField(
+                            value = field.value,
+                            onValueChange = { v ->
+                                editable = editable.toMutableList().apply {
+                                    set(idx, field.copy(value = v))
+                                }
+                            },
+                            enabled = !field.isReadOnly,
+                            label = { Text(field.qualifiedName) },
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onSaveFields(editable) }) { Text("Apply Fields") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+fun FloatingTextDialog(
+    initial: FloatingTextItem,
+    onSave: (FloatingTextItem) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var text by remember { mutableStateOf(initial.text) }
+    var fontFamily by remember { mutableStateOf(initial.fontFamily) }
+    var fontSize by remember { mutableFloatStateOf(initial.fontSizePt) }
+    var isBold by remember { mutableStateOf(initial.isBold) }
+    var isItalic by remember { mutableStateOf(initial.isItalic) }
+    var align by remember { mutableStateOf(initial.align) }
+    var colorArgb by remember { mutableLongStateOf(initial.colorArgb) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Text Box") },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    label = { Text("Text Content") },
+                    minLines = 2,
+                    maxLines = 5,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("Helvetica", "Times", "Courier").forEach { f ->
+                        FilterChip(selected = fontFamily == f, onClick = { fontFamily = f }, label = { Text(f) })
+                    }
+                }
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    FilterChip(selected = isBold, onClick = { isBold = !isBold }, label = { Icon(Icons.Filled.FormatBold, null) })
+                    FilterChip(selected = isItalic, onClick = { isItalic = !isItalic }, label = { Icon(Icons.Filled.FormatItalic, null) })
+                    FilterChip(selected = align == TextBoxAlign.LEFT, onClick = { align = TextBoxAlign.LEFT }, label = { Icon(Icons.AutoMirrored.Filled.FormatAlignLeft, null) })
+                    FilterChip(selected = align == TextBoxAlign.CENTER, onClick = { align = TextBoxAlign.CENTER }, label = { Icon(Icons.Filled.FormatAlignCenter, null) })
+                    FilterChip(selected = align == TextBoxAlign.RIGHT, onClick = { align = TextBoxAlign.RIGHT }, label = { Icon(Icons.AutoMirrored.Filled.FormatAlignRight, null) })
+                }
+                Text("Size: ${fontSize.toInt()} pt", style = MaterialTheme.typography.labelMedium)
+                @Suppress("DEPRECATION")
+                Slider(value = fontSize, onValueChange = { fontSize = it }, valueRange = 8f..42f)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ColorSwatches.forEach { argb ->
+                        Surface(
+                            modifier = Modifier.size(26.dp).clickable { colorArgb = argb },
+                            shape = CircleShape,
+                            color = Color(argb),
+                            border = if (colorArgb == argb) BorderStroke(2.5.dp, MaterialTheme.colorScheme.primary) else null
+                        ) {}
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(enabled = text.isNotBlank(), onClick = {
+                onSave(
+                    initial.copy(
+                        text = text,
+                        fontFamily = fontFamily,
+                        fontSizePt = fontSize,
+                        isBold = isBold,
+                        isItalic = isItalic,
+                        align = align,
+                        colorArgb = colorArgb
+                    )
+                )
+            }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+fun StickyNoteDialog(
+    initial: StickyNoteItem,
+    onSave: (StickyNoteItem) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var text by remember { mutableStateOf(initial.text) }
+    var author by remember { mutableStateOf(initial.author) }
+    var colorArgb by remember { mutableLongStateOf(initial.colorArgb) }
+    val noteColors = listOf(0xFFFACC15L, 0xFF60A5FAL, 0xFF4ADE80L, 0xFFF472B6L)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Sticky Note") },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = author,
+                    onValueChange = { author = it },
+                    label = { Text("Author") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(6.dp))
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    label = { Text("Comment") },
+                    minLines = 3,
+                    maxLines = 6,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    noteColors.forEach { c ->
+                        Surface(
+                            modifier = Modifier.size(28.dp).clickable { colorArgb = c },
+                            shape = CircleShape,
+                            color = Color(c),
+                            border = if (colorArgb == c) BorderStroke(2.5.dp, MaterialTheme.colorScheme.primary) else null
+                        ) {}
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(enabled = text.isNotBlank(), onClick = {
+                onSave(initial.copy(text = text, author = author, colorArgb = colorArgb))
+            }) { Text("Save") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+fun CustomStampDialog(
+    onConfirm: (String, Long) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var text by remember { mutableStateOf("REVIEWED") }
+    var colorArgb by remember { mutableLongStateOf(0xFF2563EBL) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Custom Stamp") },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    label = { Text("Stamp Label") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ColorSwatches.forEach { c ->
+                        Surface(
+                            modifier = Modifier.size(28.dp).clickable { colorArgb = c },
+                            shape = CircleShape,
+                            color = Color(c),
+                            border = if (colorArgb == c) BorderStroke(2.5.dp, MaterialTheme.colorScheme.primary) else null
+                        ) {}
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(enabled = text.isNotBlank(), onClick = { onConfirm(text.trim(), colorArgb) }) {
+                Text("Place Stamp")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+fun ExtractTextDialog(
+    extractedText: String,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    var copied by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Extracted Document Text") },
+        text = {
+            Column {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 120.dp, max = 320.dp)
+                ) {
+                    Text(
+                        text = extractedText.ifBlank { "(No selectable text found on these pages)" },
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier
+                            .verticalScroll(rememberScrollState())
+                            .padding(12.dp)
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("Extracted PDF Text", extractedText))
+                copied = true
+            }) {
+                Icon(if (copied) Icons.Filled.Check else Icons.Filled.ContentCopy, null, Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(if (copied) "Copied" else "Copy All")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+    )
+}
+
+@Composable
+fun PageJumpDialog(
+    currentPage1Based: Int,
+    totalPages: Int,
+    onJump: (Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var input by remember { mutableStateOf(currentPage1Based.toString()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Go to Page (1 – $totalPages)") },
+        text = {
+            OutlinedTextField(
+                value = input,
+                onValueChange = { input = it.filter(Char::isDigit) },
+                label = { Text("Page Number") },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            val target = input.toIntOrNull()
+            Button(
+                enabled = target != null && target in 1..totalPages,
+                onClick = { onJump(target!! - 1) }
+            ) { Text("Go") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+fun ConfirmRedactionDialog(
+    redactionCount: Int,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Apply Permanent Redactions?") },
+        text = {
+            Text(
+                "This will permanently burn $redactionCount black redaction box(es) and flatten the affected page(s) so underlying text and graphics cannot be recovered."
+            )
+        },
+        confirmButton = {
+            Button(
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                onClick = onConfirm
+            ) { Text("Apply Permanently") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+fun AboutDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Filled.Verified, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        title = { Text("Personal PDF Suite") },
+        text = {
+            Text(
+                "Native Android PDF Suite built with Kotlin, Jetpack Compose, Material 3, Android PdfRenderer, and Apache PDFBox.\n\n100% offline & private — all PDF viewing, annotating, signing, redacting, organizing, and AES-256 encryption happen directly on your device."
+            )
+        },
+        confirmButton = { Button(onClick = onDismiss) { Text("OK") } }
+    )
+}
