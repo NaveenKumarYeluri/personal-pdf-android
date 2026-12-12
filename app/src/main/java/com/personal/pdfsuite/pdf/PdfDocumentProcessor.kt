@@ -1,0 +1,1102 @@
+package com.personal.pdfsuite.pdf
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import com.personal.pdfsuite.model.BatesConfig
+import com.personal.pdfsuite.model.BatesPosition
+import com.personal.pdfsuite.model.DocumentAnnotationState
+import com.personal.pdfsuite.model.DocumentMetadata
+import com.personal.pdfsuite.model.FloatingTextItem
+import com.personal.pdfsuite.model.FormFieldItem
+import com.personal.pdfsuite.model.InkStrokeItem
+import com.personal.pdfsuite.model.MaskBoxItem
+import com.personal.pdfsuite.model.NormRect
+import com.personal.pdfsuite.model.OutlineNode
+import com.personal.pdfsuite.model.PageInfo
+import com.personal.pdfsuite.model.PageOperation
+import com.personal.pdfsuite.model.ShapeAnnotationItem
+import com.personal.pdfsuite.model.ShapeType
+import com.personal.pdfsuite.model.StampKind
+import com.personal.pdfsuite.model.StampOverlayItem
+import com.personal.pdfsuite.model.StickyNoteItem
+import com.personal.pdfsuite.model.TextBoxAlign
+import com.personal.pdfsuite.model.TextMarkupItem
+import com.personal.pdfsuite.model.TextMarkupType
+import com.personal.pdfsuite.model.WatermarkConfig
+import com.tom_roush.pdfbox.io.MemoryUsageSetting
+import com.tom_roush.pdfbox.multipdf.PDFMergerUtility
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.PDPage
+import com.tom_roush.pdfbox.pdmodel.PDPageContentStream
+import com.tom_roush.pdfbox.pdmodel.common.PDRectangle
+import com.tom_roush.pdfbox.pdmodel.encryption.AccessPermission
+import com.tom_roush.pdfbox.pdmodel.encryption.InvalidPasswordException
+import com.tom_roush.pdfbox.pdmodel.encryption.StandardProtectionPolicy
+import com.tom_roush.pdfbox.pdmodel.font.PDFont
+import com.tom_roush.pdfbox.pdmodel.font.PDType1Font
+import com.tom_roush.pdfbox.pdmodel.graphics.color.PDColor
+import com.tom_roush.pdfbox.pdmodel.graphics.color.PDDeviceRGB
+import com.tom_roush.pdfbox.pdmodel.graphics.image.LosslessFactory
+import com.tom_roush.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationText
+import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageFitWidthDestination
+import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocumentOutline
+import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDCheckBox
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDChoice
+import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField
+import com.tom_roush.pdfbox.util.Matrix
+import java.io.File
+import java.io.FileOutputStream
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sin
+
+sealed interface InspectResult {
+    data object PasswordRequired : InspectResult
+    data object InvalidPassword : InspectResult
+    data class Success(
+        val unlockedWorkingFile: File,
+        val pages: List<PageInfo>,
+        val metadata: DocumentMetadata,
+        val outline: List<OutlineNode>,
+        val pageTexts: List<ExtractedPageText>,
+        val formFields: List<FormFieldItem>,
+        val wasEncrypted: Boolean
+    ) : InspectResult
+}
+
+data class SplitOutputFile(
+    val suggestedName: String,
+    val file: File
+)
+
+object PdfDocumentProcessor {
+
+    private const val A4_WIDTH = 595.28f
+    private const val A4_HEIGHT = 841.89f
+
+    fun inspectAndPrepareWorkingFile(
+        sourceFile: File,
+        unlockedTargetFile: File,
+        password: String?
+    ): InspectResult {
+        val doc = try {
+            if (password != null) {
+                PDDocument.load(sourceFile, password, MemoryUsageSetting.setupTempFileOnly())
+            } else {
+                PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly())
+            }
+        } catch (_: InvalidPasswordException) {
+            return if (password == null) InspectResult.PasswordRequired else InspectResult.InvalidPassword
+        }
+
+        return doc.use { pdDoc ->
+            val wasEncrypted = pdDoc.isEncrypted
+            if (wasEncrypted) {
+                pdDoc.isAllSecurityToBeRemoved = true
+                pdDoc.save(unlockedTargetFile)
+            } else if (sourceFile.absolutePath != unlockedTargetFile.absolutePath) {
+                sourceFile.copyTo(unlockedTargetFile, overwrite = true)
+            }
+
+            val pages = (0 until pdDoc.numberOfPages).map { idx ->
+                val bounds = pageBoxBounds(pdDoc.getPage(idx))
+                PageInfo(
+                    pageIndex = idx,
+                    visualWidthPt = bounds.visualWidthPt,
+                    visualHeightPt = bounds.visualHeightPt,
+                    rotation = bounds.normalizedRotation
+                )
+            }
+
+            val info = pdDoc.documentInformation
+            val metadata = DocumentMetadata(
+                title = info?.title.orEmpty(),
+                author = info?.author.orEmpty(),
+                subject = info?.subject.orEmpty(),
+                keywords = info?.keywords.orEmpty(),
+                creator = info?.creator.orEmpty(),
+                producer = info?.producer.orEmpty(),
+                pageCount = pdDoc.numberOfPages,
+                isEncrypted = wasEncrypted,
+                fileSizeBytes = sourceFile.length()
+            )
+
+            val outline = PdfTextExtractor.extractOutline(pdDoc)
+            val pageTexts = PdfTextExtractor.extractAllPages(pdDoc)
+            val formFields = extractFormFields(pdDoc)
+
+            InspectResult.Success(
+                unlockedWorkingFile = unlockedTargetFile,
+                pages = pages,
+                metadata = metadata,
+                outline = outline,
+                pageTexts = pageTexts,
+                formFields = formFields,
+                wasEncrypted = wasEncrypted
+            )
+        }
+    }
+
+    fun burnAnnotationsAndFlatten(
+        sourceFile: File,
+        outputFile: File,
+        annotations: DocumentAnnotationState,
+        applyRedactions: Boolean,
+        flattenForms: Boolean,
+        tempDir: File
+    ) {
+        val intermediateFile = File(tempDir, "burn_stage_${System.nanoTime()}.pdf")
+        try {
+            PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+                if (flattenForms) {
+                    doc.documentCatalog?.acroForm?.let { form ->
+                        runCatching { form.flatten() }
+                    }
+                }
+
+                for (pageIdx in 0 until doc.numberOfPages) {
+                    val page = doc.getPage(pageIdx)
+                    val bounds = pageBoxBounds(page)
+                    val whiteouts = annotations.masks.filter { it.pageIndex == pageIdx && !it.isRedaction }
+                    val markups = annotations.markups.filter { it.pageIndex == pageIdx }
+                    val strokes = annotations.strokes.filter { it.pageIndex == pageIdx }
+                    val shapes = annotations.shapes.filter { it.pageIndex == pageIdx }
+                    val textBoxes = annotations.textBoxes.filter { it.pageIndex == pageIdx }
+                    val stamps = annotations.stamps.filter { it.pageIndex == pageIdx }
+                    val notes = annotations.notes.filter { it.pageIndex == pageIdx }
+
+                    if (whiteouts.isNotEmpty() || markups.isNotEmpty() || strokes.isNotEmpty() ||
+                        shapes.isNotEmpty() || textBoxes.isNotEmpty() || stamps.isNotEmpty()
+                    ) {
+                        PDPageContentStream(
+                            doc,
+                            page,
+                            PDPageContentStream.AppendMode.APPEND,
+                            true,
+                            true
+                        ).use { cs ->
+                            whiteouts.forEach { drawMaskRect(cs, it, bounds, Color.WHITE) }
+                            markups.forEach { drawTextMarkup(cs, it, bounds) }
+                            strokes.forEach { drawInkStroke(cs, it, bounds) }
+                            shapes.forEach { drawShape(cs, it, bounds) }
+                            textBoxes.forEach { drawFloatingText(cs, it, bounds) }
+                            stamps.forEach { drawStampOrSignature(doc, cs, it, bounds) }
+                        }
+                    }
+
+                    notes.forEach { note ->
+                        addStickyNoteAnnotation(page, note, bounds)
+                    }
+                }
+
+                doc.save(intermediateFile)
+            }
+
+            if (applyRedactions && annotations.hasRedactions) {
+                flattenRedactedPages(intermediateFile, outputFile, annotations.masks.filter { it.isRedaction })
+            } else {
+                intermediateFile.copyTo(outputFile, overwrite = true)
+            }
+        } finally {
+            intermediateFile.delete()
+        }
+    }
+
+    private fun flattenRedactedPages(
+        sourceFile: File,
+        outputFile: File,
+        redactions: List<MaskBoxItem>
+    ) {
+        val byPage = redactions.groupBy { it.pageIndex }
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+            for ((pageIdx, pageMasks) in byPage) {
+                if (pageIdx !in 0 until doc.numberOfPages || pageMasks.isEmpty()) continue
+                val rendered = PdfRenderManager.renderSinglePageSync(
+                    pdfFile = sourceFile,
+                    pageIndex = pageIdx,
+                    targetWidthPx = 2100
+                )
+                val mutableBmp = if (rendered.isMutable) rendered else rendered.copy(Bitmap.Config.ARGB_8888, true)
+                val canvas = Canvas(mutableBmp)
+                val paint = Paint().apply {
+                    color = Color.BLACK
+                    style = Paint.Style.FILL
+                }
+                for (mask in pageMasks) {
+                    val nr = mask.rect.normalized()
+                    canvas.drawRect(
+                        nr.left * mutableBmp.width,
+                        nr.top * mutableBmp.height,
+                        nr.right * mutableBmp.width,
+                        nr.bottom * mutableBmp.height,
+                        paint
+                    )
+                }
+
+                val page = doc.getPage(pageIdx)
+                val box = page.cropBox ?: page.mediaBox ?: PDRectangle.A4
+                page.rotation = 0
+                page.mediaBox = PDRectangle(box.width, box.height)
+                page.cropBox = PDRectangle(box.width, box.height)
+                page.annotations.clear()
+
+                val pdImage = LosslessFactory.createFromImage(doc, mutableBmp)
+                PDPageContentStream(
+                    doc,
+                    page,
+                    PDPageContentStream.AppendMode.OVERWRITE,
+                    true,
+                    true
+                ).use { cs ->
+                    cs.drawImage(pdImage, 0f, 0f, box.width, box.height)
+                }
+            }
+            doc.save(outputFile)
+        }
+    }
+
+    fun organizePages(
+        sourceFile: File,
+        outputFile: File,
+        operations: List<PageOperation>
+    ) {
+        val effectiveOps = operations.ifEmpty { listOf(PageOperation(originalIndex = null)) }
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { srcDoc ->
+            PDDocument().use { outDoc ->
+                for (op in effectiveOps) {
+                    if (op.originalIndex == null) {
+                        val blank = PDPage(PDRectangle.A4)
+                        if (op.rotationDelta != 0) {
+                            blank.rotation = ((op.rotationDelta % 360) + 360) % 360
+                        }
+                        outDoc.addPage(blank)
+                    } else if (op.originalIndex in 0 until srcDoc.numberOfPages) {
+                        val srcPage = srcDoc.getPage(op.originalIndex)
+                        val imported = outDoc.importPage(srcPage)
+                        imported.mediaBox = srcPage.mediaBox
+                        if (srcPage.cropBox != null) imported.cropBox = srcPage.cropBox
+                        val baseRot = srcPage.rotation
+                        imported.rotation = ((baseRot + op.rotationDelta) % 360 + 360) % 360
+                    }
+                }
+                if (outDoc.numberOfPages == 0) {
+                    outDoc.addPage(PDPage(PDRectangle.A4))
+                }
+                outDoc.save(outputFile)
+            }
+        }
+    }
+
+    fun splitByRanges(
+        sourceFile: File,
+        outputDir: File,
+        rangeSpec: String,
+        baseName: String
+    ): List<SplitOutputFile> {
+        val cleanBase = baseName.replace(Regex("""\.pdf$""", RegexOption.IGNORE_CASE), "")
+            .ifBlank { "document" }
+        val results = mutableListOf<SplitOutputFile>()
+
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { srcDoc ->
+            val ranges = PdfCoordinateMapper.parsePageRanges(rangeSpec, srcDoc.numberOfPages)
+            for ((idx, range) in ranges.withIndex()) {
+                val label = if (range.first == range.last) {
+                    "page_${range.first}"
+                } else {
+                    "pages_${range.first}-${range.last}"
+                }
+                val fileName = "${cleanBase}_$label.pdf"
+                val outFile = File(outputDir, "split_${idx}_${System.nanoTime()}.pdf")
+                PDDocument().use { partDoc ->
+                    for (p1 in range) {
+                        val srcPage = srcDoc.getPage(p1 - 1)
+                        val imported = partDoc.importPage(srcPage)
+                        imported.mediaBox = srcPage.mediaBox
+                        if (srcPage.cropBox != null) imported.cropBox = srcPage.cropBox
+                        imported.rotation = srcPage.rotation
+                    }
+                    partDoc.save(outFile)
+                }
+                results += SplitOutputFile(suggestedName = fileName, file = outFile)
+            }
+        }
+        return results
+    }
+
+    fun splitEveryN(
+        sourceFile: File,
+        outputDir: File,
+        pagesPerChunk: Int,
+        baseName: String
+    ): List<SplitOutputFile> {
+        require(pagesPerChunk >= 1) { "Pages per split file must be at least 1." }
+        val cleanBase = baseName.replace(Regex("""\.pdf$""", RegexOption.IGNORE_CASE), "")
+            .ifBlank { "document" }
+        val results = mutableListOf<SplitOutputFile>()
+
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { srcDoc ->
+            val total = srcDoc.numberOfPages
+            require(total > 0) { "The PDF document contains no pages." }
+            var chunkIdx = 0
+            var start0 = 0
+            while (start0 < total) {
+                val end0 = min(total - 1, start0 + pagesPerChunk - 1)
+                val label = if (start0 == end0) "page_${start0 + 1}" else "pages_${start0 + 1}-${end0 + 1}"
+                val fileName = "${cleanBase}_$label.pdf"
+                val outFile = File(outputDir, "chunk_${chunkIdx++}_${System.nanoTime()}.pdf")
+                PDDocument().use { partDoc ->
+                    for (p0 in start0..end0) {
+                        val srcPage = srcDoc.getPage(p0)
+                        val imported = partDoc.importPage(srcPage)
+                        imported.mediaBox = srcPage.mediaBox
+                        if (srcPage.cropBox != null) imported.cropBox = srcPage.cropBox
+                        imported.rotation = srcPage.rotation
+                    }
+                    partDoc.save(outFile)
+                }
+                results += SplitOutputFile(suggestedName = fileName, file = outFile)
+                start0 += pagesPerChunk
+            }
+        }
+        return results
+    }
+
+    fun mergePdfFiles(sourceFiles: List<File>, outputFile: File) {
+        require(sourceFiles.isNotEmpty()) { "Select at least one PDF file to merge." }
+        val merger = PDFMergerUtility()
+        merger.destinationFileName = outputFile.absolutePath
+        for (file in sourceFiles) {
+            // Verify each input is unlocked before merging
+            try {
+                PDDocument.load(file, MemoryUsageSetting.setupTempFileOnly()).close()
+            } catch (_: InvalidPasswordException) {
+                throw IllegalStateException("Password-protected PDFs (${file.name}) must be unlocked before merging.")
+            }
+            merger.addSource(file)
+        }
+        merger.mergeDocuments(MemoryUsageSetting.setupTempFileOnly())
+    }
+
+    fun applyWatermark(sourceFile: File, outputFile: File, config: WatermarkConfig) {
+        val label = LigatureHealer.toWinAnsiSafe(config.text.trim().ifEmpty { "CONFIDENTIAL" })
+        val fontSize = config.fontSizePt.coerceIn(10, 160).toFloat()
+        val opacity = config.opacity.coerceIn(0.05f, 1f)
+        val (r, g, b) = argbToFloats(config.colorArgb)
+        val font = PDType1Font.HELVETICA_BOLD
+        val textWidth = font.getStringWidth(label) / 1000f * fontSize
+        val textHeight = fontSize * 0.72f
+
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+            for (page in doc.pages) {
+                val bounds = pageBoxBounds(page)
+                val centerPdf = PdfCoordinateMapper.normToPdfPoint(0.5f, 0.5f, bounds)
+                val ccwAngle = PdfCoordinateMapper.pdfCcwRotationDegrees(
+                    pageRotationDeg = bounds.normalizedRotation,
+                    visualCwDeg = -config.angleDeg.toFloat()
+                )
+
+                PDPageContentStream(
+                    doc,
+                    page,
+                    PDPageContentStream.AppendMode.APPEND,
+                    true,
+                    true
+                ).use { cs ->
+                    val gs = PDExtendedGraphicsState().apply {
+                        nonStrokingAlphaConstant = opacity
+                        strokingAlphaConstant = opacity
+                    }
+                    cs.saveGraphicsState()
+                    cs.setGraphicsStateParameters(gs)
+                    cs.setNonStrokingColor(r, g, b)
+                    cs.beginText()
+                    cs.setFont(font, fontSize)
+                    val m = Matrix.getRotateInstance(Math.toRadians(ccwAngle), centerPdf.x, centerPdf.y)
+                    m.translate(-textWidth / 2f, -textHeight / 2f)
+                    cs.setTextMatrix(m)
+                    cs.showText(label)
+                    cs.endText()
+                    cs.restoreGraphicsState()
+                }
+            }
+            doc.save(outputFile)
+        }
+    }
+
+    fun applyBatesNumbering(sourceFile: File, outputFile: File, config: BatesConfig) {
+        val fmt = config.format.ifBlank { "Page {page} of {total}" }
+        val prefix = config.prefix.trim()
+        val startNum = config.startNumber.coerceAtLeast(1)
+        val fontSize = config.fontSizePt.coerceIn(7, 36).toFloat()
+        val (r, g, b) = argbToFloats(config.colorArgb)
+        val font = PDType1Font.HELVETICA
+
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+            val total = doc.numberOfPages
+            val lastNum = startNum + total - 1
+
+            for (idx in 0 until total) {
+                val page = doc.getPage(idx)
+                val bounds = pageBoxBounds(page)
+                val currentNum = startNum + idx
+                val rawLabel = fmt
+                    .replace("{page}", currentNum.toString())
+                    .replace("{total}", lastNum.toString())
+                val fullLabel = LigatureHealer.toWinAnsiSafe(
+                    if (prefix.isNotEmpty()) "$prefix $rawLabel" else rawLabel
+                )
+                val tw = font.getStringWidth(fullLabel) / 1000f * fontSize
+                val vw = bounds.visualWidthPt.coerceAtLeast(72f)
+                val vh = bounds.visualHeightPt.coerceAtLeast(72f)
+
+                val vx: Float = when (config.position) {
+                    BatesPosition.TOP_LEFT, BatesPosition.BOTTOM_LEFT -> 32f
+                    BatesPosition.TOP_RIGHT, BatesPosition.BOTTOM_RIGHT -> max(20f, vw - tw - 32f)
+                    BatesPosition.TOP_CENTER, BatesPosition.BOTTOM_CENTER -> max(20f, (vw - tw) / 2f)
+                }
+                val vy: Float = when (config.position) {
+                    BatesPosition.TOP_LEFT, BatesPosition.TOP_CENTER, BatesPosition.TOP_RIGHT -> 28f
+                    BatesPosition.BOTTOM_LEFT, BatesPosition.BOTTOM_CENTER, BatesPosition.BOTTOM_RIGHT -> max(24f, vh - 22f)
+                }
+
+                val nx = (vx / vw).coerceIn(0f, 1f)
+                val ny = (vy / vh).coerceIn(0f, 1f)
+                val anchorPdf = PdfCoordinateMapper.normToPdfPoint(nx, ny, bounds)
+                val ccwAngle = PdfCoordinateMapper.pdfCcwRotationDegrees(bounds.normalizedRotation, 0f)
+
+                PDPageContentStream(
+                    doc,
+                    page,
+                    PDPageContentStream.AppendMode.APPEND,
+                    true,
+                    true
+                ).use { cs ->
+                    cs.saveGraphicsState()
+                    cs.setNonStrokingColor(r, g, b)
+                    cs.beginText()
+                    cs.setFont(font, fontSize)
+                    cs.setTextMatrix(Matrix.getRotateInstance(Math.toRadians(ccwAngle), anchorPdf.x, anchorPdf.y))
+                    cs.showText(fullLabel)
+                    cs.endText()
+                    cs.restoreGraphicsState()
+                }
+            }
+            doc.save(outputFile)
+        }
+    }
+
+    fun updateMetadata(sourceFile: File, outputFile: File, metadata: DocumentMetadata) {
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+            val info = doc.documentInformation
+            info.title = metadata.title
+            info.author = metadata.author
+            info.subject = metadata.subject
+            info.keywords = metadata.keywords
+            doc.documentInformation = info
+            doc.save(outputFile)
+        }
+    }
+
+    fun updateFormFields(
+        sourceFile: File,
+        outputFile: File,
+        updatedFields: List<FormFieldItem>
+    ) {
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+            val acroForm = doc.documentCatalog?.acroForm
+            if (acroForm != null) {
+                for (item in updatedFields) {
+                    if (item.isReadOnly) continue
+                    val field = acroForm.getField(item.qualifiedName) ?: continue
+                    runCatching {
+                        when (field) {
+                            is PDCheckBox -> if (item.isChecked) field.check() else field.unCheck()
+                            is PDTextField -> field.setValue(item.value)
+                            is PDChoice -> field.setValue(item.value)
+                            else -> field.setValue(item.value)
+                        }
+                    }
+                }
+            }
+            doc.save(outputFile)
+        }
+    }
+
+    fun encryptPdfAes256(
+        sourceFile: File,
+        outputFile: File,
+        password: String,
+        allowPrint: Boolean,
+        allowCopy: Boolean
+    ) {
+        require(password.isNotBlank()) { "A non-empty password is required to encrypt the PDF." }
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+            val perm = AccessPermission().apply {
+                setCanPrint(allowPrint)
+                setCanPrintDegraded(allowPrint)
+                setCanExtractContent(allowCopy)
+                setCanExtractForAccessibility(true)
+            }
+            val policy = StandardProtectionPolicy(password, password, perm).apply {
+                encryptionKeyLength = 256
+                isPreferAES = true
+            }
+            doc.protect(policy)
+            doc.save(outputFile)
+        }
+    }
+
+    fun saveOutlineBookmarks(
+        sourceFile: File,
+        outputFile: File,
+        bookmarks: List<OutlineNode>
+    ) {
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+            val root = PDDocumentOutline()
+            for (node in bookmarks) {
+                val pIdx = node.pageIndex.coerceIn(0, (doc.numberOfPages - 1).coerceAtLeast(0))
+                val dest = PDPageFitWidthDestination().apply {
+                    page = doc.getPage(pIdx)
+                }
+                val item = PDOutlineItem().apply {
+                    title = node.title
+                    destination = dest
+                }
+                root.addLast(item)
+            }
+            doc.documentCatalog.documentOutline = root
+            doc.save(outputFile)
+        }
+    }
+
+    fun exportPageToPng(
+        workingPdfFile: File,
+        pageIndex: Int,
+        outputPngFile: File,
+        annotations: DocumentAnnotationState,
+        targetWidthPx: Int = 2000
+    ) {
+        val tempPdf = File(outputPngFile.parentFile, "export_tmp_${System.nanoTime()}.pdf")
+        try {
+            if (!annotations.isEmpty) {
+                burnAnnotationsAndFlatten(
+                    sourceFile = workingPdfFile,
+                    outputFile = tempPdf,
+                    annotations = annotations,
+                    applyRedactions = false,
+                    flattenForms = false,
+                    tempDir = outputPngFile.parentFile ?: workingPdfFile.parentFile!!
+                )
+            } else {
+                workingPdfFile.copyTo(tempPdf, overwrite = true)
+            }
+            val bmp = PdfRenderManager.renderSinglePageSync(tempPdf, pageIndex, targetWidthPx)
+            FileOutputStream(outputPngFile).use { out ->
+                bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+            }
+        } finally {
+            tempPdf.delete()
+        }
+    }
+
+    fun createBlankA4Pdf(outputFile: File) {
+        PDDocument().use { doc ->
+            doc.addPage(PDPage(PDRectangle.A4))
+            doc.documentInformation.apply {
+                title = "Blank Document"
+                creator = "Personal PDF Suite (Android)"
+            }
+            doc.save(outputFile)
+        }
+    }
+
+    fun createSamplePdf(outputFile: File) {
+        PDDocument().use { doc ->
+            val p1 = PDPage(PDRectangle.A4)
+            val p2 = PDPage(PDRectangle.A4)
+            doc.addPage(p1)
+            doc.addPage(p2)
+
+            PDPageContentStream(doc, p1).use { cs ->
+                cs.setNonStrokingColor(0.92f, 0.18f, 0.25f)
+                cs.addRect(48f, 752f, A4_WIDTH - 96f, 44f)
+                cs.fill()
+
+                cs.beginText()
+                cs.setNonStrokingColor(1f, 1f, 1f)
+                cs.setFont(PDType1Font.HELVETICA_BOLD, 18f)
+                cs.newLineAtOffset(64f, 767f)
+                cs.showText("Personal PDF Suite - Sample Document")
+                cs.endText()
+
+                val lines = listOf(
+                    "Welcome to Personal PDF Suite for Android.",
+                    "Use the bottom toolbar to read, annotate, sign, redact, or organize pages.",
+                    "",
+                    "Key Features Included:",
+                    "- High-DPI native Android PdfRenderer viewing & pinch-to-zoom",
+                    "- Freehand Pen, Highlighter, Sticky Notes, Shapes & Text Markups",
+                    "- Electronic Signatures (Draw, Type, or Upload with Background Removal)",
+                    "- Page Organizer (Reorder, Rotate, Duplicate, Insert Blank, Delete)",
+                    "- Split, Merge, Watermarks, Bates Numbering, Whiteout & AES-256 Encryption",
+                    "",
+                    "Try searching for 'Signature', highlighting text, or placing a stamp below."
+                )
+                var y = 710f
+                cs.setNonStrokingColor(0.12f, 0.14f, 0.18f)
+                for (line in lines) {
+                    if (line.isNotEmpty()) {
+                        cs.beginText()
+                        cs.setFont(
+                            if (line.startsWith("Key")) PDType1Font.HELVETICA_BOLD else PDType1Font.HELVETICA,
+                            12f
+                        )
+                        cs.newLineAtOffset(54f, y)
+                        cs.showText(line)
+                        cs.endText()
+                    }
+                    y -= 24f
+                }
+
+                // Signature target box
+                cs.setStrokingColor(0.6f, 0.65f, 0.72f)
+                cs.setLineWidth(1f)
+                cs.addRect(54f, 180f, 240f, 70f)
+                cs.stroke()
+                cs.beginText()
+                cs.setNonStrokingColor(0.45f, 0.5f, 0.55f)
+                cs.setFont(PDType1Font.HELVETICA_OBLIQUE, 10f)
+                cs.newLineAtOffset(64f, 164f)
+                cs.showText("Signature Field Box (Tap Sign & Edit to place signature)")
+                cs.endText()
+            }
+
+            PDPageContentStream(doc, p2).use { cs ->
+                cs.beginText()
+                cs.setNonStrokingColor(0.12f, 0.14f, 0.18f)
+                cs.setFont(PDType1Font.HELVETICA_BOLD, 16f)
+                cs.newLineAtOffset(54f, 760f)
+                cs.showText("Page 2 - Page Organization & Watermark Demo")
+                cs.endText()
+
+                cs.beginText()
+                cs.setFont(PDType1Font.HELVETICA, 12f)
+                cs.newLineAtOffset(54f, 725f)
+                cs.showText("Try rotating, duplicating, splitting, or encrypting this document from Tools.")
+                cs.endText()
+            }
+
+            val outline = PDDocumentOutline()
+            val item1 = PDOutlineItem().apply {
+                title = "1. Overview & Signature Demo"
+                destination = PDPageFitWidthDestination().apply { page = p1 }
+            }
+            val item2 = PDOutlineItem().apply {
+                title = "2. Organization & Tools Demo"
+                destination = PDPageFitWidthDestination().apply { page = p2 }
+            }
+            outline.addLast(item1)
+            outline.addLast(item2)
+            doc.documentCatalog.documentOutline = outline
+
+            doc.documentInformation.apply {
+                title = "Personal PDF Suite Sample"
+                author = "Personal PDF Suite"
+                subject = "Mobile PDF Editing & Signing Sample"
+            }
+            doc.save(outputFile)
+        }
+    }
+
+    private fun extractFormFields(doc: PDDocument): List<FormFieldItem> {
+        val acroForm = doc.documentCatalog?.acroForm ?: return emptyList()
+        val out = mutableListOf<FormFieldItem>()
+        for (field in acroForm.fieldTree) {
+            val name = field.fullyQualifiedName ?: continue
+            val readOnly = field.isReadOnly
+            when (field) {
+                is PDCheckBox -> out += FormFieldItem(
+                    qualifiedName = name,
+                    fieldType = "CheckBox",
+                    value = if (field.isChecked) "Yes" else "Off",
+                    isCheckBox = true,
+                    isChecked = field.isChecked,
+                    isReadOnly = readOnly
+                )
+                is PDTextField -> out += FormFieldItem(
+                    qualifiedName = name,
+                    fieldType = "Text",
+                    value = field.value.orEmpty(),
+                    isReadOnly = readOnly
+                )
+                is PDChoice -> out += FormFieldItem(
+                    qualifiedName = name,
+                    fieldType = "Choice",
+                    value = field.valueAsString.orEmpty(),
+                    isReadOnly = readOnly,
+                    options = field.options ?: emptyList()
+                )
+                else -> out += FormFieldItem(
+                    qualifiedName = name,
+                    fieldType = field.fieldType ?: "Field",
+                    value = field.valueAsString.orEmpty(),
+                    isReadOnly = readOnly
+                )
+            }
+        }
+        return out
+    }
+
+    private fun drawMaskRect(
+        cs: PDPageContentStream,
+        mask: MaskBoxItem,
+        bounds: PdfBoxBounds,
+        fillColorInt: Int
+    ) {
+        val r = PdfCoordinateMapper.normRectToPdfRect(mask.rect, bounds)
+        val (rf, gf, bf) = argbToFloats(fillColorInt.toLong() and 0xFFFFFFFFL)
+        cs.saveGraphicsState()
+        cs.setNonStrokingColor(rf, gf, bf)
+        cs.addRect(r.minX, r.minY, max(1f, r.width), max(1f, r.height))
+        cs.fill()
+        cs.restoreGraphicsState()
+    }
+
+    private fun drawTextMarkup(
+        cs: PDPageContentStream,
+        markup: TextMarkupItem,
+        bounds: PdfBoxBounds
+    ) {
+        val (r, g, b) = argbToFloats(markup.colorArgb)
+        val gs = PDExtendedGraphicsState().apply {
+            nonStrokingAlphaConstant = markup.opacity.coerceIn(0.1f, 1f)
+            strokingAlphaConstant = 1f
+        }
+        cs.saveGraphicsState()
+        cs.setGraphicsStateParameters(gs)
+        for (nr in markup.rects) {
+            val pr = PdfCoordinateMapper.normRectToPdfRect(nr, bounds)
+            when (markup.type) {
+                TextMarkupType.HIGHLIGHT -> {
+                    cs.setNonStrokingColor(r, g, b)
+                    cs.addRect(pr.minX, pr.minY, max(1f, pr.width), max(1f, pr.height))
+                    cs.fill()
+                }
+                TextMarkupType.UNDERLINE -> {
+                    val start = PdfCoordinateMapper.normToPdfPoint(nr.left, nr.bottom, bounds)
+                    val end = PdfCoordinateMapper.normToPdfPoint(nr.right, nr.bottom, bounds)
+                    cs.setStrokingColor(r, g, b)
+                    cs.setLineWidth(1.5f)
+                    cs.moveTo(start.x, start.y)
+                    cs.lineTo(end.x, end.y)
+                    cs.stroke()
+                }
+                TextMarkupType.STRIKETHROUGH -> {
+                    val midY = (nr.top + nr.bottom) * 0.5f
+                    val start = PdfCoordinateMapper.normToPdfPoint(nr.left, midY, bounds)
+                    val end = PdfCoordinateMapper.normToPdfPoint(nr.right, midY, bounds)
+                    cs.setStrokingColor(r, g, b)
+                    cs.setLineWidth(1.5f)
+                    cs.moveTo(start.x, start.y)
+                    cs.lineTo(end.x, end.y)
+                    cs.stroke()
+                }
+            }
+        }
+        cs.restoreGraphicsState()
+    }
+
+    private fun drawInkStroke(
+        cs: PDPageContentStream,
+        stroke: InkStrokeItem,
+        bounds: PdfBoxBounds
+    ) {
+        if (stroke.points.isEmpty()) return
+        val (r, g, b) = argbToFloats(stroke.colorArgb)
+        val alpha = stroke.opacity.coerceIn(0.05f, 1f)
+        val gs = PDExtendedGraphicsState().apply {
+            strokingAlphaConstant = alpha
+            nonStrokingAlphaConstant = alpha
+        }
+        cs.saveGraphicsState()
+        cs.setGraphicsStateParameters(gs)
+        cs.setStrokingColor(r, g, b)
+        cs.setLineCapStyle(1)
+        cs.setLineJoinStyle(1)
+        cs.setLineWidth(stroke.strokeWidthPt.coerceIn(0.5f, 48f))
+
+        val pts = stroke.points.map { PdfCoordinateMapper.normToPdfPoint(it, bounds) }
+        if (pts.size == 1) {
+            val p = pts.first()
+            cs.moveTo(p.x, p.y)
+            cs.lineTo(p.x + 0.1f, p.y + 0.1f)
+        } else {
+            cs.moveTo(pts.first().x, pts.first().y)
+            for (i in 1 until pts.size) {
+                cs.lineTo(pts[i].x, pts[i].y)
+            }
+        }
+        cs.stroke()
+        cs.restoreGraphicsState()
+    }
+
+    private fun drawShape(
+        cs: PDPageContentStream,
+        shape: ShapeAnnotationItem,
+        bounds: PdfBoxBounds
+    ) {
+        val (r, g, b) = argbToFloats(shape.colorArgb)
+        val alpha = shape.opacity.coerceIn(0.05f, 1f)
+        val gs = PDExtendedGraphicsState().apply {
+            strokingAlphaConstant = alpha
+        }
+        cs.saveGraphicsState()
+        cs.setGraphicsStateParameters(gs)
+        cs.setStrokingColor(r, g, b)
+        cs.setLineCapStyle(1)
+        cs.setLineJoinStyle(1)
+        cs.setLineWidth(shape.strokeWidthPt.coerceIn(0.5f, 24f))
+
+        when (shape.type) {
+            ShapeType.RECTANGLE -> {
+                val pr = PdfCoordinateMapper.normRectToPdfRect(shape.rect, bounds)
+                cs.addRect(pr.minX, pr.minY, max(1f, pr.width), max(1f, pr.height))
+                cs.stroke()
+            }
+            ShapeType.ELLIPSE -> {
+                val pr = PdfCoordinateMapper.normRectToPdfRect(shape.rect, bounds)
+                val cx = (pr.minX + pr.maxX) * 0.5f
+                val cy = (pr.minY + pr.maxY) * 0.5f
+                val rx = max(1f, pr.width * 0.5f)
+                val ry = max(1f, pr.height * 0.5f)
+                val k = 0.55228475f
+                val ox = rx * k
+                val oy = ry * k
+                cs.moveTo(cx + rx, cy)
+                cs.curveTo(cx + rx, cy + oy, cx + ox, cy + ry, cx, cy + ry)
+                cs.curveTo(cx - ox, cy + ry, cx - rx, cy + oy, cx - rx, cy)
+                cs.curveTo(cx - rx, cy - oy, cx - ox, cy - ry, cx, cy - ry)
+                cs.curveTo(cx + ox, cy - ry, cx + rx, cy - oy, cx + rx, cy)
+                cs.closePath()
+                cs.stroke()
+            }
+            ShapeType.LINE -> {
+                val p1 = PdfCoordinateMapper.normToPdfPoint(shape.rect.left, shape.rect.top, bounds)
+                val p2 = PdfCoordinateMapper.normToPdfPoint(shape.rect.right, shape.rect.bottom, bounds)
+                cs.moveTo(p1.x, p1.y)
+                cs.lineTo(p2.x, p2.y)
+                cs.stroke()
+            }
+            ShapeType.ARROW -> {
+                val p1 = PdfCoordinateMapper.normToPdfPoint(shape.rect.left, shape.rect.top, bounds)
+                val p2 = PdfCoordinateMapper.normToPdfPoint(shape.rect.right, shape.rect.bottom, bounds)
+                cs.moveTo(p1.x, p1.y)
+                cs.lineTo(p2.x, p2.y)
+                cs.stroke()
+
+                val angle = atan2((p2.y - p1.y).toDouble(), (p2.x - p1.x).toDouble())
+                val headLen = max(10.0, shape.strokeWidthPt * 3.8)
+                val wingAngle = Math.toRadians(28.0)
+                val xA = (p2.x - headLen * cos(angle - wingAngle)).toFloat()
+                val yA = (p2.y - headLen * sin(angle - wingAngle)).toFloat()
+                val xB = (p2.x - headLen * cos(angle + wingAngle)).toFloat()
+                val yB = (p2.y - headLen * sin(angle + wingAngle)).toFloat()
+                cs.moveTo(xA, yA)
+                cs.lineTo(p2.x, p2.y)
+                cs.lineTo(xB, yB)
+                cs.stroke()
+            }
+        }
+        cs.restoreGraphicsState()
+    }
+
+    private fun drawFloatingText(
+        cs: PDPageContentStream,
+        item: FloatingTextItem,
+        bounds: PdfBoxBounds
+    ) {
+        val nr = item.rect.normalized()
+        val font = resolvePdfFont(item.fontFamily, item.isBold, item.isItalic)
+        val fontSize = item.fontSizePt.coerceIn(6f, 96f)
+        val boxWidthPt = max(24f, nr.width * bounds.visualWidthPt)
+        val lines = wrapTextLines(item.text, font, fontSize, boxWidthPt)
+        if (lines.isEmpty()) return
+
+        val (r, g, b) = argbToFloats(item.colorArgb)
+        val lineHeightPt = fontSize * 1.25f
+        val ccwAngle = PdfCoordinateMapper.pdfCcwRotationDegrees(bounds.normalizedRotation, 0f)
+
+        cs.saveGraphicsState()
+        cs.setNonStrokingColor(r, g, b)
+
+        for ((lineIdx, line) in lines.withIndex()) {
+            val safeLine = LigatureHealer.toWinAnsiSafe(line)
+            if (safeLine.isEmpty()) continue
+            val lineW = font.getStringWidth(safeLine) / 1000f * fontSize
+            val offsetX = when (item.align) {
+                TextBoxAlign.LEFT -> 0f
+                TextBoxAlign.CENTER -> max(0f, (boxWidthPt - lineW) * 0.5f)
+                TextBoxAlign.RIGHT -> max(0f, boxWidthPt - lineW)
+            }
+            val vy = nr.top * bounds.visualHeightPt + fontSize + lineIdx * lineHeightPt
+            val vx = nr.left * bounds.visualWidthPt + offsetX
+            val pt = PdfCoordinateMapper.normToPdfPoint(
+                (vx / bounds.visualWidthPt).coerceIn(0f, 1f),
+                (vy / bounds.visualHeightPt).coerceIn(0f, 1f),
+                bounds
+            )
+            cs.beginText()
+            cs.setFont(font, fontSize)
+            cs.setTextMatrix(Matrix.getRotateInstance(Math.toRadians(ccwAngle), pt.x, pt.y))
+            cs.showText(safeLine)
+            cs.endText()
+        }
+        cs.restoreGraphicsState()
+    }
+
+    private fun drawStampOrSignature(
+        doc: PDDocument,
+        cs: PDPageContentStream,
+        item: StampOverlayItem,
+        bounds: PdfBoxBounds
+    ) {
+        val nr = item.rect.normalized()
+        val cxNorm = (nr.left + nr.right) * 0.5f
+        val cyNorm = (nr.top + nr.bottom) * 0.5f
+        val centerPdf = PdfCoordinateMapper.normToPdfPoint(cxNorm, cyNorm, bounds)
+        val visW = max(16f, nr.width * bounds.visualWidthPt)
+        val visH = max(12f, nr.height * bounds.visualHeightPt)
+        val ccwAngle = PdfCoordinateMapper.pdfCcwRotationDegrees(bounds.normalizedRotation, item.rotationDeg)
+        val opacity = item.opacity.coerceIn(0.05f, 1f)
+
+        val gs = PDExtendedGraphicsState().apply {
+            nonStrokingAlphaConstant = opacity
+            strokingAlphaConstant = opacity
+        }
+
+        cs.saveGraphicsState()
+        cs.setGraphicsStateParameters(gs)
+        cs.transform(Matrix.getRotateInstance(Math.toRadians(ccwAngle), centerPdf.x, centerPdf.y))
+
+        if (item.kind == StampKind.SIGNATURE_IMAGE && !item.imagePath.isNullOrBlank()) {
+            val bmp = SignatureProcessor.loadBitmap(item.imagePath)
+            if (bmp != null) {
+                val pdImage = LosslessFactory.createFromImage(doc, bmp)
+                cs.drawImage(pdImage, -visW / 2f, -visH / 2f, visW, visH)
+            }
+        } else {
+            val label = LigatureHealer.toWinAnsiSafe(item.text.trim().ifEmpty { "APPROVED" })
+            val font = PDType1Font.HELVETICA_BOLD
+            val fontSize = min(item.fontSizePt.coerceIn(8f, 64f), visH * 0.55f)
+            val tw = font.getStringWidth(label) / 1000f * fontSize
+            val (r, g, b) = argbToFloats(item.colorArgb)
+            cs.setStrokingColor(r, g, b)
+            cs.setNonStrokingColor(r, g, b)
+            cs.setLineWidth(2.2f)
+            cs.addRect(-visW / 2f, -visH / 2f, visW, visH)
+            cs.stroke()
+            cs.beginText()
+            cs.setFont(font, fontSize)
+            cs.newLineAtOffset(-tw / 2f, -fontSize * 0.34f)
+            cs.showText(label)
+            cs.endText()
+        }
+
+        cs.restoreGraphicsState()
+    }
+
+    private fun addStickyNoteAnnotation(
+        page: PDPage,
+        note: StickyNoteItem,
+        bounds: PdfBoxBounds
+    ) {
+        val pt = PdfCoordinateMapper.normToPdfPoint(note.x, note.y, bounds)
+        val (r, g, b) = argbToFloats(note.colorArgb)
+        val annot = PDAnnotationText().apply {
+            contents = note.text
+            titlePopup = note.author
+            name = PDAnnotationText.NAME_COMMENT
+            color = PDColor(floatArrayOf(r, g, b), PDDeviceRGB.INSTANCE)
+            rectangle = PDRectangle(pt.x - 10f, pt.y - 10f, 20f, 20f)
+        }
+        page.annotations.add(annot)
+    }
+
+    private fun wrapTextLines(
+        text: String,
+        font: PDFont,
+        fontSizePt: Float,
+        maxWidthPt: Float
+    ): List<String> {
+        val out = mutableListOf<String>()
+        for (rawPara in text.split('\n')) {
+            val words = rawPara.split(Regex("""\s+""")).filter { it.isNotEmpty() }
+            if (words.isEmpty()) {
+                out += ""
+                continue
+            }
+            var current = StringBuilder()
+            for (word in words) {
+                val candidate = if (current.isEmpty()) word else "$current $word"
+                val safe = LigatureHealer.toWinAnsiSafe(candidate)
+                val w = font.getStringWidth(safe) / 1000f * fontSizePt
+                if (w > maxWidthPt && current.isNotEmpty()) {
+                    out += current.toString()
+                    current = StringBuilder(word)
+                } else {
+                    current = StringBuilder(candidate)
+                }
+            }
+            if (current.isNotEmpty()) out += current.toString()
+        }
+        return out
+    }
+
+    private fun resolvePdfFont(family: String, isBold: Boolean, isItalic: Boolean): PDFont {
+        val f = family.lowercase()
+        return when {
+            "times" in f || "georgia" in f || "serif" in f || "cambria" in f -> when {
+                isBold && isItalic -> PDType1Font.TIMES_BOLD_ITALIC
+                isBold -> PDType1Font.TIMES_BOLD
+                isItalic -> PDType1Font.TIMES_ITALIC
+                else -> PDType1Font.TIMES_ROMAN
+            }
+            "courier" in f || "mono" in f || "consolas" in f || "code" in f -> when {
+                isBold && isItalic -> PDType1Font.COURIER_BOLD_OBLIQUE
+                isBold -> PDType1Font.COURIER_BOLD
+                isItalic -> PDType1Font.COURIER_OBLIQUE
+                else -> PDType1Font.COURIER
+            }
+            else -> when {
+                isBold && isItalic -> PDType1Font.HELVETICA_BOLD_OBLIQUE
+                isBold -> PDType1Font.HELVETICA_BOLD
+                isItalic -> PDType1Font.HELVETICA_OBLIQUE
+                else -> PDType1Font.HELVETICA
+            }
+        }
+    }
+
+    private fun pageBoxBounds(page: PDPage): PdfBoxBounds {
+        val box = page.cropBox ?: page.mediaBox ?: PDRectangle.A4
+        return PdfBoxBounds(
+            lowerLeftX = box.lowerLeftX,
+            lowerLeftY = box.lowerLeftY,
+            width = box.width.coerceAtLeast(1f),
+            height = box.height.coerceAtLeast(1f),
+            rotationDeg = page.rotation
+        )
+    }
+
+    private fun argbToFloats(argb: Long): Triple<Float, Float, Float> {
+        val r = ((argb shr 16) and 0xFFL).toFloat() / 255f
+        val g = ((argb shr 8) and 0xFFL).toFloat() / 255f
+        val b = (argb and 0xFFL).toFloat() / 255f
+        return Triple(r, g, b)
+    }
+}
