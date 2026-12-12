@@ -1,0 +1,1420 @@
+package com.personal.pdfsuite.ui
+
+import android.app.Application
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.provider.OpenableColumns
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.core.content.FileProvider
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.personal.pdfsuite.model.AccentPreset
+import com.personal.pdfsuite.model.BatesConfig
+import com.personal.pdfsuite.model.BottomNavTab
+import com.personal.pdfsuite.model.DocumentAnnotationState
+import com.personal.pdfsuite.model.DocumentMetadata
+import com.personal.pdfsuite.model.FloatingTextItem
+import com.personal.pdfsuite.model.FormFieldItem
+import com.personal.pdfsuite.model.InkStrokeItem
+import com.personal.pdfsuite.model.MaskBoxItem
+import com.personal.pdfsuite.model.NormPoint
+import com.personal.pdfsuite.model.NormRect
+import com.personal.pdfsuite.model.OutlineNode
+import com.personal.pdfsuite.model.PageInfo
+import com.personal.pdfsuite.model.PageOperation
+import com.personal.pdfsuite.model.RecentDocumentEntry
+import com.personal.pdfsuite.model.SavedSignatureEntry
+import com.personal.pdfsuite.model.SearchMatch
+import com.personal.pdfsuite.model.SelectableOverlay
+import com.personal.pdfsuite.model.ShapeAnnotationItem
+import com.personal.pdfsuite.model.ShapeType
+import com.personal.pdfsuite.model.StampKind
+import com.personal.pdfsuite.model.StampOverlayItem
+import com.personal.pdfsuite.model.StickyNoteItem
+import com.personal.pdfsuite.model.TextBoxAlign
+import com.personal.pdfsuite.model.TextMarkupItem
+import com.personal.pdfsuite.model.TextMarkupType
+import com.personal.pdfsuite.model.ThemeMode
+import com.personal.pdfsuite.model.ToolMode
+import com.personal.pdfsuite.model.ToolOptions
+import com.personal.pdfsuite.model.WatermarkConfig
+import com.personal.pdfsuite.model.newItemId
+import com.personal.pdfsuite.pdf.ExtractedPageText
+import com.personal.pdfsuite.pdf.InspectResult
+import com.personal.pdfsuite.pdf.PdfDocumentProcessor
+import com.personal.pdfsuite.pdf.PdfPrintAdapter
+import com.personal.pdfsuite.pdf.PdfRenderManager
+import com.personal.pdfsuite.pdf.PdfTextExtractor
+import com.personal.pdfsuite.pdf.PdfTextSearch
+import com.personal.pdfsuite.pdf.SignatureProcessor
+import com.personal.pdfsuite.pdf.SplitOutputFile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
+import kotlin.math.abs
+
+class PdfSuiteViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val appContext: Context = application.applicationContext
+    private val prefs = appContext.getSharedPreferences("pdf_suite_prefs", Context.MODE_PRIVATE)
+    private val renderManager = PdfRenderManager()
+    private val workDir = File(appContext.cacheDir, "pdf_work").apply { mkdirs() }
+
+    // Theme & Preferences
+    var themeMode by mutableStateOf(
+        ThemeMode.entries.firstOrNull { it.name == prefs.getString("theme_mode", ThemeMode.LIGHT.name) }
+            ?: ThemeMode.LIGHT
+    )
+        private set
+
+    var accentPreset by mutableStateOf(
+        AccentPreset.fromKey(prefs.getString("accent_key", AccentPreset.CRIMSON.key))
+    )
+        private set
+
+    var recentDocuments by mutableStateOf(loadRecentDocuments())
+        private set
+
+    var savedSignatures by mutableStateOf(SignatureProcessor.listSavedSignatures(appContext))
+        private set
+
+    // Active Document State
+    var hasDocument by mutableStateOf(false)
+        private set
+    var displayName by mutableStateOf("No Document Open")
+        private set
+    var sourceUri by mutableStateOf<Uri?>(null)
+        private set
+    var workingFile by mutableStateOf<File?>(null)
+        private set
+    var pages by mutableStateOf<List<PageInfo>>(emptyList())
+        private set
+    var metadata by mutableStateOf(DocumentMetadata())
+        private set
+    var outline by mutableStateOf<List<OutlineNode>>(emptyList())
+        private set
+    var customBookmarks by mutableStateOf<List<OutlineNode>>(emptyList())
+        private set
+    var pageTexts by mutableStateOf<List<ExtractedPageText>>(emptyList())
+        private set
+    var formFields by mutableStateOf<List<FormFieldItem>>(emptyList())
+        private set
+    var wasEncrypted by mutableStateOf(false)
+        private set
+    var hasBaseModifications by mutableStateOf(false)
+        private set
+
+    // Viewer Navigation & Zoom
+    var currentPageIndex by mutableIntStateOf(0)
+    var zoomScale by mutableFloatStateOf(1f)
+    var renderRevision by mutableIntStateOf(0)
+        private set
+    var scrollToPageEvent by mutableStateOf<Pair<Int, Long>?>(null)
+        private set
+
+    // Annotations + Undo/Redo
+    var annotations by mutableStateOf(DocumentAnnotationState())
+        private set
+    private val undoStack = mutableListOf<DocumentAnnotationState>()
+    private val redoStack = mutableListOf<DocumentAnnotationState>()
+    var canUndo by mutableStateOf(false)
+        private set
+    var canRedo by mutableStateOf(false)
+        private set
+
+    val isDirty: Boolean
+        get() = hasBaseModifications || !annotations.isEmpty
+
+    // Tool & Selection State
+    var activeTab by mutableStateOf(BottomNavTab.READ)
+    var toolOptions by mutableStateOf(ToolOptions())
+        private set
+    var selectedOverlayId by mutableStateOf<String?>(null)
+
+    // Search State
+    var isSearchOpen by mutableStateOf(false)
+    var searchQuery by mutableStateOf("")
+    var searchCaseSensitive by mutableStateOf(false)
+    var searchWholeWord by mutableStateOf(false)
+    var searchMatches by mutableStateOf<List<SearchMatch>>(emptyList())
+        private set
+    var activeMatchIndex by mutableIntStateOf(-1)
+        private set
+
+    // Async / Dialog / Feedback State
+    var isBusy by mutableStateOf(false)
+        private set
+    var busyMessage by mutableStateOf("Processing PDF...")
+        private set
+    var snackbarMessage by mutableStateOf<String?>(null)
+        private set
+
+    var pendingPasswordFile by mutableStateOf<File?>(null)
+        private set
+    var pendingPasswordUri by mutableStateOf<Uri?>(null)
+        private set
+    var pendingPasswordName by mutableStateOf("")
+        private set
+    var passwordErrorMessage by mutableStateOf<String?>(null)
+        private set
+
+    // Pending Text/Note editors triggered from canvas
+    var editingNote by mutableStateOf<StickyNoteItem?>(null)
+    var editingTextBox by mutableStateOf<FloatingTextItem?>(null)
+    var pendingNewTextBoxPosition by mutableStateOf<Pair<Int, NormPoint>?>(null)
+
+    // Pending split/extracted PDFs awaiting user save or share
+    var pendingSplitOutputs by mutableStateOf<List<SplitOutputFile>>(emptyList())
+    var extractedTextPreview by mutableStateOf<String?>(null)
+
+    // Pending document action needing user SAF CreateDocument destination
+    var pendingSaveFileForCreateDoc by mutableStateOf<File?>(null)
+    var pendingCreateDocMime by mutableStateOf("application/pdf")
+    var pendingCreateDocTitle by mutableStateOf("document.pdf")
+
+    fun consumeSnackbar() {
+        snackbarMessage = null
+    }
+
+    fun showMessage(msg: String) {
+        snackbarMessage = msg
+    }
+
+    fun setTheme(mode: ThemeMode) {
+        themeMode = mode
+        prefs.edit().putString("theme_mode", mode.name).apply()
+    }
+
+    fun setAccent(preset: AccentPreset) {
+        accentPreset = preset
+        prefs.edit().putString("accent_key", preset.key).apply()
+    }
+
+    fun selectTool(mode: ToolMode) {
+        if (mode != ToolMode.READ) {
+            selectedOverlayId = null
+        }
+        toolOptions = toolOptions.copy(activeTool = mode)
+    }
+
+    fun updateToolColor(colorArgb: Long) {
+        toolOptions = if (toolOptions.activeTool == ToolMode.HIGHLIGHTER ||
+            toolOptions.activeTool == ToolMode.HIGHLIGHT_TEXT
+        ) {
+            toolOptions.copy(highlighterColorArgb = colorArgb)
+        } else {
+            toolOptions.copy(colorArgb = colorArgb)
+        }
+    }
+
+    fun updateStrokeWidth(widthPt: Float) {
+        toolOptions = if (toolOptions.activeTool == ToolMode.HIGHLIGHTER) {
+            toolOptions.copy(highlighterWidthPt = widthPt)
+        } else {
+            toolOptions.copy(strokeWidthPt = widthPt)
+        }
+    }
+
+    fun updateOpacity(opacity: Float) {
+        toolOptions = if (toolOptions.activeTool == ToolMode.HIGHLIGHTER) {
+            toolOptions.copy(highlighterOpacity = opacity)
+        } else {
+            toolOptions.copy(opacity = opacity)
+        }
+    }
+
+    fun updateFontSettings(fontFamily: String = toolOptions.fontFamily, fontSizePt: Float = toolOptions.fontSizePt) {
+        toolOptions = toolOptions.copy(fontFamily = fontFamily, fontSizePt = fontSizePt)
+    }
+
+    fun selectStamp(label: String, colorArgb: Long) {
+        toolOptions = toolOptions.copy(
+            activeTool = ToolMode.STAMP,
+            activeStampText = label,
+            activeStampColorArgb = colorArgb
+        )
+    }
+
+    fun selectSignatureForPlacement(entry: SavedSignatureEntry) {
+        toolOptions = toolOptions.copy(
+            activeTool = ToolMode.SIGNATURE,
+            activeSignaturePath = entry.filePath
+        )
+        showMessage("Tap anywhere on a page to place signature")
+    }
+
+    fun jumpToPage(pageIdx: Int) {
+        if (pages.isEmpty()) return
+        val clamped = pageIdx.coerceIn(0, pages.lastIndex)
+        currentPageIndex = clamped
+        scrollToPageEvent = clamped to System.nanoTime()
+    }
+
+    fun clearScrollEvent() {
+        scrollToPageEvent = null
+    }
+
+    fun adjustZoom(newZoom: Float) {
+        zoomScale = newZoom.coerceIn(0.6f, 3.5f)
+    }
+
+    // --- Document Opening / Creation ---
+
+    fun openPdfUri(uri: Uri) {
+        runCatching {
+            appContext.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            )
+        }.onFailure {
+            runCatching {
+                appContext.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+        }
+
+        viewModelScope.launch {
+            runBusy("Opening PDF...") {
+                val resolvedName = resolveDisplayName(uri) ?: "Document.pdf"
+                val srcCopy = File(workDir, "src_${System.nanoTime()}.pdf")
+                withContext(Dispatchers.IO) {
+                    appContext.contentResolver.openInputStream(uri)?.use { input ->
+                        FileOutputStream(srcCopy).use { out -> input.copyTo(out) }
+                    } ?: throw IllegalStateException("Unable to read selected PDF.")
+                }
+                loadLocalPdf(srcCopy, resolvedName, uri, password = null)
+            }
+        }
+    }
+
+    fun submitUnlockPassword(password: String) {
+        val file = pendingPasswordFile ?: return
+        val name = pendingPasswordName
+        val uri = pendingPasswordUri
+        viewModelScope.launch {
+            runBusy("Unlocking PDF...") {
+                loadLocalPdf(file, name, uri, password = password)
+            }
+        }
+    }
+
+    fun dismissPasswordPrompt() {
+        pendingPasswordFile?.delete()
+        pendingPasswordFile = null
+        pendingPasswordUri = null
+        pendingPasswordName = ""
+        passwordErrorMessage = null
+    }
+
+    fun createBlankDocument() {
+        viewModelScope.launch {
+            runBusy("Creating Blank A4 PDF...") {
+                val blank = File(workDir, "blank_${System.nanoTime()}.pdf")
+                withContext(Dispatchers.IO) { PdfDocumentProcessor.createBlankA4Pdf(blank) }
+                loadLocalPdf(blank, "Untitled.pdf", null, password = null, markModified = true)
+            }
+        }
+    }
+
+    fun loadSampleDocument() {
+        viewModelScope.launch {
+            runBusy("Generating Sample PDF...") {
+                val sample = File(workDir, "sample_${System.nanoTime()}.pdf")
+                withContext(Dispatchers.IO) { PdfDocumentProcessor.createSamplePdf(sample) }
+                loadLocalPdf(sample, "Sample_Document.pdf", null, password = null, markModified = false)
+            }
+        }
+    }
+
+    fun closeDocument() {
+        viewModelScope.launch {
+            renderManager.close()
+            workingFile?.delete()
+            workingFile = null
+            hasDocument = false
+            sourceUri = null
+            displayName = "No Document Open"
+            pages = emptyList()
+            metadata = DocumentMetadata()
+            outline = emptyList()
+            customBookmarks = emptyList()
+            pageTexts = emptyList()
+            formFields = emptyList()
+            annotations = DocumentAnnotationState()
+            undoStack.clear()
+            redoStack.clear()
+            syncUndoFlags()
+            selectedOverlayId = null
+            hasBaseModifications = false
+            wasEncrypted = false
+            searchMatches = emptyList()
+            activeMatchIndex = -1
+            isSearchOpen = false
+            zoomScale = 1f
+            currentPageIndex = 0
+        }
+    }
+
+    private suspend fun loadLocalPdf(
+        sourceCopy: File,
+        docName: String,
+        originUri: Uri?,
+        password: String?,
+        markModified: Boolean = false
+    ) {
+        val workingTarget = File(workDir, "work_${System.nanoTime()}.pdf")
+        val inspect = withContext(Dispatchers.IO) {
+            PdfDocumentProcessor.inspectAndPrepareWorkingFile(sourceCopy, workingTarget, password)
+        }
+        when (inspect) {
+            InspectResult.PasswordRequired -> {
+                pendingPasswordFile = sourceCopy
+                pendingPasswordUri = originUri
+                pendingPasswordName = docName
+                passwordErrorMessage = null
+            }
+            InspectResult.InvalidPassword -> {
+                passwordErrorMessage = "Incorrect password. Please try again."
+            }
+            is InspectResult.Success -> {
+                if (sourceCopy.absolutePath != inspect.unlockedWorkingFile.absolutePath) {
+                    sourceCopy.delete()
+                }
+                pendingPasswordFile = null
+                pendingPasswordUri = null
+                pendingPasswordName = ""
+                passwordErrorMessage = null
+
+                renderManager.close()
+                workingFile?.delete()
+
+                val renderedPages = renderManager.openDocument(inspect.unlockedWorkingFile)
+                val mergedPages = if (inspect.pages.size == renderedPages.size) {
+                    inspect.pages
+                } else {
+                    renderedPages
+                }
+
+                workingFile = inspect.unlockedWorkingFile
+                sourceUri = originUri
+                displayName = docName
+                pages = mergedPages
+                metadata = inspect.metadata
+                outline = inspect.outline
+                customBookmarks = emptyList()
+                pageTexts = inspect.pageTexts
+                formFields = inspect.formFields
+                wasEncrypted = inspect.wasEncrypted
+                hasBaseModifications = markModified
+                annotations = DocumentAnnotationState()
+                undoStack.clear()
+                redoStack.clear()
+                syncUndoFlags()
+                selectedOverlayId = null
+                currentPageIndex = 0
+                zoomScale = 1f
+                searchMatches = emptyList()
+                activeMatchIndex = -1
+                hasDocument = true
+                renderRevision++
+
+                if (originUri != null) {
+                    recordRecentDocument(originUri.toString(), docName, inspect.metadata.fileSizeBytes)
+                }
+            }
+        }
+    }
+
+    private suspend fun reloadWorkingFile(newWorkingFile: File, markModified: Boolean = true) {
+        val inspect = withContext(Dispatchers.IO) {
+            PdfDocumentProcessor.inspectAndPrepareWorkingFile(newWorkingFile, newWorkingFile, null)
+        }
+        if (inspect is InspectResult.Success) {
+            renderManager.close()
+            val oldFile = workingFile
+            if (oldFile != null && oldFile.absolutePath != newWorkingFile.absolutePath) {
+                oldFile.delete()
+            }
+            renderManager.openDocument(newWorkingFile)
+            workingFile = newWorkingFile
+            pages = inspect.pages
+            metadata = inspect.metadata
+            outline = inspect.outline
+            pageTexts = inspect.pageTexts
+            formFields = inspect.formFields
+            hasBaseModifications = markModified
+            currentPageIndex = currentPageIndex.coerceIn(0, (pages.size - 1).coerceAtLeast(0))
+            renderRevision++
+            if (isSearchOpen && searchQuery.isNotBlank()) {
+                runSearch(searchQuery)
+            }
+        }
+    }
+
+    // --- Page Rendering ---
+
+    suspend fun renderPageBitmap(pageIndex: Int, targetWidthPx: Int): Bitmap? =
+        renderManager.renderPage(pageIndex, targetWidthPx, isThumbnail = false)
+
+    suspend fun renderThumbnailBitmap(pageIndex: Int): Bitmap? =
+        renderManager.renderPage(pageIndex, 220, isThumbnail = true)
+
+    // --- Search ---
+
+    fun runSearch(query: String = searchQuery) {
+        searchQuery = query
+        if (query.isBlank()) {
+            searchMatches = emptyList()
+            activeMatchIndex = -1
+            return
+        }
+        val matches = PdfTextSearch.searchPages(
+            pages = pageTexts,
+            query = query,
+            caseSensitive = searchCaseSensitive,
+            wholeWord = searchWholeWord
+        )
+        searchMatches = matches
+        activeMatchIndex = if (matches.isNotEmpty()) 0 else -1
+        if (matches.isNotEmpty()) {
+            jumpToPage(matches.first().pageIndex)
+        }
+    }
+
+    fun stepSearchMatch(delta: Int) {
+        if (searchMatches.isEmpty()) return
+        val next = ((activeMatchIndex + delta) % searchMatches.size + searchMatches.size) % searchMatches.size
+        activeMatchIndex = next
+        jumpToPage(searchMatches[next].pageIndex)
+    }
+
+    fun toggleCaseSensitive() {
+        searchCaseSensitive = !searchCaseSensitive
+        if (searchQuery.isNotBlank()) runSearch(searchQuery)
+    }
+
+    fun toggleWholeWord() {
+        searchWholeWord = !searchWholeWord
+        if (searchQuery.isNotBlank()) runSearch(searchQuery)
+    }
+
+    // --- Bookmarks ---
+
+    fun addCustomBookmark(title: String, pageIndex: Int = currentPageIndex) {
+        val clean = title.trim().ifEmpty { "Bookmark (Page ${pageIndex + 1})" }
+        customBookmarks = customBookmarks + OutlineNode(
+            title = clean,
+            pageIndex = pageIndex.coerceIn(0, (pages.size - 1).coerceAtLeast(0)),
+            level = 1,
+            isCustomBookmark = true
+        )
+        showMessage("Bookmark added on page ${pageIndex + 1}")
+    }
+
+    fun removeCustomBookmark(id: String) {
+        customBookmarks = customBookmarks.filterNot { it.id == id }
+    }
+
+    // --- Annotation Mutations & Undo/Redo ---
+
+    private fun pushState(newState: DocumentAnnotationState) {
+        undoStack += annotations
+        if (undoStack.size > 40) undoStack.removeAt(0)
+        redoStack.clear()
+        annotations = newState
+        syncUndoFlags()
+    }
+
+    private fun syncUndoFlags() {
+        canUndo = undoStack.isNotEmpty()
+        canRedo = redoStack.isNotEmpty()
+    }
+
+    fun undo() {
+        if (undoStack.isEmpty()) return
+        redoStack += annotations
+        annotations = undoStack.removeAt(undoStack.lastIndex)
+        if (selectedOverlayId != null && findOverlayById(selectedOverlayId!!) == null) {
+            selectedOverlayId = null
+        }
+        syncUndoFlags()
+    }
+
+    fun redo() {
+        if (redoStack.isEmpty()) return
+        undoStack += annotations
+        annotations = redoStack.removeAt(redoStack.lastIndex)
+        syncUndoFlags()
+    }
+
+    fun clearAllAnnotations() {
+        if (annotations.isEmpty) return
+        pushState(DocumentAnnotationState())
+        selectedOverlayId = null
+        showMessage("Cleared pending annotations (Undo available)")
+    }
+
+    fun addInkStroke(pageIndex: Int, points: List<NormPoint>) {
+        if (points.isEmpty()) return
+        val isHi = toolOptions.activeTool == ToolMode.HIGHLIGHTER
+        val item = InkStrokeItem(
+            pageIndex = pageIndex,
+            points = points,
+            colorArgb = if (isHi) toolOptions.highlighterColorArgb else toolOptions.colorArgb,
+            strokeWidthPt = if (isHi) toolOptions.highlighterWidthPt else toolOptions.strokeWidthPt,
+            opacity = if (isHi) toolOptions.highlighterOpacity else toolOptions.opacity,
+            isHighlighter = isHi
+        )
+        pushState(annotations.copy(strokes = annotations.strokes + item))
+    }
+
+    fun addShape(pageIndex: Int, shapeType: ShapeType, start: NormPoint, end: NormPoint) {
+        val rawRect = NormRect(start.x, start.y, end.x, end.y)
+        val rect = if (shapeType == ShapeType.LINE || shapeType == ShapeType.ARROW) rawRect else rawRect.normalized()
+        if (abs(end.x - start.x) < 0.008f && abs(end.y - start.y) < 0.008f) return
+        val item = ShapeAnnotationItem(
+            pageIndex = pageIndex,
+            type = shapeType,
+            rect = rect,
+            colorArgb = toolOptions.colorArgb,
+            strokeWidthPt = toolOptions.strokeWidthPt.coerceIn(1f, 16f),
+            opacity = toolOptions.opacity
+        )
+        pushState(annotations.copy(shapes = annotations.shapes + item))
+    }
+
+    fun addMaskBox(pageIndex: Int, isRedaction: Boolean, start: NormPoint, end: NormPoint) {
+        val rect = NormRect(start.x, start.y, end.x, end.y).normalized()
+        if (rect.width < 0.01f && rect.height < 0.01f) return
+        val item = MaskBoxItem(
+            pageIndex = pageIndex,
+            isRedaction = isRedaction,
+            rect = rect
+        )
+        pushState(annotations.copy(masks = annotations.masks + item))
+    }
+
+    fun addTextMarkupFromDrag(pageIndex: Int, type: TextMarkupType, dragRect: NormRect) {
+        val words = pageTexts.getOrNull(pageIndex)?.words.orEmpty()
+        val normDrag = dragRect.normalized()
+        val hitWords = words.filter { it.rect.intersects(normDrag) }
+        val rects = if (hitWords.isNotEmpty()) {
+            PdfTextSearch.mergeLineRects(hitWords.map { it.rect })
+        } else {
+            if (normDrag.width < 0.015f) return
+            listOf(normDrag)
+        }
+        val color = when (type) {
+            TextMarkupType.HIGHLIGHT -> toolOptions.highlighterColorArgb
+            TextMarkupType.UNDERLINE -> 0xFF2563EB
+            TextMarkupType.STRIKETHROUGH -> 0xFFDC2626
+        }
+        val opacity = if (type == TextMarkupType.HIGHLIGHT) toolOptions.highlighterOpacity else 1f
+        val item = TextMarkupItem(
+            pageIndex = pageIndex,
+            type = type,
+            rects = rects,
+            colorArgb = color,
+            opacity = opacity
+        )
+        pushState(annotations.copy(markups = annotations.markups + item))
+    }
+
+    fun addOrEditStickyNoteAt(pageIndex: Int, point: NormPoint) {
+        val note = StickyNoteItem(
+            pageIndex = pageIndex,
+            x = point.x.coerceIn(0.03f, 0.97f),
+            y = point.y.coerceIn(0.03f, 0.97f),
+            text = "",
+            colorArgb = 0xFFFACC15
+        )
+        editingNote = note
+    }
+
+    fun saveStickyNote(note: StickyNoteItem) {
+        val existingIdx = annotations.notes.indexOfFirst { it.id == note.id }
+        val updated = if (existingIdx >= 0) {
+            annotations.notes.toMutableList().apply { set(existingIdx, note) }
+        } else {
+            annotations.notes + note
+        }
+        pushState(annotations.copy(notes = updated))
+        editingNote = null
+    }
+
+    fun requestNewTextBoxAt(pageIndex: Int, point: NormPoint) {
+        pendingNewTextBoxPosition = pageIndex to point
+        editingTextBox = FloatingTextItem(
+            pageIndex = pageIndex,
+            rect = NormRect(
+                left = (point.x - 0.16f).coerceIn(0.04f, 0.65f),
+                top = (point.y - 0.03f).coerceIn(0.04f, 0.88f),
+                right = (point.x + 0.24f).coerceIn(0.28f, 0.96f),
+                bottom = (point.y + 0.07f).coerceIn(0.10f, 0.95f)
+            ),
+            text = "",
+            fontFamily = toolOptions.fontFamily,
+            fontSizePt = toolOptions.fontSizePt,
+            colorArgb = toolOptions.colorArgb
+        )
+    }
+
+    fun saveFloatingTextBox(item: FloatingTextItem) {
+        if (item.text.isBlank()) {
+            editingTextBox = null
+            pendingNewTextBoxPosition = null
+            return
+        }
+        val existingIdx = annotations.textBoxes.indexOfFirst { it.id == item.id }
+        val updated = if (existingIdx >= 0) {
+            annotations.textBoxes.toMutableList().apply { set(existingIdx, item) }
+        } else {
+            annotations.textBoxes + item
+        }
+        pushState(annotations.copy(textBoxes = updated))
+        selectedOverlayId = item.id
+        editingTextBox = null
+        pendingNewTextBoxPosition = null
+    }
+
+    fun placeStampAt(pageIndex: Int, point: NormPoint) {
+        val isSig = toolOptions.activeTool == ToolMode.SIGNATURE
+        if (isSig && toolOptions.activeSignaturePath.isNullOrBlank()) {
+            showMessage("Create or choose a signature first")
+            return
+        }
+        var halfW = 0.14f
+        var halfH = 0.045f
+        if (isSig) {
+            val bmp = SignatureProcessor.loadBitmap(toolOptions.activeSignaturePath!!)
+            if (bmp != null && bmp.width > 0 && bmp.height > 0) {
+                val pageInfo = pages.getOrNull(pageIndex)
+                val pageAspect = pageInfo?.aspectRatio ?: 0.707f
+                val sigAspect = bmp.width.toFloat() / bmp.height.toFloat()
+                halfW = 0.16f
+                halfH = (halfW * pageAspect / sigAspect).coerceIn(0.03f, 0.15f)
+            }
+        }
+        val cx = point.x.coerceIn(halfW + 0.02f, 0.98f - halfW)
+        val cy = point.y.coerceIn(halfH + 0.02f, 0.98f - halfH)
+        val item = StampOverlayItem(
+            pageIndex = pageIndex,
+            kind = if (isSig) StampKind.SIGNATURE_IMAGE else StampKind.TEXT_STAMP,
+            rect = NormRect(cx - halfW, cy - halfH, cx + halfW, cy + halfH),
+            text = if (isSig) "" else toolOptions.activeStampText,
+            colorArgb = toolOptions.activeStampColorArgb,
+            fontSizePt = 18f,
+            opacity = if (isSig) 1f else 0.9f,
+            rotationDeg = if (isSig) 0f else -8f,
+            imagePath = if (isSig) toolOptions.activeSignaturePath else null
+        )
+        pushState(annotations.copy(stamps = annotations.stamps + item))
+        selectedOverlayId = item.id
+        toolOptions = toolOptions.copy(activeTool = ToolMode.READ)
+    }
+
+    fun eraseNear(pageIndex: Int, point: NormPoint) {
+        val radius = 0.025f
+        val newStrokes = annotations.strokes.filterNot { stroke ->
+            stroke.pageIndex == pageIndex && stroke.points.any {
+                abs(it.x - point.x) <= radius && abs(it.y - point.y) <= radius
+            }
+        }
+        val newMarkups = annotations.markups.filterNot { markup ->
+            markup.pageIndex == pageIndex && markup.rects.any { it.contains(point.x, point.y, pad = 0.012f) }
+        }
+        val newShapes = annotations.shapes.filterNot { shape ->
+            shape.pageIndex == pageIndex && !shape.locked && shape.rect.normalized().contains(point.x, point.y, pad = 0.015f)
+        }
+        if (newStrokes.size != annotations.strokes.size ||
+            newMarkups.size != annotations.markups.size ||
+            newShapes.size != annotations.shapes.size
+        ) {
+            pushState(annotations.copy(strokes = newStrokes, markups = newMarkups, shapes = newShapes))
+        }
+    }
+
+    fun findOverlayById(id: String): SelectableOverlay? =
+        annotations.shapes.firstOrNull { it.id == id }
+            ?: annotations.notes.firstOrNull { it.id == id }
+            ?: annotations.textBoxes.firstOrNull { it.id == id }
+            ?: annotations.stamps.firstOrNull { it.id == id }
+            ?: annotations.masks.firstOrNull { it.id == id }
+
+    fun moveOverlayBy(id: String, dx: Float, dy: Float) {
+        val current = findOverlayById(id) ?: return
+        if (current.locked) return
+        val next = when (current) {
+            is ShapeAnnotationItem -> {
+                val moved = if (current.type == ShapeType.LINE || current.type == ShapeType.ARROW) {
+                    NormRect(
+                        left = (current.rect.left + dx).coerceIn(0f, 1f),
+                        top = (current.rect.top + dy).coerceIn(0f, 1f),
+                        right = (current.rect.right + dx).coerceIn(0f, 1f),
+                        bottom = (current.rect.bottom + dy).coerceIn(0f, 1f)
+                    )
+                } else {
+                    shiftRect(current.rect, dx, dy)
+                }
+                annotations.copy(shapes = annotations.shapes.map { if (it.id == id) it.copy(rect = moved) else it })
+            }
+            is StickyNoteItem -> annotations.copy(
+                notes = annotations.notes.map {
+                    if (it.id == id) it.copy(
+                        x = (it.x + dx).coerceIn(0.02f, 0.98f),
+                        y = (it.y + dy).coerceIn(0.02f, 0.98f)
+                    ) else it
+                }
+            )
+            is FloatingTextItem -> {
+                val moved = shiftRect(current.rect, dx, dy)
+                annotations.copy(textBoxes = annotations.textBoxes.map { if (it.id == id) it.copy(rect = moved) else it })
+            }
+            is StampOverlayItem -> {
+                val moved = shiftRect(current.rect, dx, dy)
+                annotations.copy(stamps = annotations.stamps.map { if (it.id == id) it.copy(rect = moved) else it })
+            }
+            is MaskBoxItem -> {
+                val moved = shiftRect(current.rect, dx, dy)
+                annotations.copy(masks = annotations.masks.map { if (it.id == id) it.copy(rect = moved) else it })
+            }
+        }
+        annotations = next
+    }
+
+    fun resizeOverlayBy(id: String, dw: Float, dh: Float) {
+        val current = findOverlayById(id) ?: return
+        if (current.locked) return
+        fun resizeRect(r: NormRect): NormRect {
+            val n = r.normalized()
+            return NormRect(
+                left = n.left,
+                top = n.top,
+                right = (n.right + dw).coerceIn(n.left + 0.04f, 0.99f),
+                bottom = (n.bottom + dh).coerceIn(n.top + 0.025f, 0.99f)
+            )
+        }
+        annotations = when (current) {
+            is ShapeAnnotationItem -> annotations.copy(
+                shapes = annotations.shapes.map { if (it.id == id) it.copy(rect = resizeRect(it.rect)) else it }
+            )
+            is FloatingTextItem -> annotations.copy(
+                textBoxes = annotations.textBoxes.map { if (it.id == id) it.copy(rect = resizeRect(it.rect)) else it }
+            )
+            is StampOverlayItem -> annotations.copy(
+                stamps = annotations.stamps.map { if (it.id == id) it.copy(rect = resizeRect(it.rect)) else it }
+            )
+            is MaskBoxItem -> annotations.copy(
+                masks = annotations.masks.map { if (it.id == id) it.copy(rect = resizeRect(it.rect)) else it }
+            )
+            is StickyNoteItem -> annotations
+        }
+    }
+
+    fun snapshotForGestureUndo() {
+        undoStack += annotations
+        if (undoStack.size > 40) undoStack.removeAt(0)
+        redoStack.clear()
+        syncUndoFlags()
+    }
+
+    fun rotateSelectedOverlay(deltaDeg: Float = 90f) {
+        val id = selectedOverlayId ?: return
+        val item = annotations.stamps.firstOrNull { it.id == id } ?: return
+        if (item.locked) return
+        val newRot = ((item.rotationDeg + deltaDeg) % 360f)
+        pushState(
+            annotations.copy(
+                stamps = annotations.stamps.map { if (it.id == id) it.copy(rotationDeg = newRot) else it }
+            )
+        )
+    }
+
+    fun toggleLockSelectedOverlay() {
+        val id = selectedOverlayId ?: return
+        val current = findOverlayById(id) ?: return
+        val locked = !current.locked
+        val next = when (current) {
+            is ShapeAnnotationItem -> annotations.copy(shapes = annotations.shapes.map { if (it.id == id) it.copy(locked = locked) else it })
+            is StickyNoteItem -> annotations.copy(notes = annotations.notes.map { if (it.id == id) it.copy(locked = locked) else it })
+            is FloatingTextItem -> annotations.copy(textBoxes = annotations.textBoxes.map { if (it.id == id) it.copy(locked = locked) else it })
+            is StampOverlayItem -> annotations.copy(stamps = annotations.stamps.map { if (it.id == id) it.copy(locked = locked) else it })
+            is MaskBoxItem -> annotations.copy(masks = annotations.masks.map { if (it.id == id) it.copy(locked = locked) else it })
+        }
+        pushState(next)
+    }
+
+    fun deleteSelectedOverlay() {
+        val id = selectedOverlayId ?: return
+        val next = annotations.copy(
+            shapes = annotations.shapes.filterNot { it.id == id },
+            notes = annotations.notes.filterNot { it.id == id },
+            textBoxes = annotations.textBoxes.filterNot { it.id == id },
+            stamps = annotations.stamps.filterNot { it.id == id },
+            masks = annotations.masks.filterNot { it.id == id }
+        )
+        pushState(next)
+        selectedOverlayId = null
+    }
+
+    fun editSelectedOverlay() {
+        val id = selectedOverlayId ?: return
+        val item = findOverlayById(id) ?: return
+        when (item) {
+            is StickyNoteItem -> editingNote = item
+            is FloatingTextItem -> editingTextBox = item
+            else -> Unit
+        }
+    }
+
+    // --- Signatures ---
+
+    fun saveAndSelectSignature(bitmap: Bitmap, label: String) {
+        viewModelScope.launch {
+            val saved = withContext(Dispatchers.IO) {
+                SignatureProcessor.saveSignature(appContext, bitmap, label)
+            }
+            savedSignatures = SignatureProcessor.listSavedSignatures(appContext)
+            selectSignatureForPlacement(saved)
+        }
+    }
+
+    fun deleteSavedSignature(entry: SavedSignatureEntry) {
+        SignatureProcessor.deleteSignature(entry)
+        savedSignatures = SignatureProcessor.listSavedSignatures(appContext)
+        if (toolOptions.activeSignaturePath == entry.filePath) {
+            toolOptions = toolOptions.copy(activeSignaturePath = null, activeTool = ToolMode.READ)
+        }
+    }
+
+    // --- Document Operations (Bake, Redact, Organize, Split, Merge, Watermark, Bates, Security, Export, Print, Share) ---
+
+    fun applyRedactionsPermanently() {
+        val currentFile = workingFile ?: return
+        if (!annotations.hasRedactions) {
+            showMessage("Draw one or more Redaction boxes first.")
+            return
+        }
+        viewModelScope.launch {
+            runBusy("Applying permanent redactions...") {
+                val outFile = File(workDir, "redacted_${System.nanoTime()}.pdf")
+                withContext(Dispatchers.IO) {
+                    PdfDocumentProcessor.burnAnnotationsAndFlatten(
+                        sourceFile = currentFile,
+                        outputFile = outFile,
+                        annotations = annotations,
+                        applyRedactions = true,
+                        flattenForms = false,
+                        tempDir = workDir
+                    )
+                }
+                annotations = DocumentAnnotationState()
+                undoStack.clear()
+                redoStack.clear()
+                syncUndoFlags()
+                selectedOverlayId = null
+                reloadWorkingFile(outFile, markModified = true)
+                showMessage("Redactions permanently applied.")
+            }
+        }
+    }
+
+    fun flattenFormsAndAnnotations() {
+        val currentFile = workingFile ?: return
+        viewModelScope.launch {
+            runBusy("Flattening forms & annotations...") {
+                val outFile = File(workDir, "flattened_${System.nanoTime()}.pdf")
+                withContext(Dispatchers.IO) {
+                    PdfDocumentProcessor.burnAnnotationsAndFlatten(
+                        sourceFile = currentFile,
+                        outputFile = outFile,
+                        annotations = annotations,
+                        applyRedactions = annotations.hasRedactions,
+                        flattenForms = true,
+                        tempDir = workDir
+                    )
+                }
+                annotations = DocumentAnnotationState()
+                undoStack.clear()
+                redoStack.clear()
+                syncUndoFlags()
+                selectedOverlayId = null
+                reloadWorkingFile(outFile, markModified = true)
+                showMessage("Document & form fields flattened.")
+            }
+        }
+    }
+
+    fun applyPageOperations(operations: List<PageOperation>) {
+        val currentFile = workingFile ?: return
+        viewModelScope.launch {
+            runBusy("Reorganizing pages...") {
+                val burned = bakePendingIfNeeded(currentFile)
+                val outFile = File(workDir, "organized_${System.nanoTime()}.pdf")
+                withContext(Dispatchers.IO) {
+                    PdfDocumentProcessor.organizePages(burned, outFile, operations)
+                }
+                if (burned.absolutePath != currentFile.absolutePath) burned.delete()
+                annotations = DocumentAnnotationState()
+                undoStack.clear()
+                redoStack.clear()
+                syncUndoFlags()
+                selectedOverlayId = null
+                reloadWorkingFile(outFile, markModified = true)
+                showMessage("Page order & rotations applied.")
+            }
+        }
+    }
+
+    fun extractPagesAsNewPdf(operations: List<PageOperation>) {
+        val currentFile = workingFile ?: return
+        viewModelScope.launch {
+            runBusy("Extracting selected pages...") {
+                val burned = bakePendingIfNeeded(currentFile)
+                val outFile = File(workDir, "extracted_${System.nanoTime()}.pdf")
+                withContext(Dispatchers.IO) {
+                    PdfDocumentProcessor.organizePages(burned, outFile, operations)
+                }
+                if (burned.absolutePath != currentFile.absolutePath) burned.delete()
+                pendingSaveFileForCreateDoc = outFile
+                pendingCreateDocMime = "application/pdf"
+                val base = displayName.removeSuffix(".pdf")
+                pendingCreateDocTitle = "${base}_extracted.pdf"
+            }
+        }
+    }
+
+    fun splitDocument(byRanges: Boolean, rangeSpec: String, pagesPerChunk: Int) {
+        val currentFile = workingFile ?: return
+        viewModelScope.launch {
+            runBusy("Splitting PDF...") {
+                val burned = bakePendingIfNeeded(currentFile)
+                val outDir = File(workDir, "splits_${System.nanoTime()}").apply { mkdirs() }
+                val outputs = withContext(Dispatchers.IO) {
+                    if (byRanges) {
+                        PdfDocumentProcessor.splitByRanges(burned, outDir, rangeSpec, displayName)
+                    } else {
+                        PdfDocumentProcessor.splitEveryN(burned, outDir, pagesPerChunk, displayName)
+                    }
+                }
+                if (burned.absolutePath != currentFile.absolutePath) burned.delete()
+                pendingSplitOutputs = outputs
+            }
+        }
+    }
+
+    fun mergePdfUris(uris: List<Uri>, includeCurrentDocumentFirst: Boolean) {
+        viewModelScope.launch {
+            runBusy("Merging PDFs...") {
+                val tempSources = mutableListOf<File>()
+                try {
+                    if (includeCurrentDocumentFirst && workingFile != null) {
+                        tempSources += bakePendingIfNeeded(workingFile!!)
+                    }
+                    withContext(Dispatchers.IO) {
+                        for ((idx, uri) in uris.withIndex()) {
+                            val f = File(workDir, "merge_in_${idx}_${System.nanoTime()}.pdf")
+                            appContext.contentResolver.openInputStream(uri)?.use { input ->
+                                FileOutputStream(f).use { out -> input.copyTo(out) }
+                            } ?: throw IllegalStateException("Unable to read one of the selected PDFs.")
+                            tempSources += f
+                        }
+                    }
+                    val merged = File(workDir, "merged_${System.nanoTime()}.pdf")
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.mergePdfFiles(tempSources, merged)
+                    }
+                    loadLocalPdf(merged, "Merged_Document.pdf", null, password = null, markModified = true)
+                    showMessage("Merged ${tempSources.size} PDFs.")
+                } finally {
+                    tempSources.forEach { if (it.absolutePath != workingFile?.absolutePath) it.delete() }
+                }
+            }
+        }
+    }
+
+    fun applyWatermark(config: WatermarkConfig) {
+        val currentFile = workingFile ?: return
+        viewModelScope.launch {
+            runBusy("Applying watermark...") {
+                val burned = bakePendingIfNeeded(currentFile)
+                val outFile = File(workDir, "wm_${System.nanoTime()}.pdf")
+                withContext(Dispatchers.IO) {
+                    PdfDocumentProcessor.applyWatermark(burned, outFile, config)
+                }
+                if (burned.absolutePath != currentFile.absolutePath) burned.delete()
+                annotations = DocumentAnnotationState()
+                undoStack.clear()
+                redoStack.clear()
+                syncUndoFlags()
+                reloadWorkingFile(outFile, markModified = true)
+                showMessage("Watermark applied across all pages.")
+            }
+        }
+    }
+
+    fun applyBatesNumbering(config: BatesConfig) {
+        val currentFile = workingFile ?: return
+        viewModelScope.launch {
+            runBusy("Applying page / Bates numbering...") {
+                val burned = bakePendingIfNeeded(currentFile)
+                val outFile = File(workDir, "bates_${System.nanoTime()}.pdf")
+                withContext(Dispatchers.IO) {
+                    PdfDocumentProcessor.applyBatesNumbering(burned, outFile, config)
+                }
+                if (burned.absolutePath != currentFile.absolutePath) burned.delete()
+                annotations = DocumentAnnotationState()
+                undoStack.clear()
+                redoStack.clear()
+                syncUndoFlags()
+                reloadWorkingFile(outFile, markModified = true)
+                showMessage("Page numbering applied.")
+            }
+        }
+    }
+
+    fun updateMetadata(updated: DocumentMetadata) {
+        val currentFile = workingFile ?: return
+        viewModelScope.launch {
+            runBusy("Updating document properties...") {
+                val outFile = File(workDir, "meta_${System.nanoTime()}.pdf")
+                withContext(Dispatchers.IO) {
+                    PdfDocumentProcessor.updateMetadata(currentFile, outFile, updated)
+                }
+                reloadWorkingFile(outFile, markModified = true)
+                showMessage("Document properties updated.")
+            }
+        }
+    }
+
+    fun updateFormFields(updatedFields: List<FormFieldItem>) {
+        val currentFile = workingFile ?: return
+        viewModelScope.launch {
+            runBusy("Updating form fields...") {
+                val outFile = File(workDir, "form_${System.nanoTime()}.pdf")
+                withContext(Dispatchers.IO) {
+                    PdfDocumentProcessor.updateFormFields(currentFile, outFile, updatedFields)
+                }
+                reloadWorkingFile(outFile, markModified = true)
+                showMessage("Form field values updated.")
+            }
+        }
+    }
+
+    fun encryptAndExportPdf(password: String, allowPrint: Boolean, allowCopy: Boolean) {
+        val currentFile = workingFile ?: return
+        viewModelScope.launch {
+            runBusy("Encrypting PDF with AES-256...") {
+                val burned = bakePendingIfNeeded(currentFile)
+                val encrypted = File(workDir, "aes256_${System.nanoTime()}.pdf")
+                withContext(Dispatchers.IO) {
+                    PdfDocumentProcessor.encryptPdfAes256(burned, encrypted, password, allowPrint, allowCopy)
+                }
+                if (burned.absolutePath != currentFile.absolutePath) burned.delete()
+                pendingSaveFileForCreateDoc = encrypted
+                pendingCreateDocMime = "application/pdf"
+                val base = displayName.removeSuffix(".pdf")
+                pendingCreateDocTitle = "${base}_protected.pdf"
+            }
+        }
+    }
+
+    fun exportCurrentPagePng() {
+        val currentFile = workingFile ?: return
+        val pageIdx = currentPageIndex
+        viewModelScope.launch {
+            runBusy("Rendering page ${pageIdx + 1} to PNG...") {
+                val png = File(workDir, "page_${pageIdx + 1}_${System.nanoTime()}.png")
+                withContext(Dispatchers.IO) {
+                    PdfDocumentProcessor.exportPageToPng(currentFile, pageIdx, png, annotations)
+                }
+                pendingSaveFileForCreateDoc = png
+                pendingCreateDocMime = "image/png"
+                val base = displayName.removeSuffix(".pdf")
+                pendingCreateDocTitle = "${base}_page_${pageIdx + 1}.png"
+            }
+        }
+    }
+
+    fun extractAllTextPreview() {
+        if (!hasDocument) return
+        val joined = pageTexts.joinToString("\n\n") {
+            "--- Page ${it.pageIndex + 1} ---\n${it.plainText}"
+        }
+        extractedTextPreview = joined
+    }
+
+    fun prepareSaveToSourceOrPrompt() {
+        val currentFile = workingFile ?: return
+        val targetUri = sourceUri
+        if (targetUri == null || wasEncrypted) {
+            prepareSaveAsPrompt()
+            return
+        }
+        viewModelScope.launch {
+            runBusy("Saving PDF...") {
+                val outFile = bakeFinalForSave(currentFile)
+                val wrote = withContext(Dispatchers.IO) {
+                    runCatching {
+                        appContext.contentResolver.openOutputStream(targetUri, "wt")?.use { out ->
+                            FileInputStream(outFile).use { input -> input.copyTo(out) }
+                        } ?: false
+                        true
+                    }.getOrDefault(false)
+                }
+                if (wrote) {
+                    annotations = DocumentAnnotationState()
+                    undoStack.clear()
+                    redoStack.clear()
+                    syncUndoFlags()
+                    reloadWorkingFile(outFile, markModified = false)
+                    showMessage("Saved changes to $displayName")
+                } else {
+                    pendingSaveFileForCreateDoc = outFile
+                    pendingCreateDocMime = "application/pdf"
+                    pendingCreateDocTitle = displayName.ifBlank { "document.pdf" }
+                }
+            }
+        }
+    }
+
+    fun prepareSaveAsPrompt() {
+        val currentFile = workingFile ?: return
+        viewModelScope.launch {
+            runBusy("Preparing PDF for Save As...") {
+                val outFile = bakeFinalForSave(currentFile)
+                pendingSaveFileForCreateDoc = outFile
+                pendingCreateDocMime = "application/pdf"
+                val base = displayName.removeSuffix(".pdf")
+                pendingCreateDocTitle = if (isDirty) "${base}_edited.pdf" else displayName
+            }
+        }
+    }
+
+    fun writePendingFileToUri(destUri: Uri) {
+        val pending = pendingSaveFileForCreateDoc ?: return
+        val mime = pendingCreateDocMime
+        viewModelScope.launch {
+            runBusy("Writing file...") {
+                withContext(Dispatchers.IO) {
+                    appContext.contentResolver.openOutputStream(destUri)?.use { out ->
+                        FileInputStream(pending).use { input -> input.copyTo(out) }
+                    } ?: throw IllegalStateException("Unable to open destination file.")
+                }
+                if (mime == "application/pdf" && pendingCreateDocTitle == displayName) {
+                    sourceUri = destUri
+                    annotations = DocumentAnnotationState()
+                    undoStack.clear()
+                    redoStack.clear()
+                    syncUndoFlags()
+                    reloadWorkingFile(pending, markModified = false)
+                } else {
+                    pending.delete()
+                }
+                pendingSaveFileForCreateDoc = null
+                showMessage("File saved successfully.")
+            }
+        }
+    }
+
+    fun clearPendingCreateDoc() {
+        pendingSaveFileForCreateDoc?.delete()
+        pendingSaveFileForCreateDoc = null
+    }
+
+    fun printCurrentDocument(activityContext: Context) {
+        val currentFile = workingFile ?: return
+        viewModelScope.launch {
+            runBusy("Preparing document for printing...") {
+                val printable = bakePendingIfNeeded(currentFile)
+                withContext(Dispatchers.Main) {
+                    PdfPrintAdapter.startPrintJob(activityContext, printable, displayName)
+                }
+            }
+        }
+    }
+
+    fun shareCurrentDocument(activityContext: Context) {
+        val currentFile = workingFile ?: return
+        viewModelScope.launch {
+            runBusy("Preparing PDF to share...") {
+                val baked = bakePendingIfNeeded(currentFile)
+                val shareCopy = File(workDir, displayName.ifBlank { "Document.pdf" })
+                withContext(Dispatchers.IO) {
+                    baked.copyTo(shareCopy, overwrite = true)
+                }
+                if (baked.absolutePath != currentFile.absolutePath) baked.delete()
+                val contentUri = FileProvider.getUriForFile(
+                    appContext,
+                    "${appContext.packageName}.fileprovider",
+                    shareCopy
+                )
+                val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/pdf"
+                    putExtra(Intent.EXTRA_STREAM, contentUri)
+                    putExtra(Intent.EXTRA_SUBJECT, displayName)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                }
+                withContext(Dispatchers.Main) {
+                    activityContext.startActivity(Intent.createChooser(shareIntent, "Share PDF"))
+                }
+            }
+        }
+    }
+
+    fun shareSingleFile(activityContext: Context, file: File, suggestedName: String, mimeType: String = "application/pdf") {
+        viewModelScope.launch {
+            val copy = File(workDir, suggestedName)
+            withContext(Dispatchers.IO) { file.copyTo(copy, overwrite = true) }
+            val uri = FileProvider.getUriForFile(appContext, "${appContext.packageName}.fileprovider", copy)
+            val intent = Intent(Intent.ACTION_SEND).apply {
+                type = mimeType
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            activityContext.startActivity(Intent.createChooser(intent, "Share $suggestedName"))
+        }
+    }
+
+    fun triggerSaveSplitFile(split: SplitOutputFile) {
+        pendingSaveFileForCreateDoc = split.file
+        pendingCreateDocMime = "application/pdf"
+        pendingCreateDocTitle = split.suggestedName
+    }
+
+    private suspend fun bakePendingIfNeeded(currentFile: File): File {
+        if (annotations.isEmpty && customBookmarks.isEmpty()) return currentFile
+        val outFile = File(workDir, "baked_${System.nanoTime()}.pdf")
+        withContext(Dispatchers.IO) {
+            if (!annotations.isEmpty) {
+                PdfDocumentProcessor.burnAnnotationsAndFlatten(
+                    sourceFile = currentFile,
+                    outputFile = outFile,
+                    annotations = annotations,
+                    applyRedactions = false,
+                    flattenForms = false,
+                    tempDir = workDir
+                )
+            } else {
+                currentFile.copyTo(outFile, overwrite = true)
+            }
+            if (customBookmarks.isNotEmpty()) {
+                val mergedOutline = outline + customBookmarks
+                val outBookmarks = File(workDir, "bm_${System.nanoTime()}.pdf")
+                PdfDocumentProcessor.saveOutlineBookmarks(outFile, outBookmarks, mergedOutline)
+                outBookmarks.copyTo(outFile, overwrite = true)
+                outBookmarks.delete()
+            }
+        }
+        return outFile
+    }
+
+    private suspend fun bakeFinalForSave(currentFile: File): File {
+        val outFile = File(workDir, "save_${System.nanoTime()}.pdf")
+        withContext(Dispatchers.IO) {
+            PdfDocumentProcessor.burnAnnotationsAndFlatten(
+                sourceFile = currentFile,
+                outputFile = outFile,
+                annotations = annotations,
+                applyRedactions = annotations.hasRedactions,
+                flattenForms = false,
+                tempDir = workDir
+            )
+            if (customBookmarks.isNotEmpty()) {
+                val mergedOutline = outline + customBookmarks
+                val outBm = File(workDir, "bm_${System.nanoTime()}.pdf")
+                PdfDocumentProcessor.saveOutlineBookmarks(outFile, outBm, mergedOutline)
+                outBm.copyTo(outFile, overwrite = true)
+                outBm.delete()
+            }
+        }
+        return outFile
+    }
+
+    private suspend fun runBusy(message: String, block: suspend () -> Unit) {
+        busyMessage = message
+        isBusy = true
+        try {
+            block()
+        } catch (t: Throwable) {
+            showMessage(t.message ?: "Operation failed")
+        } finally {
+            isBusy = false
+        }
+    }
+
+    fun resolveDisplayName(uri: Uri): String? {
+        runCatching {
+            appContext.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+                if (cursor.moveToFirst()) {
+                    val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    if (idx >= 0) return cursor.getString(idx)
+                }
+            }
+        }
+        return uri.lastPathSegment?.substringAfterLast('/')
+    }
+
+    private fun shiftRect(r: NormRect, dx: Float, dy: Float): NormRect {
+        val n = r.normalized()
+        val w = n.width
+        val h = n.height
+        val newLeft = (n.left + dx).coerceIn(0f, (1f - w).coerceAtLeast(0f))
+        val newTop = (n.top + dy).coerceIn(0f, (1f - h).coerceAtLeast(0f))
+        return NormRect(newLeft, newTop, newLeft + w, newTop + h)
+    }
+
+    private fun loadRecentDocuments(): List<RecentDocumentEntry> {
+        val raw = prefs.getString("recent_docs_json", null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            (0 until arr.length()).map { i ->
+                val obj = arr.getJSONObject(i)
+                RecentDocumentEntry(
+                    uriString = obj.getString("uri"),
+                    displayName = obj.getString("name"),
+                    lastOpenedMs = obj.optLong("ts", 0L),
+                    fileSizeBytes = obj.optLong("size", 0L)
+                )
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun recordRecentDocument(uriStr: String, name: String, size: Long) {
+        val updated = (listOf(
+            RecentDocumentEntry(uriStr, name, System.currentTimeMillis(), size)
+        ) + recentDocuments.filterNot { it.uriString == uriStr }).take(8)
+        recentDocuments = updated
+        val arr = JSONArray()
+        updated.forEach {
+            arr.put(
+                JSONObject().apply {
+                    put("uri", it.uriString)
+                    put("name", it.displayName)
+                    put("ts", it.lastOpenedMs)
+                    put("size", it.fileSizeBytes)
+                }
+            )
+        }
+        prefs.edit().putString("recent_docs_json", arr.toString()).apply()
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        workDir.deleteRecursively()
+    }
+}
