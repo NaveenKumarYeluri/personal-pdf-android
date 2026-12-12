@@ -1,20 +1,20 @@
 # Personal PDF Suite — Android Edition (Native Kotlin + Jetpack Compose)
 
-A clean, touch-first native Android PDF application built with **Kotlin**, **Jetpack Compose**, and **Material 3**, compiled via **GitHub Actions** and debugged directly over **USB ADB (`adb install` + `adb logcat`)**.
+A clean, private, touch-first native Android PDF application built with **Kotlin**, **Jetpack Compose (Material 3)**, **Android `PdfRenderer`**, and **Apache PDFBox-Android**, compiled via **GitHub Actions** and installed over **USB ADB (`adb install` + `adb logcat`)**.
 
-## Platform Feature Scope (Optimized for Mobile Stability)
-On Android, fragile desktop-style MS-Word multi-page paragraph reflow is intentionally omitted in favor of rock-solid mobile features:
-- **View & Read**: High-DPI native `PdfRenderer` page viewing, pinch-to-zoom, continuous scroll, dark/light themes, document outline & search.
-- **Annotate & Markup**: Touch/stylus Freehand Pen, Highlighter, Sticky Notes, Geometric Shapes, Text Markups, Eraser, and Floating Text Boxes.
-- **Fill & Sign**: Draw, Type, or Upload Signature (with adaptive paper background removal), Stamps, and Form Flattening.
-- **Organize & Protect**: Reorder, Rotate, Delete, Split by range, Merge, Watermarks, Bates numbering, Whiteout, Redaction, AES-256 encryption.
-- **Native Storage**: Android Storage Access Framework (`OpenDocument` / `CreateDocument`) and native Android Share/Print.
+## Features Implemented
+- **View & Read**: High-DPI native `PdfRenderer` continuous scrolling with bounded LRU bitmap caching, pinch-to-zoom, horizontal pan when zoomed, double-tap zoom, Light/Dark/System themes, 7 accent color presets, live thumbnail drawer, document outline + custom bookmarks, and full-text search with bounding-box highlights and ligature healing.
+- **Annotate & Markup**: Touch/stylus Freehand Pen, Highlighter, Eraser, Highlight/Underline/Strikethrough text markup, Sticky Notes with author & color tags, Geometric Shapes (Rectangle, Ellipse, Line, Arrow), and Floating Text Boxes with font family, weight, alignment, and color controls.
+- **Fill & Sign**: Signature Studio supporting **Draw**, **Type**, and **Upload with Adaptive Paper Background Removal**, saved signature library, Predefined & Custom Stamps, Interactive AcroForm field editing, and Form/Annotation flattening.
+- **Organize & Protect**: Visual Page Organizer (Reorder, Rotate, Duplicate, Insert Blank A4, Extract, Delete), Split by range or every N pages, Merge multiple PDFs, Diagonal/Horizontal Watermarks, Page/Bates numbering, Whiteout boxes, Permanent Redaction (page flattening), and AES-256 PDF encryption/unlocking.
+- **Native Android Integration**: Storage Access Framework (`OpenDocument` / `CreateDocument`), `ACTION_VIEW` & `ACTION_SEND` PDF intent handling, `FileProvider` sharing, PNG page export, clean `.txt` extraction, and native Android `PrintManager` printing.
 
 ## Cloud Build & USB ADB Debugging Workflow
 1. Push changes to GitHub (`main`).
-2. GitHub Actions (`.github/workflows/build-android.yml`) compiles the signed APK in the cloud (0 GB Android SDK / Emulator required locally).
-3. Download the `.apk` artifact and test directly on a connected phone:
+2. GitHub Actions (`.github/workflows/build-android.yml`) runs unit tests and compiles `app-debug.apk` using **AGP 9.5.3**, **Gradle 9.9.4**, **Kotlin 2.5.0**, **Compose BOM 2026.12.00**, and **Android API 37.1**.
+3. Download the `personal-pdf-suite-android-apk` artifact and install directly on a connected phone:
    ```cmd
+   gh run download --name personal-pdf-suite-android-apk
    adb install -r app-debug.apk
-   adb logcat -s PersonalPDFSuite:V AndroidRuntime:E
+   adb logcat -s AndroidRuntime:E
    ```
