@@ -86,6 +86,9 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     )
         private set
 
+    var nightPaperMode by mutableStateOf(prefs.getBoolean("night_paper_mode", false))
+        private set
+
     var recentDocuments by mutableStateOf(loadRecentDocuments())
         private set
 
@@ -204,6 +207,11 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     fun setAccent(preset: AccentPreset) {
         accentPreset = preset
         prefs.edit().putString("accent_key", preset.key).apply()
+    }
+
+    fun toggleNightPaperMode() {
+        nightPaperMode = !nightPaperMode
+        prefs.edit().putBoolean("night_paper_mode", nightPaperMode).apply()
     }
 
     fun selectTool(mode: ToolMode) {
@@ -1569,13 +1577,28 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         }.getOrDefault(emptyList())
     }
 
+    fun removeRecentDocument(uriStr: String) {
+        val updated = recentDocuments.filterNot { it.uriString == uriStr }
+        recentDocuments = updated
+        persistRecentDocuments(updated)
+    }
+
+    fun clearRecentDocuments() {
+        recentDocuments = emptyList()
+        prefs.edit().remove("recent_docs_json").apply()
+    }
+
     private fun recordRecentDocument(uriStr: String, name: String, size: Long) {
         val updated = (listOf(
             RecentDocumentEntry(uriStr, name, System.currentTimeMillis(), size)
         ) + recentDocuments.filterNot { it.uriString == uriStr }).take(8)
         recentDocuments = updated
+        persistRecentDocuments(updated)
+    }
+
+    private fun persistRecentDocuments(entries: List<RecentDocumentEntry>) {
         val arr = JSONArray()
-        updated.forEach {
+        entries.forEach {
             arr.put(
                 JSONObject().apply {
                     put("uri", it.uriString)

@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.BorderColor
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Comment
+import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Draw
@@ -102,6 +103,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -397,6 +399,16 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                                 showMetadataDialog = true
                                             }
                                         )
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(if (viewModel.nightPaperMode) "Standard Paper Mode" else "Night Paper Mode")
+                                            },
+                                            leadingIcon = { Icon(Icons.Filled.DarkMode, null) },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                viewModel.toggleNightPaperMode()
+                                            }
+                                        )
                                         if (viewModel.canRedo) {
                                             DropdownMenuItem(
                                                 text = { Text("Redo") },
@@ -485,7 +497,9 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                             onOpenMerge = { showMergeDialog = true },
                             onOpenRecent = { entry ->
                                 viewModel.openPdfUri(Uri.parse(entry.uriString))
-                            }
+                            },
+                            onRemoveRecent = { entry -> viewModel.removeRecentDocument(entry.uriString) },
+                            onClearRecents = { viewModel.clearRecentDocuments() }
                         )
                     } else {
                         Column(modifier = Modifier.fillMaxSize()) {
@@ -598,6 +612,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                                     pageInfo = page,
                                                     renderRevision = viewModel.renderRevision,
                                                     zoomScale = viewModel.zoomScale,
+                                                    nightPaperMode = viewModel.nightPaperMode,
                                                     toolOptions = viewModel.toolOptions,
                                                     annotations = viewModel.annotations,
                                                     pageLinks = pageLinks,
@@ -984,7 +999,9 @@ private fun HomeWelcomeView(
     onCreateBlank: () -> Unit,
     onLoadSample: () -> Unit,
     onOpenMerge: () -> Unit,
-    onOpenRecent: (com.personal.pdfsuite.model.RecentDocumentEntry) -> Unit
+    onOpenRecent: (com.personal.pdfsuite.model.RecentDocumentEntry) -> Unit,
+    onRemoveRecent: (com.personal.pdfsuite.model.RecentDocumentEntry) -> Unit,
+    onClearRecents: () -> Unit
 ) {
     val dateFmt = remember { SimpleDateFormat("MMM d, HH:mm", Locale.getDefault()) }
     Column(
@@ -1056,11 +1073,20 @@ private fun HomeWelcomeView(
         }
 
         if (recentDocs.isNotEmpty()) {
-            Text(
-                text = "Recent Documents",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Text(
+                    text = "Recent Documents",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                TextButton(onClick = onClearRecents) {
+                    Text("Clear")
+                }
+            }
             Card(
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 shape = RoundedCornerShape(16.dp)
@@ -1077,6 +1103,11 @@ private fun HomeWelcomeView(
                             },
                             leadingContent = {
                                 Icon(Icons.Filled.Description, null, tint = MaterialTheme.colorScheme.primary)
+                            },
+                            trailingContent = {
+                                IconButton(onClick = { onRemoveRecent(entry) }) {
+                                    Icon(Icons.Filled.Close, contentDescription = "Remove recent", modifier = Modifier.size(18.dp))
+                                }
                             },
                             modifier = Modifier.clickable { onOpenRecent(entry) }
                         )
@@ -1581,6 +1612,27 @@ private fun AppNavigationDrawerContent(
                             }
                         }
                         Spacer(Modifier.height(10.dp))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Night Reading Mode", style = MaterialTheme.typography.labelLarge)
+                                Text(
+                                    "Invert PDF pages to dark low-glare paper",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = viewModel.nightPaperMode,
+                                onCheckedChange = { viewModel.toggleNightPaperMode() }
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
                         HorizontalDivider()
                         ListItem(
                             headlineContent = { Text("Open PDF Document") },

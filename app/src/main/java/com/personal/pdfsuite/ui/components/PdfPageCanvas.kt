@@ -40,6 +40,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -95,6 +97,7 @@ fun PdfPageCanvas(
     pageInfo: PageInfo,
     renderRevision: Int,
     zoomScale: Float,
+    nightPaperMode: Boolean,
     toolOptions: ToolOptions,
     annotations: DocumentAnnotationState,
     pageLinks: List<PageLinkHotspot>,
@@ -190,10 +193,27 @@ fun PdfPageCanvas(
         // 1. Rendered PDF Bitmap
         val bmp = pageBitmap
         if (bmp != null) {
+            val nightFilter = remember(nightPaperMode) {
+                if (nightPaperMode) {
+                    ColorFilter.colorMatrix(
+                        ColorMatrix(
+                            floatArrayOf(
+                                -0.88f, 0f, 0f, 0f, 232f,
+                                0f, -0.88f, 0f, 0f, 232f,
+                                0f, 0f, -0.88f, 0f, 236f,
+                                0f, 0f, 0f, 1f, 0f
+                            )
+                        )
+                    )
+                } else {
+                    null
+                }
+            }
             Image(
                 bitmap = bmp,
                 contentDescription = "Page ${pageIndex + 1}",
                 contentScale = ContentScale.FillBounds,
+                colorFilter = nightFilter,
                 modifier = Modifier.fillMaxSize()
             )
         } else {
