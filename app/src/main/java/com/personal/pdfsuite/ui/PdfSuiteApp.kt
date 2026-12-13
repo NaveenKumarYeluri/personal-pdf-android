@@ -2,6 +2,7 @@ package com.personal.pdfsuite.ui
 
 import android.graphics.Bitmap
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -57,6 +58,8 @@ import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.FitScreen
 import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.filled.Fullscreen
+import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -200,6 +203,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showBookmarkPrompt by remember { mutableStateOf(false) }
     var showOverlayProperties by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
+    var isFullscreen by remember { mutableStateOf(false) }
 
     val openDocLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -264,12 +268,31 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
         }
     }
 
+    LaunchedEffect(viewModel.hasDocument, viewModel.isSearchOpen, viewModel.toolOptions.activeTool) {
+        if (!viewModel.hasDocument || viewModel.isSearchOpen || viewModel.toolOptions.activeTool != ToolMode.READ) {
+            isFullscreen = false
+        }
+    }
+
+    val inFullscreenReader = isFullscreen && viewModel.hasDocument
+    val enterFullscreen: () -> Unit = {
+        viewModel.selectedOverlayId = null
+        viewModel.selectTool(ToolMode.READ)
+        viewModel.activeTab = BottomNavTab.READ
+        viewModel.isSearchOpen = false
+        isFullscreen = true
+    }
+
+    BackHandler(enabled = inFullscreenReader) {
+        isFullscreen = false
+    }
+
     PdfSuiteTheme(themeMode = viewModel.themeMode, accentPreset = viewModel.accentPreset) {
         val accentColor = MaterialTheme.colorScheme.primary
 
         ModalNavigationDrawer(
             drawerState = drawerState,
-            gesturesEnabled = viewModel.hasDocument && !viewModel.toolOptions.activeTool.isDragDrawing,
+            gesturesEnabled = viewModel.hasDocument && !inFullscreenReader && !viewModel.toolOptions.activeTool.isDragDrawing,
             drawerContent = {
                 AppNavigationDrawerContent(
                     viewModel = viewModel,
@@ -310,7 +333,8 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
             Scaffold(
                 snackbarHost = { SnackbarHost(snackbarHostState) },
                 topBar = {
-                    TopAppBar(
+                    if (!inFullscreenReader) {
+                        TopAppBar(
                         navigationIcon = {
                             IconButton(onClick = { scope.launch { drawerState.open() } }) {
                                 Icon(Icons.Filled.Menu, contentDescription = "Navigation Drawer")
@@ -412,6 +436,14 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                                 viewModel.toggleNightPaperMode()
                                             }
                                         )
+                                        DropdownMenuItem(
+                                            text = { Text("Fullscreen Reader") },
+                                            leadingIcon = { Icon(Icons.Filled.Fullscreen, null) },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                enterFullscreen()
+                                            }
+                                        )
                                         if (viewModel.canRedo) {
                                             DropdownMenuItem(
                                                 text = { Text("Redo") },
@@ -440,9 +472,10 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                             }
                         }
                     )
+                    }
                 },
                 bottomBar = {
-                    if (viewModel.hasDocument) {
+                    if (viewModel.hasDocument && !inFullscreenReader) {
                         NavigationBar {
                             NavigationBarItem(
                                 selected = viewModel.activeTab == BottomNavTab.READ &&
@@ -539,7 +572,11 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                             // Selected Item Action Strip
                             val selectedId = viewModel.selectedOverlayId
                             val selectedOverlay = selectedId?.let { viewModel.findOverlayById(it) }
-                            AnimatedVisibility(visible = selectedOverlay != null && viewModel.toolOptions.activeTool == ToolMode.READ) {
+                            AnimatedVisibility(
+                                visible = !inFullscreenReader &&
+                                    selectedOverlay != null &&
+                                    viewModel.toolOptions.activeTool == ToolMode.READ
+                            ) {
                                 if (selectedOverlay != null) {
                                     SelectedOverlayBar(
                                         overlay = selectedOverlay,
@@ -650,21 +687,58 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                     }
                                 }
 
-                                // Floating Page Navigation & Zoom Pill
-                                FloatingPageZoomPill(
-                                    currentPage = viewModel.currentPageIndex,
-                                    totalPages = viewModel.pages.size,
-                                    zoomScale = viewModel.zoomScale,
-                                    onPrevPage = { viewModel.jumpToPage(viewModel.currentPageIndex - 1) },
-                                    onNextPage = { viewModel.jumpToPage(viewModel.currentPageIndex + 1) },
-                                    onOpenPageJump = { showPageJumpDialog = true },
-                                    onZoomOut = { viewModel.adjustZoom(viewModel.zoomScale - 0.25f) },
-                                    onZoomReset = { viewModel.adjustZoom(1f) },
-                                    onZoomIn = { viewModel.adjustZoom(viewModel.zoomScale + 0.25f) },
-                                    modifier = Modifier
-                                        .align(Alignment.BottomCenter)
-                                        .padding(bottom = 12.dp)
-                                )
+                                // Floating Page Navigation & Zoom Pill (or minimal exit pill in Fullscreen Reader)
+                                if (!inFullscreenReader) {
+                                    FloatingPageZoomPill(
+                                        currentPage = viewModel.currentPageIndex,
+                                        totalPages = viewModel.pages.size,
+                                        zoomScale = viewModel.zoomScale,
+                                        onPrevPage = { viewModel.jumpToPage(viewModel.currentPageIndex - 1) },
+                                        onNextPage = { viewModel.jumpToPage(viewModel.currentPageIndex + 1) },
+                                        onOpenPageJump = { showPageJumpDialog = true },
+                                        onZoomOut = { viewModel.adjustZoom(viewModel.zoomScale - 0.25f) },
+                                        onZoomReset = { viewModel.adjustZoom(1f) },
+                                        onZoomIn = { viewModel.adjustZoom(viewModel.zoomScale + 0.25f) },
+                                        onEnterFullscreen = enterFullscreen,
+                                        modifier = Modifier
+                                            .align(Alignment.BottomCenter)
+                                            .padding(bottom = 12.dp)
+                                    )
+                                } else {
+                                    Surface(
+                                        modifier = Modifier
+                                            .align(Alignment.TopEnd)
+                                            .padding(12.dp),
+                                        shape = RoundedCornerShape(20.dp),
+                                        tonalElevation = 4.dp,
+                                        shadowElevation = 4.dp,
+                                        color = MaterialTheme.colorScheme.surface.copy(alpha = 0.84f),
+                                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                        ) {
+                                            Text(
+                                                text = "${viewModel.currentPageIndex + 1} / ${viewModel.pages.size.coerceAtLeast(1)}",
+                                                style = MaterialTheme.typography.labelMedium,
+                                                fontWeight = FontWeight.SemiBold,
+                                                modifier = Modifier.clickable { showPageJumpDialog = true }
+                                            )
+                                            IconButton(
+                                                onClick = { isFullscreen = false },
+                                                modifier = Modifier.size(32.dp)
+                                            ) {
+                                                Icon(
+                                                    Icons.Filled.FullscreenExit,
+                                                    contentDescription = "Exit Fullscreen",
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -1315,6 +1389,7 @@ private fun FloatingPageZoomPill(
     onZoomOut: () -> Unit,
     onZoomReset: () -> Unit,
     onZoomIn: () -> Unit,
+    onEnterFullscreen: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Surface(
@@ -1365,6 +1440,9 @@ private fun FloatingPageZoomPill(
             }
             IconButton(onClick = onZoomIn, modifier = Modifier.size(32.dp)) {
                 Icon(Icons.Filled.ZoomIn, "Zoom in", Modifier.size(18.dp))
+            }
+            IconButton(onClick = onEnterFullscreen, modifier = Modifier.size(32.dp)) {
+                Icon(Icons.Filled.Fullscreen, "Fullscreen reader", Modifier.size(18.dp))
             }
         }
     }
