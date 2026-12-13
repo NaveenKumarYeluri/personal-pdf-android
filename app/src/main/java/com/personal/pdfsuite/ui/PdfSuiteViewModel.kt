@@ -1151,12 +1151,50 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun exportAllPagesPngZip() {
+        val currentFile = workingFile ?: return
+        viewModelScope.launch {
+            runBusy("Exporting all pages as PNG archive...") {
+                val zip = File(workDir, "pages_${System.nanoTime()}.zip")
+                withContext(Dispatchers.IO) {
+                    PdfDocumentProcessor.exportAllPagesToPngZip(currentFile, zip, annotations, displayName)
+                }
+                pendingSaveFileForCreateDoc = zip
+                pendingCreateDocMime = "application/zip"
+                val base = displayName.removeSuffix(".pdf")
+                pendingCreateDocTitle = "${base}_pages_png.zip"
+            }
+        }
+    }
+
     fun extractAllTextPreview() {
         if (!hasDocument) return
         val joined = pageTexts.joinToString("\n\n") {
             "--- Page ${it.pageIndex + 1} ---\n${it.plainText}"
         }
         extractedTextPreview = joined
+    }
+
+    fun saveExtractedTextAsTxt(text: String) {
+        viewModelScope.launch {
+            runBusy("Preparing text file...") {
+                val txtFile = File(workDir, "extracted_${System.nanoTime()}.txt")
+                withContext(Dispatchers.IO) {
+                    txtFile.writeText(text, Charsets.UTF_8)
+                }
+                pendingSaveFileForCreateDoc = txtFile
+                pendingCreateDocMime = "text/plain"
+                val base = displayName.removeSuffix(".pdf")
+                pendingCreateDocTitle = "${base}_text.txt"
+            }
+        }
+    }
+
+    fun shareExtractedText(activityContext: Context, text: String) {
+        val base = displayName.removeSuffix(".pdf").ifBlank { "document" }
+        val txtFile = File(workDir, "${base}_text.txt")
+        txtFile.writeText(text, Charsets.UTF_8)
+        shareSingleFile(activityContext, txtFile, txtFile.name, mimeType = "text/plain")
     }
 
     fun prepareSaveToSourceOrPrompt() {

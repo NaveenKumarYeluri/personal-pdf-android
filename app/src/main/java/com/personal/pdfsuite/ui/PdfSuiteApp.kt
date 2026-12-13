@@ -708,6 +708,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenProtect = { showProtectDialog = true },
                 onOpenMetadata = { showMetadataDialog = true },
                 onExportCurrentPagePng = { viewModel.exportCurrentPagePng() },
+                onExportAllPagesPng = { viewModel.exportAllPagesPngZip() },
                 onExtractText = { viewModel.extractAllTextPreview() },
                 onPrint = { viewModel.printCurrentDocument(context) },
                 onShare = { viewModel.shareCurrentDocument(context) },
@@ -874,6 +875,11 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
         viewModel.extractedTextPreview?.let { txt ->
             ExtractTextDialog(
                 extractedText = txt,
+                onSaveTxt = {
+                    viewModel.extractedTextPreview = null
+                    viewModel.saveExtractedTextAsTxt(it)
+                },
+                onShareTxt = { viewModel.shareExtractedText(context, it) },
                 onDismiss = { viewModel.extractedTextPreview = null }
             )
         }

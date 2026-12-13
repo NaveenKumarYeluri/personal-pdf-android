@@ -48,8 +48,12 @@ import com.tom_roush.pdfbox.pdmodel.interactive.form.PDCheckBox
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDChoice
 import com.tom_roush.pdfbox.pdmodel.interactive.form.PDTextField
 import com.tom_roush.pdfbox.util.Matrix
+import java.io.BufferedOutputStream
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.max
@@ -600,6 +604,47 @@ object PdfDocumentProcessor {
             FileOutputStream(outputPngFile).use { out ->
                 bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
             }
+        } finally {
+            tempPdf.delete()
+        }
+    }
+
+    fun exportAllPagesToPngZip(
+        workingPdfFile: File,
+        outputZipFile: File,
+        annotations: DocumentAnnotationState,
+        baseName: String,
+        targetWidthPx: Int = 1800
+    ): Int {
+        val cleanBase = baseName.replace(Regex("""\.pdf$""", RegexOption.IGNORE_CASE), "")
+            .ifBlank { "document" }
+        val tempPdf = File(outputZipFile.parentFile, "export_all_tmp_${System.nanoTime()}.pdf")
+        try {
+            if (!annotations.isEmpty) {
+                burnAnnotationsAndFlatten(
+                    sourceFile = workingPdfFile,
+                    outputFile = tempPdf,
+                    annotations = annotations,
+                    applyRedactions = false,
+                    flattenForms = false,
+                    tempDir = outputZipFile.parentFile ?: workingPdfFile.parentFile!!
+                )
+            } else {
+                workingPdfFile.copyTo(tempPdf, overwrite = true)
+            }
+            val total = PDDocument.load(tempPdf, MemoryUsageSetting.setupTempFileOnly()).use { it.numberOfPages }
+            ZipOutputStream(BufferedOutputStream(FileOutputStream(outputZipFile))).use { zos ->
+                val pngBuf = ByteArrayOutputStream()
+                for (pageIdx in 0 until total) {
+                    val bmp = PdfRenderManager.renderSinglePageSync(tempPdf, pageIdx, targetWidthPx)
+                    pngBuf.reset()
+                    bmp.compress(Bitmap.CompressFormat.PNG, 100, pngBuf)
+                    zos.putNextEntry(ZipEntry("${cleanBase}_page_${pageIdx + 1}.png"))
+                    zos.write(pngBuf.toByteArray())
+                    zos.closeEntry()
+                }
+            }
+            return total
         } finally {
             tempPdf.delete()
         }

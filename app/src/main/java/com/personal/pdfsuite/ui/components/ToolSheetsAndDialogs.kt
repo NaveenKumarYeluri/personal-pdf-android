@@ -51,6 +51,7 @@ import androidx.compose.material.icons.filled.CropSquare
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.FormatAlignCenter
 import androidx.compose.material.icons.filled.FormatBold
 import androidx.compose.material.icons.filled.FormatItalic
@@ -65,6 +66,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Pin
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SaveAs
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
@@ -432,6 +434,7 @@ fun ToolsHubBottomSheet(
     onOpenProtect: () -> Unit,
     onOpenMetadata: () -> Unit,
     onExportCurrentPagePng: () -> Unit,
+    onExportAllPagesPng: () -> Unit,
     onExtractText: () -> Unit,
     onPrint: () -> Unit,
     onShare: () -> Unit,
@@ -475,6 +478,9 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.Image, "Export Current Page to PNG", "High-DPI PNG image export") {
                 onDismiss(); onExportCurrentPagePng()
+            }
+            ToolTile(Icons.Filled.FolderZip, "Export All Pages (PNG ZIP)", "Render every page to PNG inside a ZIP archive") {
+                onDismiss(); onExportAllPagesPng()
             }
             ToolTile(Icons.Filled.TextSnippet, "Extract Full Text (.txt)", "Clean ligature-healed document text") {
                 onDismiss(); onExtractText()
@@ -1218,6 +1224,8 @@ fun CustomStampDialog(
 @Composable
 fun ExtractTextDialog(
     extractedText: String,
+    onSaveTxt: (String) -> Unit,
+    onShareTxt: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -1242,6 +1250,30 @@ fun ExtractTextDialog(
                             .verticalScroll(rememberScrollState())
                             .padding(12.dp)
                     )
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        enabled = extractedText.isNotBlank(),
+                        onClick = { onSaveTxt(extractedText) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Filled.Save, null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Save .txt")
+                    }
+                    OutlinedButton(
+                        enabled = extractedText.isNotBlank(),
+                        onClick = { onShareTxt(extractedText) },
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Filled.Share, null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Share")
+                    }
                 }
             }
         },
