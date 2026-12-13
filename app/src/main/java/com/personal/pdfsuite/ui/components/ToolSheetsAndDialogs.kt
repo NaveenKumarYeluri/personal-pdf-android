@@ -1304,6 +1304,7 @@ fun ExtractTextDialog(
     )
 }
 
+@Suppress("DEPRECATION")
 @Composable
 fun PageJumpDialog(
     currentPage1Based: Int,
@@ -1312,18 +1313,39 @@ fun PageJumpDialog(
     onDismiss: () -> Unit
 ) {
     var input by remember { mutableStateOf(currentPage1Based.toString()) }
+    var sliderPage by remember { mutableFloatStateOf(currentPage1Based.toFloat()) }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Go to Page (1 – $totalPages)") },
         text = {
-            OutlinedTextField(
-                value = input,
-                onValueChange = { input = it.filter(Char::isDigit) },
-                label = { Text("Page Number") },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth()
-            )
+            Column {
+                if (totalPages > 1) {
+                    Slider(
+                        value = sliderPage,
+                        onValueChange = { v ->
+                            sliderPage = v
+                            input = v.toInt().coerceIn(1, totalPages).toString()
+                        },
+                        valueRange = 1f..totalPages.toFloat()
+                    )
+                    Spacer(Modifier.height(6.dp))
+                }
+                OutlinedTextField(
+                    value = input,
+                    onValueChange = { raw ->
+                        val digits = raw.filter(Char::isDigit)
+                        input = digits
+                        digits.toIntOrNull()?.let { n ->
+                            sliderPage = n.coerceIn(1, totalPages).toFloat()
+                        }
+                    },
+                    label = { Text("Page Number") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
         },
         confirmButton = {
             val target = input.toIntOrNull()

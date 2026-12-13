@@ -124,6 +124,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -562,7 +563,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                         .pointerInput(Unit) {
                                             awaitEachGesture {
                                                 while (true) {
-                                                    val event = awaitPointerEvent()
+                                                    val event = awaitPointerEvent(PointerEventPass.Initial)
                                                     val pressedCount = event.changes.count { it.pressed }
                                                     if (pressedCount >= 2) {
                                                         val zoomChange = event.calculateZoom()
