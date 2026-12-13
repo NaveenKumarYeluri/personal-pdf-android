@@ -301,6 +301,7 @@ fun SignEditBottomSheet(
     hasRedactions: Boolean,
     formFieldCount: Int,
     onOpenSignatureStudio: () -> Unit,
+    onInsertImage: () -> Unit,
     onSelectSignature: (SavedSignatureEntry) -> Unit,
     onSelectStamp: (String, Long) -> Unit,
     onOpenCustomStamp: () -> Unit,
@@ -358,6 +359,12 @@ fun SignEditBottomSheet(
                 ToolChip(ToolMode.TEXT_BOX, Icons.Filled.TextFields, "Add Text Box", toolOptions.activeTool) {
                     onSelectTool(ToolMode.TEXT_BOX); onDismiss()
                 }
+                FilterChip(
+                    selected = toolOptions.activeTool == ToolMode.IMAGE,
+                    onClick = { onDismiss(); onInsertImage() },
+                    label = { Text("Insert Image") },
+                    leadingIcon = { Icon(Icons.Filled.Image, null, modifier = Modifier.size(16.dp)) }
+                )
                 ToolChip(ToolMode.WHITEOUT, Icons.Filled.AutoFixOff, "Whiteout Box", toolOptions.activeTool) {
                     onSelectTool(ToolMode.WHITEOUT); onDismiss()
                 }

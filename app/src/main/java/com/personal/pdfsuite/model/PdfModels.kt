@@ -48,6 +48,7 @@ enum class ToolMode(val label: String, val isDragDrawing: Boolean = false, val i
     ARROW("Arrow", isDragDrawing = true),
     SIGNATURE("Place Signature"),
     STAMP("Place Stamp"),
+    IMAGE("Place Image"),
     WHITEOUT("Whiteout Box", isDragDrawing = true),
     REDACT("Redaction Box", isDragDrawing = true)
 }
@@ -67,7 +68,8 @@ enum class TextMarkupType {
 
 enum class StampKind {
     TEXT_STAMP,
-    SIGNATURE_IMAGE
+    SIGNATURE_IMAGE,
+    IMAGE
 }
 
 enum class TextBoxAlign(val label: String) {
@@ -330,5 +332,6 @@ data class ToolOptions(
     val fontSizePt: Float = 14f,
     val activeStampText: String = "APPROVED",
     val activeStampColorArgb: Long = 0xFF16A34A,
-    val activeSignaturePath: String? = null
+    val activeSignaturePath: String? = null,
+    val activeImagePath: String? = null
 )

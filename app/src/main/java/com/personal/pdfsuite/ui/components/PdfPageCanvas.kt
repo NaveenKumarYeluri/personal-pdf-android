@@ -157,7 +157,7 @@ fun PdfPageCanvas(
         buildMap {
             for (stamp in pageStamps) {
                 val path = stamp.imagePath
-                if (stamp.kind == StampKind.SIGNATURE_IMAGE && !path.isNullOrBlank() && !containsKey(path)) {
+                if ((stamp.kind == StampKind.SIGNATURE_IMAGE || stamp.kind == StampKind.IMAGE) && !path.isNullOrBlank() && !containsKey(path)) {
                     SignatureProcessor.loadBitmap(path)?.asImageBitmap()?.let { put(path, it) }
                 }
             }
@@ -307,7 +307,7 @@ fun PdfPageCanvas(
                             when (toolOptions.activeTool) {
                                 ToolMode.STICKY_NOTE -> onTapStickyNoteTool(pageIndex, pt)
                                 ToolMode.TEXT_BOX -> onTapTextBoxTool(pageIndex, pt)
-                                ToolMode.SIGNATURE, ToolMode.STAMP -> onTapStampOrSignatureTool(pageIndex, pt)
+                                ToolMode.SIGNATURE, ToolMode.STAMP, ToolMode.IMAGE -> onTapStampOrSignatureTool(pageIndex, pt)
                                 ToolMode.READ -> {
                                     val hitNote = pageNotes.lastOrNull {
                                         kotlin.math.abs(it.x - pt.x) < 0.045f && kotlin.math.abs(it.y - pt.y) < 0.045f
@@ -399,9 +399,9 @@ fun PdfPageCanvas(
                 drawShapeOverlay(shape, w, h, ptToPxScale)
             }
 
-            // Signature Image Stamps
+            // Signature & Inserted Image Stamps
             for (stamp in pageStamps) {
-                if (stamp.kind == StampKind.SIGNATURE_IMAGE && !stamp.imagePath.isNullOrBlank()) {
+                if ((stamp.kind == StampKind.SIGNATURE_IMAGE || stamp.kind == StampKind.IMAGE) && !stamp.imagePath.isNullOrBlank()) {
                     val img = signatureBitmaps[stamp.imagePath]
                     if (img != null) {
                         val nr = stamp.rect.normalized()

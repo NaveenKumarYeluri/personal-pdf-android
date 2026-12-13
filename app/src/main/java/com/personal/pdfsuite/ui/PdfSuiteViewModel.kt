@@ -723,36 +723,80 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         pendingNewTextBoxPosition = null
     }
 
+    fun prepareImageForPlacement(uri: Uri) {
+        viewModelScope.launch {
+            runBusy("Preparing image...") {
+                val imgFile = File(workDir, "img_${newItemId()}.png")
+                withContext(Dispatchers.IO) {
+                    val decoded = appContext.contentResolver.openInputStream(uri)?.use { input ->
+                        BitmapFactory.decodeStream(input)
+                    } ?: throw IllegalStateException("Unable to decode selected image.")
+                    val longest = maxOf(decoded.width, decoded.height)
+                    val scaled = if (longest > 1600) {
+                        val ratio = 1600f / longest.toFloat()
+                        Bitmap.createScaledBitmap(
+                            decoded,
+                            (decoded.width * ratio).toInt().coerceAtLeast(1),
+                            (decoded.height * ratio).toInt().coerceAtLeast(1),
+                            true
+                        )
+                    } else {
+                        decoded
+                    }
+                    FileOutputStream(imgFile).use { out ->
+                        scaled.compress(Bitmap.CompressFormat.PNG, 95, out)
+                    }
+                }
+                toolOptions = toolOptions.copy(
+                    activeTool = ToolMode.IMAGE,
+                    activeImagePath = imgFile.absolutePath
+                )
+                showMessage("Tap anywhere on a page to insert image")
+            }
+        }
+    }
+
     fun placeStampAt(pageIndex: Int, point: NormPoint) {
         val isSig = toolOptions.activeTool == ToolMode.SIGNATURE
-        if (isSig && toolOptions.activeSignaturePath.isNullOrBlank()) {
-            showMessage("Create or choose a signature first")
+        val isImg = toolOptions.activeTool == ToolMode.IMAGE
+        val mediaPath = when {
+            isSig -> toolOptions.activeSignaturePath
+            isImg -> toolOptions.activeImagePath
+            else -> null
+        }
+        if ((isSig || isImg) && mediaPath.isNullOrBlank()) {
+            showMessage(if (isSig) "Create or choose a signature first" else "Select an image first")
             return
         }
         var halfW = 0.14f
         var halfH = 0.045f
-        if (isSig) {
-            val bmp = SignatureProcessor.loadBitmap(toolOptions.activeSignaturePath!!)
+        if ((isSig || isImg) && mediaPath != null) {
+            val bmp = SignatureProcessor.loadBitmap(mediaPath)
             if (bmp != null && bmp.width > 0 && bmp.height > 0) {
                 val pageInfo = pages.getOrNull(pageIndex)
                 val pageAspect = pageInfo?.aspectRatio ?: 0.707f
-                val sigAspect = bmp.width.toFloat() / bmp.height.toFloat()
-                halfW = 0.16f
-                halfH = (halfW * pageAspect / sigAspect).coerceIn(0.03f, 0.15f)
+                val imgAspect = bmp.width.toFloat() / bmp.height.toFloat()
+                halfW = if (isImg) 0.22f else 0.16f
+                halfH = (halfW * pageAspect / imgAspect).coerceIn(0.03f, 0.28f)
             }
         }
         val cx = point.x.coerceIn(halfW + 0.02f, 0.98f - halfW)
         val cy = point.y.coerceIn(halfH + 0.02f, 0.98f - halfH)
+        val kind = when {
+            isSig -> StampKind.SIGNATURE_IMAGE
+            isImg -> StampKind.IMAGE
+            else -> StampKind.TEXT_STAMP
+        }
         val item = StampOverlayItem(
             pageIndex = pageIndex,
-            kind = if (isSig) StampKind.SIGNATURE_IMAGE else StampKind.TEXT_STAMP,
+            kind = kind,
             rect = NormRect(cx - halfW, cy - halfH, cx + halfW, cy + halfH),
-            text = if (isSig) "" else toolOptions.activeStampText,
+            text = if (isSig || isImg) "" else toolOptions.activeStampText,
             colorArgb = toolOptions.activeStampColorArgb,
             fontSizePt = 18f,
-            opacity = if (isSig) 1f else 0.9f,
-            rotationDeg = if (isSig) 0f else -8f,
-            imagePath = if (isSig) toolOptions.activeSignaturePath else null
+            opacity = if (isSig || isImg) 1f else 0.9f,
+            rotationDeg = if (isSig || isImg) 0f else -8f,
+            imagePath = mediaPath
         )
         pushState(annotations.copy(stamps = annotations.stamps + item))
         selectedOverlayId = item.id

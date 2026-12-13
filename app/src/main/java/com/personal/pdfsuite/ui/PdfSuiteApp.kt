@@ -210,6 +210,14 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
         }
     }
 
+    val insertImageLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent()
+    ) { imgUri ->
+        if (imgUri != null) {
+            viewModel.prepareImageForPlacement(imgUri)
+        }
+    }
+
     // Trigger SAF CreateDocument when VM stages an output file
     val pendingCreate = viewModel.pendingSaveFileForCreateDoc
     LaunchedEffect(pendingCreate) {
@@ -692,6 +700,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 hasRedactions = viewModel.annotations.hasRedactions,
                 formFieldCount = viewModel.formFields.size,
                 onOpenSignatureStudio = { showSignatureStudio = true },
+                onInsertImage = { insertImageLauncher.launch("image/*") },
                 onSelectSignature = { viewModel.selectSignatureForPlacement(it) },
                 onSelectStamp = { label, color -> viewModel.selectStamp(label, color) },
                 onOpenCustomStamp = { showCustomStampDialog = true },
@@ -1159,7 +1168,11 @@ private fun SelectedOverlayBar(
     onDeselect: () -> Unit
 ) {
     val label = when (overlay) {
-        is StampOverlayItem -> if (overlay.kind == StampKind.SIGNATURE_IMAGE) "Signature" else "Stamp"
+        is StampOverlayItem -> when (overlay.kind) {
+            StampKind.SIGNATURE_IMAGE -> "Signature"
+            StampKind.IMAGE -> "Image"
+            StampKind.TEXT_STAMP -> "Stamp"
+        }
         is FloatingTextItem -> "Text Box"
         is StickyNoteItem -> "Note"
         is ShapeAnnotationItem -> "Shape"

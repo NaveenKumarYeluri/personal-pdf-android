@@ -1111,7 +1111,7 @@ object PdfDocumentProcessor {
         cs.setGraphicsStateParameters(gs)
         cs.transform(Matrix.getRotateInstance(Math.toRadians(ccwAngle), centerPdf.x, centerPdf.y))
 
-        if (item.kind == StampKind.SIGNATURE_IMAGE && !item.imagePath.isNullOrBlank()) {
+        if ((item.kind == StampKind.SIGNATURE_IMAGE || item.kind == StampKind.IMAGE) && !item.imagePath.isNullOrBlank()) {
             val bmp = SignatureProcessor.loadBitmap(item.imagePath)
             if (bmp != null) {
                 val pdImage = LosslessFactory.createFromImage(doc, bmp)
