@@ -63,9 +63,12 @@ import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material.icons.filled.Pin
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
+import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SaveAs
 import androidx.compose.material.icons.filled.Security
@@ -435,9 +438,16 @@ fun SignEditBottomSheet(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ToolsHubBottomSheet(
+    currentPage1Based: Int,
+    totalPages: Int,
+    wasEncrypted: Boolean,
+    onRotateCurrentPage: () -> Unit,
+    onInsertBlankAfterCurrent: () -> Unit,
+    onDeleteCurrentPage: () -> Unit,
+    onSaveUnencryptedCopy: () -> Unit,
     onOpenOrganizer: () -> Unit,
     onOpenSplit: () -> Unit,
     onOpenMerge: () -> Unit,
@@ -462,6 +472,43 @@ fun ToolsHubBottomSheet(
                 .padding(horizontal = 12.dp, vertical = 6.dp)
         ) {
             Text(
+                text = "Current Page ($currentPage1Based / $totalPages)",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+            )
+            FlowRow(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                FilterChip(
+                    selected = false,
+                    onClick = { onDismiss(); onRotateCurrentPage() },
+                    label = { Text("Rotate 90° ↻") },
+                    leadingIcon = { Icon(Icons.Filled.RotateRight, null, Modifier.size(16.dp)) }
+                )
+                FilterChip(
+                    selected = false,
+                    onClick = { onDismiss(); onInsertBlankAfterCurrent() },
+                    label = { Text("+ Blank After") },
+                    leadingIcon = { Icon(Icons.Filled.NoteAdd, null, Modifier.size(16.dp)) }
+                )
+                if (totalPages > 1) {
+                    FilterChip(
+                        selected = false,
+                        onClick = { onDismiss(); onDeleteCurrentPage() },
+                        label = { Text("Delete Page", color = MaterialTheme.colorScheme.error) },
+                        leadingIcon = {
+                            Icon(Icons.Filled.Delete, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.error)
+                        }
+                    )
+                }
+            }
+            HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+            Text(
                 text = "Organize, Security & Export Tools",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
@@ -484,6 +531,11 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.Lock, "Protect PDF (AES-256)", "Encrypt document with password and permissions") {
                 onDismiss(); onOpenProtect()
+            }
+            if (wasEncrypted) {
+                ToolTile(Icons.Filled.LockOpen, "Save Unencrypted Copy", "Export an unlocked PDF without password protection") {
+                    onDismiss(); onSaveUnencryptedCopy()
+                }
             }
             ToolTile(Icons.Filled.Info, "Document Properties", "View or update Title, Author, Subject & Keywords") {
                 onDismiss(); onOpenMetadata()
@@ -1377,6 +1429,26 @@ fun ConfirmRedactionDialog(
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                 onClick = onConfirm
             ) { Text("Apply Permanently") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+fun ConfirmDeletePageDialog(
+    page1Based: Int,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Delete Page $page1Based?") },
+        text = { Text("Page $page1Based will be removed from the document. Pending overlays on other pages will be baked.") },
+        confirmButton = {
+            Button(
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                onClick = onConfirm
+            ) { Text("Delete Page") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )

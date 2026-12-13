@@ -37,4 +37,34 @@ object PdfOutlineHelper {
         }
         return normalizeLevels(remapped)
     }
+
+    fun buildRotatePageOps(pageCount: Int, targetPageIndex: Int, deltaDeg: Int): List<PageOperation> =
+        (0 until pageCount).map { idx ->
+            PageOperation(
+                originalIndex = idx,
+                rotationDelta = if (idx == targetPageIndex) deltaDeg else 0
+            )
+        }
+
+    fun buildInsertBlankAfterOps(pageCount: Int, afterPageIndex: Int): List<PageOperation> {
+        val out = mutableListOf<PageOperation>()
+        val clampedAfter = afterPageIndex.coerceIn(-1, pageCount - 1)
+        if (clampedAfter < 0) {
+            out += PageOperation(originalIndex = null)
+        }
+        for (idx in 0 until pageCount) {
+            out += PageOperation(originalIndex = idx)
+            if (idx == clampedAfter) {
+                out += PageOperation(originalIndex = null)
+            }
+        }
+        return out
+    }
+
+    fun buildDeletePageOps(pageCount: Int, targetPageIndex: Int): List<PageOperation> {
+        require(pageCount > 1) { "Cannot delete the only remaining page." }
+        return (0 until pageCount)
+            .filter { it != targetPageIndex }
+            .map { PageOperation(originalIndex = it) }
+    }
 }

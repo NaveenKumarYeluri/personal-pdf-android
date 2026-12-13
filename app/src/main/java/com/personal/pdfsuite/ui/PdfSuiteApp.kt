@@ -144,6 +144,7 @@ import com.personal.pdfsuite.model.ToolMode
 import com.personal.pdfsuite.ui.components.AboutDialog
 import com.personal.pdfsuite.ui.components.AnnotateBottomSheet
 import com.personal.pdfsuite.ui.components.BatesDialog
+import com.personal.pdfsuite.ui.components.ConfirmDeletePageDialog
 import com.personal.pdfsuite.ui.components.ConfirmRedactionDialog
 import com.personal.pdfsuite.ui.components.CustomStampDialog
 import com.personal.pdfsuite.ui.components.ExtractTextDialog
@@ -195,6 +196,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showCustomStampDialog by remember { mutableStateOf(false) }
     var showPageJumpDialog by remember { mutableStateOf(false) }
     var showConfirmRedactions by remember { mutableStateOf(false) }
+    var showConfirmDeletePage by remember { mutableStateOf(false) }
     var showBookmarkPrompt by remember { mutableStateOf(false) }
     var showOverlayProperties by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
@@ -735,6 +737,13 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
 
         if (showToolsSheet) {
             ToolsHubBottomSheet(
+                currentPage1Based = viewModel.currentPageIndex + 1,
+                totalPages = viewModel.pages.size.coerceAtLeast(1),
+                wasEncrypted = viewModel.wasEncrypted,
+                onRotateCurrentPage = { viewModel.rotateCurrentPage(90) },
+                onInsertBlankAfterCurrent = { viewModel.insertBlankPageAfterCurrent() },
+                onDeleteCurrentPage = { showConfirmDeletePage = true },
+                onSaveUnencryptedCopy = { viewModel.saveUnencryptedCopy() },
                 onOpenOrganizer = { showOrganizer = true },
                 onOpenSplit = { showSplitDialog = true },
                 onOpenMerge = { showMergeDialog = true },
@@ -940,6 +949,17 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     viewModel.applyRedactionsPermanently()
                 },
                 onDismiss = { showConfirmRedactions = false }
+            )
+        }
+
+        if (showConfirmDeletePage) {
+            ConfirmDeletePageDialog(
+                page1Based = viewModel.currentPageIndex + 1,
+                onConfirm = {
+                    showConfirmDeletePage = false
+                    viewModel.deleteCurrentPage()
+                },
+                onDismiss = { showConfirmDeletePage = false }
             )
         }
 

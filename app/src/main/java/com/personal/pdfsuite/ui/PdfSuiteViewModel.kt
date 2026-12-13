@@ -51,6 +51,7 @@ import com.personal.pdfsuite.pdf.ExtractedPageText
 import com.personal.pdfsuite.pdf.InspectResult
 import com.personal.pdfsuite.pdf.PdfBoxBootstrap
 import com.personal.pdfsuite.pdf.PdfDocumentProcessor
+import com.personal.pdfsuite.pdf.PdfOutlineHelper
 import com.personal.pdfsuite.pdf.PdfPrintAdapter
 import com.personal.pdfsuite.pdf.PdfRenderManager
 import com.personal.pdfsuite.pdf.PdfTextExtractor
@@ -1102,7 +1103,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun applyPageOperations(operations: List<PageOperation>) {
+    fun applyPageOperations(operations: List<PageOperation>, jumpToPageAfter: Int? = null) {
         val currentFile = workingFile ?: return
         viewModelScope.launch {
             runBusy("Reorganizing pages...") {
@@ -1119,7 +1120,46 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 syncUndoFlags()
                 selectedOverlayId = null
                 reloadWorkingFile(outFile, markModified = true)
-                showMessage("Page order & rotations applied.")
+                if (jumpToPageAfter != null && pages.isNotEmpty()) {
+                    jumpToPage(jumpToPageAfter.coerceIn(0, pages.lastIndex))
+                }
+                showMessage("Page changes applied.")
+            }
+        }
+    }
+
+    fun rotateCurrentPage(deltaDeg: Int = 90) {
+        if (pages.isEmpty()) return
+        val ops = PdfOutlineHelper.buildRotatePageOps(pages.size, currentPageIndex, deltaDeg)
+        applyPageOperations(ops)
+    }
+
+    fun insertBlankPageAfterCurrent() {
+        if (pages.isEmpty()) return
+        val targetIdx = currentPageIndex + 1
+        val ops = PdfOutlineHelper.buildInsertBlankAfterOps(pages.size, currentPageIndex)
+        applyPageOperations(ops, jumpToPageAfter = targetIdx)
+    }
+
+    fun deleteCurrentPage() {
+        if (pages.size <= 1) {
+            showMessage("Cannot delete the last remaining page.")
+            return
+        }
+        val ops = PdfOutlineHelper.buildDeletePageOps(pages.size, currentPageIndex)
+        applyPageOperations(ops)
+    }
+
+    fun saveUnencryptedCopy() {
+        val currentFile = workingFile ?: return
+        viewModelScope.launch {
+            runBusy("Preparing unencrypted PDF copy...") {
+                val outFile = bakeFinalForSave(currentFile)
+                pendingSaveUpdatesCurrentDoc = false
+                pendingSaveFileForCreateDoc = outFile
+                pendingCreateDocMime = "application/pdf"
+                val base = displayName.removeSuffix(".pdf")
+                pendingCreateDocTitle = "${base}_unlocked.pdf"
             }
         }
     }
