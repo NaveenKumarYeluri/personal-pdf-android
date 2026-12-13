@@ -1,0 +1,44 @@
+package com.personal.pdfsuite.model
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class DocumentAnnotationStateTest {
+
+    @Test
+    fun reorderZOrder_movesTargetToFrontAndBack() {
+        val a = StampOverlayItem(id = "a", pageIndex = 0, kind = StampKind.TEXT_STAMP, rect = NormRect(0.1f, 0.1f, 0.3f, 0.2f), text = "A")
+        val b = StampOverlayItem(id = "b", pageIndex = 0, kind = StampKind.IMAGE, rect = NormRect(0.2f, 0.2f, 0.4f, 0.3f))
+        val c = StampOverlayItem(id = "c", pageIndex = 0, kind = StampKind.TEXT_STAMP, rect = NormRect(0.3f, 0.3f, 0.5f, 0.4f), text = "C")
+
+        val state = DocumentAnnotationState(stamps = listOf(a, b, c))
+        assertEquals(listOf("b", "c", "a"), state.reorderZOrder("a", toFront = true).stamps.map { it.id })
+        assertEquals(listOf("c", "a", "b"), state.reorderZOrder("c", toFront = false).stamps.map { it.id })
+    }
+
+    @Test
+    fun removeByIdAndSummaryItems_trackAnnotationsCorrectly() {
+        val note = StickyNoteItem(id = "n1", pageIndex = 2, x = 0.5f, y = 0.5f, text = "Check clause")
+        val mask = MaskBoxItem(id = "m1", pageIndex = 0, isRedaction = true, rect = NormRect(0.1f, 0.1f, 0.3f, 0.2f))
+        val stroke = InkStrokeItem(id = "s1", pageIndex = 1, points = listOf(NormPoint(0.1f, 0.1f)), colorArgb = 0xFF000000)
+
+        val state = DocumentAnnotationState(
+            notes = listOf(note),
+            masks = listOf(mask),
+            strokes = listOf(stroke)
+        )
+
+        assertEquals(3, state.totalCount)
+        assertTrue(state.hasRedactions)
+
+        val summaries = state.summaryItems()
+        assertEquals(listOf(0, 1, 2), summaries.map { it.pageIndex })
+        assertEquals(listOf("Redaction Box", "Pen Stroke", "Sticky Note (Personal PDF Suite)"), summaries.map { it.title })
+
+        val afterDelete = state.removeById("m1")
+        assertEquals(2, afterDelete.totalCount)
+        assertFalse(afterDelete.hasRedactions)
+    }
+}

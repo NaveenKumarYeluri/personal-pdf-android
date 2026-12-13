@@ -89,4 +89,34 @@ class PdfCoordinateMapperTest {
             PdfCoordinateMapper.parsePageRanges("1-a", 10)
         }
     }
+
+    @Test
+    fun pdfToNormPoint_roundTripsAcrossAllRotations() {
+        val samplePoints = listOf(0.15f to 0.25f, 0.8f to 0.35f, 0.5f to 0.5f)
+        for (rot in listOf(0, 90, 180, 270)) {
+            val bounds = PdfBoxBounds(12f, 24f, 600f, 800f, rot)
+            for ((nx, ny) in samplePoints) {
+                val pdfPt = PdfCoordinateMapper.normToPdfPoint(nx, ny, bounds)
+                val back = PdfCoordinateMapper.pdfToNormPoint(pdfPt.x, pdfPt.y, bounds)
+                assertEquals("rot=$rot x", nx, back.x, 0.002f)
+                assertEquals("rot=$rot y", ny, back.y, 0.002f)
+            }
+        }
+    }
+
+    @Test
+    fun pdfRectToNormRect_mapsLinkBoundsOnRotatedPage() {
+        val bounds = PdfBoxBounds(0f, 0f, 600f, 800f, 90)
+        val norm = PdfCoordinateMapper.pdfRectToNormRect(
+            minX = 60f,
+            minY = 160f,
+            maxX = 180f,
+            maxY = 400f,
+            bounds = bounds
+        )
+        assertEquals(0.20f, norm.left, 0.002f)
+        assertEquals(0.50f, norm.right, 0.002f)
+        assertEquals(0.10f, norm.top, 0.002f)
+        assertEquals(0.30f, norm.bottom, 0.002f)
+    }
 }
