@@ -142,7 +142,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         private set
 
     val isDirty: Boolean
-        get() = hasBaseModifications || !annotations.isEmpty
+        get() = hasBaseModifications || !annotations.isEmpty || customBookmarks.isNotEmpty()
 
     // Tool & Selection State
     var activeTab by mutableStateOf(BottomNavTab.READ)
@@ -190,6 +190,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     var pendingSaveFileForCreateDoc by mutableStateOf<File?>(null)
     var pendingCreateDocMime by mutableStateOf("application/pdf")
     var pendingCreateDocTitle by mutableStateOf("document.pdf")
+    private var pendingSaveUpdatesCurrentDoc = false
 
     fun consumeSnackbar() {
         snackbarMessage = null
@@ -1112,6 +1113,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 }
                 if (burned.absolutePath != currentFile.absolutePath) burned.delete()
                 annotations = DocumentAnnotationState()
+                customBookmarks = emptyList()
                 undoStack.clear()
                 redoStack.clear()
                 syncUndoFlags()
@@ -1132,6 +1134,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                     PdfDocumentProcessor.organizePages(burned, outFile, operations)
                 }
                 if (burned.absolutePath != currentFile.absolutePath) burned.delete()
+                pendingSaveUpdatesCurrentDoc = false
                 pendingSaveFileForCreateDoc = outFile
                 pendingCreateDocMime = "application/pdf"
                 val base = displayName.removeSuffix(".pdf")
@@ -1200,6 +1203,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 }
                 if (burned.absolutePath != currentFile.absolutePath) burned.delete()
                 annotations = DocumentAnnotationState()
+                customBookmarks = emptyList()
                 undoStack.clear()
                 redoStack.clear()
                 syncUndoFlags()
@@ -1220,6 +1224,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 }
                 if (burned.absolutePath != currentFile.absolutePath) burned.delete()
                 annotations = DocumentAnnotationState()
+                customBookmarks = emptyList()
                 undoStack.clear()
                 redoStack.clear()
                 syncUndoFlags()
@@ -1267,6 +1272,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                     PdfDocumentProcessor.encryptPdfAes256(burned, encrypted, password, allowPrint, allowCopy)
                 }
                 if (burned.absolutePath != currentFile.absolutePath) burned.delete()
+                pendingSaveUpdatesCurrentDoc = false
                 pendingSaveFileForCreateDoc = encrypted
                 pendingCreateDocMime = "application/pdf"
                 val base = displayName.removeSuffix(".pdf")
@@ -1284,6 +1290,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 withContext(Dispatchers.IO) {
                     PdfDocumentProcessor.exportPageToPng(currentFile, pageIdx, png, annotations)
                 }
+                pendingSaveUpdatesCurrentDoc = false
                 pendingSaveFileForCreateDoc = png
                 pendingCreateDocMime = "image/png"
                 val base = displayName.removeSuffix(".pdf")
@@ -1300,6 +1307,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 withContext(Dispatchers.IO) {
                     PdfDocumentProcessor.exportAllPagesToPngZip(currentFile, zip, annotations, displayName)
                 }
+                pendingSaveUpdatesCurrentDoc = false
                 pendingSaveFileForCreateDoc = zip
                 pendingCreateDocMime = "application/zip"
                 val base = displayName.removeSuffix(".pdf")
@@ -1323,6 +1331,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 withContext(Dispatchers.IO) {
                     txtFile.writeText(text, Charsets.UTF_8)
                 }
+                pendingSaveUpdatesCurrentDoc = false
                 pendingSaveFileForCreateDoc = txtFile
                 pendingCreateDocMime = "text/plain"
                 val base = displayName.removeSuffix(".pdf")
@@ -1358,12 +1367,14 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 }
                 if (wrote) {
                     annotations = DocumentAnnotationState()
+                    customBookmarks = emptyList()
                     undoStack.clear()
                     redoStack.clear()
                     syncUndoFlags()
                     reloadWorkingFile(outFile, markModified = false)
                     showMessage("Saved changes to $displayName")
                 } else {
+                    pendingSaveUpdatesCurrentDoc = true
                     pendingSaveFileForCreateDoc = outFile
                     pendingCreateDocMime = "application/pdf"
                     pendingCreateDocTitle = displayName.ifBlank { "document.pdf" }
@@ -1377,6 +1388,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             runBusy("Preparing PDF for Save As...") {
                 val outFile = bakeFinalForSave(currentFile)
+                pendingSaveUpdatesCurrentDoc = true
                 pendingSaveFileForCreateDoc = outFile
                 pendingCreateDocMime = "application/pdf"
                 val base = displayName.removeSuffix(".pdf")
@@ -1387,7 +1399,8 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
 
     fun writePendingFileToUri(destUri: Uri) {
         val pending = pendingSaveFileForCreateDoc ?: return
-        val mime = pendingCreateDocMime
+        val updatesCurrent = pendingSaveUpdatesCurrentDoc
+        val fallbackTitle = pendingCreateDocTitle
         viewModelScope.launch {
             runBusy("Writing file...") {
                 withContext(Dispatchers.IO) {
@@ -1395,16 +1408,22 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                         FileInputStream(pending).use { input -> input.copyTo(out) }
                     } ?: throw IllegalStateException("Unable to open destination file.")
                 }
-                if (mime == "application/pdf" && pendingCreateDocTitle == displayName) {
+                if (updatesCurrent) {
+                    val resolved = resolveDisplayName(destUri) ?: fallbackTitle
                     sourceUri = destUri
+                    displayName = resolved
+                    wasEncrypted = false
                     annotations = DocumentAnnotationState()
+                    customBookmarks = emptyList()
                     undoStack.clear()
                     redoStack.clear()
                     syncUndoFlags()
                     reloadWorkingFile(pending, markModified = false)
+                    recordRecentDocument(destUri.toString(), resolved, pending.length())
                 } else {
                     pending.delete()
                 }
+                pendingSaveUpdatesCurrentDoc = false
                 pendingSaveFileForCreateDoc = null
                 showMessage("File saved successfully.")
             }
@@ -1412,6 +1431,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun clearPendingCreateDoc() {
+        pendingSaveUpdatesCurrentDoc = false
         pendingSaveFileForCreateDoc?.delete()
         pendingSaveFileForCreateDoc = null
     }
@@ -1471,6 +1491,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun triggerSaveSplitFile(split: SplitOutputFile) {
+        pendingSaveUpdatesCurrentDoc = false
         pendingSaveFileForCreateDoc = split.file
         pendingCreateDocMime = "application/pdf"
         pendingCreateDocTitle = split.suggestedName
