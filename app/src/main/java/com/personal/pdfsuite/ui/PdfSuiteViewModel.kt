@@ -48,6 +48,7 @@ import com.personal.pdfsuite.model.WatermarkConfig
 import com.personal.pdfsuite.model.newItemId
 import com.personal.pdfsuite.pdf.ExtractedPageText
 import com.personal.pdfsuite.pdf.InspectResult
+import com.personal.pdfsuite.pdf.PdfBoxBootstrap
 import com.personal.pdfsuite.pdf.PdfDocumentProcessor
 import com.personal.pdfsuite.pdf.PdfPrintAdapter
 import com.personal.pdfsuite.pdf.PdfRenderManager
@@ -1349,6 +1350,9 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         busyMessage = message
         isBusy = true
         try {
+            withContext(Dispatchers.IO) {
+                PdfBoxBootstrap.ensureInitialized(appContext)
+            }
             block()
         } catch (t: Throwable) {
             showMessage(t.message ?: "Operation failed")
