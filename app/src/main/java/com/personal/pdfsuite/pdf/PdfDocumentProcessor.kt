@@ -254,10 +254,12 @@ object PdfDocumentProcessor {
                 }
 
                 val page = doc.getPage(pageIdx)
-                val box = page.cropBox ?: page.mediaBox ?: PDRectangle.A4
+                val bounds = pageBoxBounds(page)
+                val visW = bounds.visualWidthPt
+                val visH = bounds.visualHeightPt
                 page.rotation = 0
-                page.mediaBox = PDRectangle(box.width, box.height)
-                page.cropBox = PDRectangle(box.width, box.height)
+                page.mediaBox = PDRectangle(visW, visH)
+                page.cropBox = PDRectangle(visW, visH)
                 page.annotations.clear()
 
                 val pdImage = LosslessFactory.createFromImage(doc, mutableBmp)
@@ -268,7 +270,7 @@ object PdfDocumentProcessor {
                     true,
                     true
                 ).use { cs ->
-                    cs.drawImage(pdImage, 0f, 0f, box.width, box.height)
+                    cs.drawImage(pdImage, 0f, 0f, visW, visH)
                 }
             }
             doc.save(outputFile)
@@ -282,6 +284,7 @@ object PdfDocumentProcessor {
     ) {
         val effectiveOps = operations.ifEmpty { listOf(PageOperation(originalIndex = null)) }
         PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { srcDoc ->
+            val srcOutline = PdfTextExtractor.extractOutline(srcDoc)
             PDDocument().use { outDoc ->
                 for (op in effectiveOps) {
                     if (op.originalIndex == null) {
@@ -302,6 +305,10 @@ object PdfDocumentProcessor {
                 if (outDoc.numberOfPages == 0) {
                     outDoc.addPage(PDPage(PDRectangle.A4))
                 }
+                val remappedOutline = PdfOutlineHelper.remapForOperations(srcOutline, effectiveOps)
+                if (remappedOutline.isNotEmpty()) {
+                    writeOutlineTree(outDoc, remappedOutline)
+                }
                 outDoc.save(outputFile)
             }
         }
@@ -318,6 +325,7 @@ object PdfDocumentProcessor {
         val results = mutableListOf<SplitOutputFile>()
 
         PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { srcDoc ->
+            val srcOutline = PdfTextExtractor.extractOutline(srcDoc)
             val ranges = PdfCoordinateMapper.parsePageRanges(rangeSpec, srcDoc.numberOfPages)
             for ((idx, range) in ranges.withIndex()) {
                 val label = if (range.first == range.last) {
@@ -334,6 +342,10 @@ object PdfDocumentProcessor {
                         imported.mediaBox = srcPage.mediaBox
                         if (srcPage.cropBox != null) imported.cropBox = srcPage.cropBox
                         imported.rotation = srcPage.rotation
+                    }
+                    val subOutline = PdfOutlineHelper.remapForPageRange(srcOutline, range.first - 1, range.last - 1)
+                    if (subOutline.isNotEmpty()) {
+                        writeOutlineTree(partDoc, subOutline)
                     }
                     partDoc.save(outFile)
                 }
@@ -357,6 +369,7 @@ object PdfDocumentProcessor {
         PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { srcDoc ->
             val total = srcDoc.numberOfPages
             require(total > 0) { "The PDF document contains no pages." }
+            val srcOutline = PdfTextExtractor.extractOutline(srcDoc)
             var chunkIdx = 0
             var start0 = 0
             while (start0 < total) {
@@ -371,6 +384,10 @@ object PdfDocumentProcessor {
                         imported.mediaBox = srcPage.mediaBox
                         if (srcPage.cropBox != null) imported.cropBox = srcPage.cropBox
                         imported.rotation = srcPage.rotation
+                    }
+                    val subOutline = PdfOutlineHelper.remapForPageRange(srcOutline, start0, end0)
+                    if (subOutline.isNotEmpty()) {
+                        writeOutlineTree(partDoc, subOutline)
                     }
                     partDoc.save(outFile)
                 }
@@ -572,21 +589,35 @@ object PdfDocumentProcessor {
         bookmarks: List<OutlineNode>
     ) {
         PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
-            val root = PDDocumentOutline()
-            for (node in bookmarks) {
-                val pIdx = node.pageIndex.coerceIn(0, (doc.numberOfPages - 1).coerceAtLeast(0))
-                val dest = PDPageFitWidthDestination().apply {
-                    page = doc.getPage(pIdx)
-                }
-                val item = PDOutlineItem().apply {
-                    title = node.title
-                    destination = dest
-                }
-                root.addLast(item)
-            }
-            doc.documentCatalog.documentOutline = root
+            writeOutlineTree(doc, PdfOutlineHelper.normalizeLevels(bookmarks))
             doc.save(outputFile)
         }
+    }
+
+    private fun writeOutlineTree(doc: PDDocument, bookmarks: List<OutlineNode>) {
+        val root = PDDocumentOutline()
+        val stack = mutableListOf<Pair<Int, PDOutlineItem>>()
+        val maxPageIdx = (doc.numberOfPages - 1).coerceAtLeast(0)
+        for (node in bookmarks) {
+            val pIdx = node.pageIndex.coerceIn(0, maxPageIdx)
+            val dest = PDPageFitWidthDestination().apply {
+                page = doc.getPage(pIdx)
+            }
+            val item = PDOutlineItem().apply {
+                title = node.title
+                destination = dest
+            }
+            while (stack.isNotEmpty() && stack.last().first >= node.level) {
+                stack.removeAt(stack.lastIndex)
+            }
+            if (stack.isEmpty()) {
+                root.addLast(item)
+            } else {
+                stack.last().second.addLast(item)
+            }
+            stack += node.level to item
+        }
+        doc.documentCatalog.documentOutline = root
     }
 
     fun exportPageToPng(
