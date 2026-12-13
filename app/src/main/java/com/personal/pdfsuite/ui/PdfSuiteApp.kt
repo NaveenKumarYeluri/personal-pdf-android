@@ -279,8 +279,12 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
         viewModel.selectedOverlayId = null
         viewModel.selectTool(ToolMode.READ)
         viewModel.activeTab = BottomNavTab.READ
-        viewModel.isSearchOpen = false
+        viewModel.closeSearch()
         isFullscreen = true
+    }
+
+    BackHandler(enabled = viewModel.isSearchOpen) {
+        viewModel.closeSearch()
     }
 
     BackHandler(enabled = inFullscreenReader) {
@@ -365,9 +369,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                         },
                         actions = {
                             if (viewModel.hasDocument) {
-                                IconButton(onClick = {
-                                    viewModel.isSearchOpen = !viewModel.isSearchOpen
-                                }) {
+                                IconButton(onClick = { viewModel.toggleSearch() }) {
                                     Icon(Icons.Filled.Search, contentDescription = "Search")
                                 }
                                 if (viewModel.canUndo) {
@@ -552,7 +554,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                     onToggleWholeWord = { viewModel.toggleWholeWord() },
                                     onPrev = { viewModel.stepSearchMatch(-1) },
                                     onNext = { viewModel.stepSearchMatch(1) },
-                                    onClose = { viewModel.isSearchOpen = false }
+                                    onClose = { viewModel.closeSearch() }
                                 )
                             }
 

@@ -54,4 +54,20 @@ class PdfTextSearchTest {
     fun searchPages_emptyQueryReturnsEmptyList() {
         assertTrue(PdfTextSearch.searchPages(samplePages(), "   ").isEmpty())
     }
+
+    @Test
+    fun searchPages_wholeWordSupportsPunctuationTokens() {
+        val punctPages = listOf(
+            ExtractedPageText(
+                pageIndex = 0,
+                plainText = "Use C++ or \$100 today (not C++bar or x\$100).",
+                words = emptyList()
+            )
+        )
+        val cppMatches = PdfTextSearch.searchPages(punctPages, "C++", wholeWord = true)
+        assertEquals(1, cppMatches.size)
+
+        val priceMatches = PdfTextSearch.searchPages(punctPages, "\$100", wholeWord = true)
+        assertEquals(1, priceMatches.size)
+    }
 }

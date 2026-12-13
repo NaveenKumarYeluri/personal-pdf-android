@@ -554,6 +554,21 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         if (searchQuery.isNotBlank()) runSearch(searchQuery)
     }
 
+    fun toggleSearch() {
+        if (isSearchOpen) {
+            closeSearch()
+        } else {
+            isSearchOpen = true
+            if (searchQuery.isNotBlank()) runSearch(searchQuery)
+        }
+    }
+
+    fun closeSearch() {
+        isSearchOpen = false
+        searchMatches = emptyList()
+        activeMatchIndex = -1
+    }
+
     // --- Bookmarks ---
 
     fun addCustomBookmark(title: String, pageIndex: Int = currentPageIndex) {

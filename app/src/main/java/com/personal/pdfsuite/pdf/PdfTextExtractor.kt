@@ -89,10 +89,18 @@ object PdfTextSearch {
 
     fun compileSearchRegex(query: String, caseSensitive: Boolean, wholeWord: Boolean): Regex {
         val escaped = Regex.escape(query)
-        val pattern = if (wholeWord) """\b$escaped\b""" else escaped
+        val pattern = if (wholeWord && query.isNotEmpty()) {
+            val startBoundary = if (query.first().isWordChar()) """\b""" else """(?<!\w)"""
+            val endBoundary = if (query.last().isWordChar()) """\b""" else """(?!\w)"""
+            "$startBoundary$escaped$endBoundary"
+        } else {
+            escaped
+        }
         val options = if (caseSensitive) emptySet() else setOf(RegexOption.IGNORE_CASE)
         return Regex(pattern, options)
     }
+
+    private fun Char.isWordChar(): Boolean = isLetterOrDigit() || this == '_'
 
     fun mergeLineRects(rects: List<NormRect>): List<NormRect> {
         if (rects.size <= 1) return rects
