@@ -28,6 +28,7 @@ import com.personal.pdfsuite.model.NormPoint
 import com.personal.pdfsuite.model.NormRect
 import com.personal.pdfsuite.model.OutlineNode
 import com.personal.pdfsuite.model.PageInfo
+import com.personal.pdfsuite.model.PageLinkHotspot
 import com.personal.pdfsuite.model.PageOperation
 import com.personal.pdfsuite.model.RecentDocumentEntry
 import com.personal.pdfsuite.model.SavedSignatureEntry
@@ -111,6 +112,8 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     var pageTexts by mutableStateOf<List<ExtractedPageText>>(emptyList())
         private set
     var formFields by mutableStateOf<List<FormFieldItem>>(emptyList())
+        private set
+    var pageLinks by mutableStateOf<List<PageLinkHotspot>>(emptyList())
         private set
     var wasEncrypted by mutableStateOf(false)
         private set
@@ -271,6 +274,31 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         zoomScale = newZoom.coerceIn(0.6f, 3.5f)
     }
 
+    fun openLinkHotspot(activityContext: Context, link: PageLinkHotspot) {
+        val targetPage = link.targetPageIndex
+        if (targetPage != null && targetPage in pages.indices) {
+            jumpToPage(targetPage)
+            showMessage("Jumped to page ${targetPage + 1}")
+            return
+        }
+        val rawUri = link.uri?.trim()
+        if (!rawUri.isNullOrEmpty()) {
+            val lower = rawUri.lowercase()
+            if (lower.startsWith("http://") || lower.startsWith("https://") ||
+                lower.startsWith("mailto:") || lower.startsWith("tel:")
+            ) {
+                runCatching {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(rawUri))
+                    activityContext.startActivity(intent)
+                }.onFailure {
+                    showMessage("Cannot open link: $rawUri")
+                }
+            } else {
+                showMessage("Unsupported link scheme: $rawUri")
+            }
+        }
+    }
+
     // --- Document Opening / Creation ---
 
     fun openPdfUri(uri: Uri) {
@@ -355,6 +383,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             customBookmarks = emptyList()
             pageTexts = emptyList()
             formFields = emptyList()
+            pageLinks = emptyList()
             annotations = DocumentAnnotationState()
             undoStack.clear()
             redoStack.clear()
@@ -419,6 +448,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 customBookmarks = emptyList()
                 pageTexts = inspect.pageTexts
                 formFields = inspect.formFields
+                pageLinks = inspect.links
                 wasEncrypted = inspect.wasEncrypted
                 hasBaseModifications = markModified
                 annotations = DocumentAnnotationState()
@@ -457,6 +487,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             outline = inspect.outline
             pageTexts = inspect.pageTexts
             formFields = inspect.formFields
+            pageLinks = inspect.links
             hasBaseModifications = markModified
             currentPageIndex = currentPageIndex.coerceIn(0, (pages.size - 1).coerceAtLeast(0))
             renderRevision++

@@ -578,12 +578,16 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                                         if (m.pageIndex == page.pageIndex) idx to m else null
                                                     }
                                                 }
+                                                val pageLinks = remember(viewModel.pageLinks, page.pageIndex) {
+                                                    viewModel.pageLinks.filter { it.pageIndex == page.pageIndex }
+                                                }
                                                 PdfPageCanvas(
                                                     pageInfo = page,
                                                     renderRevision = viewModel.renderRevision,
                                                     zoomScale = viewModel.zoomScale,
                                                     toolOptions = viewModel.toolOptions,
                                                     annotations = viewModel.annotations,
+                                                    pageLinks = pageLinks,
                                                     pageMatches = pageMatches,
                                                     activeMatchIndex = viewModel.activeMatchIndex,
                                                     selectedOverlayId = viewModel.selectedOverlayId,
@@ -592,6 +596,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                                         viewModel.renderPageBitmap(pIdx, widthPx)
                                                     },
                                                     onSelectOverlay = { viewModel.selectedOverlayId = it },
+                                                    onClickLink = { link -> viewModel.openLinkHotspot(context, link) },
                                                     onDoubleTapZoom = {
                                                         viewModel.adjustZoom(if (viewModel.zoomScale > 1.25f) 1f else 2f)
                                                     },

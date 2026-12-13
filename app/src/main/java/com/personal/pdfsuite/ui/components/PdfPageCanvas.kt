@@ -69,6 +69,7 @@ import com.personal.pdfsuite.model.MaskBoxItem
 import com.personal.pdfsuite.model.NormPoint
 import com.personal.pdfsuite.model.NormRect
 import com.personal.pdfsuite.model.PageInfo
+import com.personal.pdfsuite.model.PageLinkHotspot
 import com.personal.pdfsuite.model.SearchMatch
 import com.personal.pdfsuite.model.SelectableOverlay
 import com.personal.pdfsuite.model.ShapeAnnotationItem
@@ -96,12 +97,14 @@ fun PdfPageCanvas(
     zoomScale: Float,
     toolOptions: ToolOptions,
     annotations: DocumentAnnotationState,
+    pageLinks: List<PageLinkHotspot>,
     pageMatches: List<Pair<Int, SearchMatch>>,
     activeMatchIndex: Int,
     selectedOverlayId: String?,
     accentColor: Color,
     renderPage: suspend (Int, Int) -> Bitmap?,
     onSelectOverlay: (String?) -> Unit,
+    onClickLink: (PageLinkHotspot) -> Unit,
     onDoubleTapZoom: () -> Unit,
     onCommitStroke: (Int, List<NormPoint>) -> Unit,
     onCommitShape: (Int, ShapeType, NormPoint, NormPoint) -> Unit,
@@ -287,7 +290,8 @@ fun PdfPageCanvas(
                     pageTextBoxes,
                     pageStamps,
                     pageMasks,
-                    pageNotes
+                    pageNotes,
+                    pageLinks
                 ) {
                     detectTapGestures(
                         onDoubleTap = {
@@ -319,7 +323,17 @@ fun PdfPageCanvas(
                                         shapes = pageShapes,
                                         masks = pageMasks
                                     )
-                                    onSelectOverlay(hitOverlay?.id)
+                                    if (hitOverlay != null) {
+                                        onSelectOverlay(hitOverlay.id)
+                                        return@detectTapGestures
+                                    }
+                                    val hitLink = pageLinks.firstOrNull { it.rect.contains(pt.x, pt.y, pad = 0.008f) }
+                                    if (hitLink != null) {
+                                        onSelectOverlay(null)
+                                        onClickLink(hitLink)
+                                    } else {
+                                        onSelectOverlay(null)
+                                    }
                                 }
                                 else -> Unit
                             }
@@ -332,6 +346,16 @@ fun PdfPageCanvas(
         Canvas(modifier = Modifier.fillMaxSize().then(gestureModifier)) {
             val w = size.width
             val h = size.height
+
+            // Clickable PDF link hotspots
+            for (link in pageLinks) {
+                val nr = link.rect.normalized()
+                drawRect(
+                    color = Color(0xFF2563EB).copy(alpha = 0.07f),
+                    topLeft = Offset(nr.left * w, nr.top * h),
+                    size = Size(nr.width * w, nr.height * h)
+                )
+            }
 
             // Search highlights
             for ((globalIdx, match) in pageMatches) {

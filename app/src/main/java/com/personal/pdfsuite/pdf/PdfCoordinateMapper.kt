@@ -85,6 +85,37 @@ object PdfCoordinateMapper {
     }
 
     /**
+     * Inverse of [normToPdfPoint]: convert unrotated PDF user-space point into visual normalized [0..1].
+     */
+    fun pdfToNormPoint(pdfX: Float, pdfY: Float, bounds: PdfBoxBounds): NormPoint {
+        val fx = ((pdfX - bounds.lowerLeftX) / bounds.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
+        val fy = ((pdfY - bounds.lowerLeftY) / bounds.height.coerceAtLeast(1f)).coerceIn(0f, 1f)
+        return when (bounds.normalizedRotation) {
+            90 -> NormPoint(x = fy, y = fx)
+            180 -> NormPoint(x = 1f - fx, y = fy)
+            270 -> NormPoint(x = 1f - fy, y = 1f - fx)
+            else -> NormPoint(x = fx, y = 1f - fy)
+        }
+    }
+
+    fun pdfRectToNormRect(
+        minX: Float,
+        minY: Float,
+        maxX: Float,
+        maxY: Float,
+        bounds: PdfBoxBounds
+    ): NormRect {
+        val p1 = pdfToNormPoint(minX, minY, bounds)
+        val p2 = pdfToNormPoint(maxX, maxY, bounds)
+        return NormRect(
+            left = minOf(p1.x, p2.x),
+            top = minOf(p1.y, p2.y),
+            right = maxOf(p1.x, p2.x),
+            bottom = maxOf(p1.y, p2.y)
+        ).normalized()
+    }
+
+    /**
      * Counter-clockwise rotation angle (in degrees) in unrotated PDF space so that an item with
      * clockwise visual rotation [visualCwDeg] renders upright when the PDF viewer applies [pageRotationDeg].
      */

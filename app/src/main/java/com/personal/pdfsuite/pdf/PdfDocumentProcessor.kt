@@ -15,6 +15,7 @@ import com.personal.pdfsuite.model.MaskBoxItem
 import com.personal.pdfsuite.model.NormRect
 import com.personal.pdfsuite.model.OutlineNode
 import com.personal.pdfsuite.model.PageInfo
+import com.personal.pdfsuite.model.PageLinkHotspot
 import com.personal.pdfsuite.model.PageOperation
 import com.personal.pdfsuite.model.ShapeAnnotationItem
 import com.personal.pdfsuite.model.ShapeType
@@ -40,7 +41,13 @@ import com.tom_roush.pdfbox.pdmodel.graphics.color.PDColor
 import com.tom_roush.pdfbox.pdmodel.graphics.color.PDDeviceRGB
 import com.tom_roush.pdfbox.pdmodel.graphics.image.LosslessFactory
 import com.tom_roush.pdfbox.pdmodel.graphics.state.PDExtendedGraphicsState
+import com.tom_roush.pdfbox.pdmodel.interactive.action.PDActionGoTo
+import com.tom_roush.pdfbox.pdmodel.interactive.action.PDActionURI
+import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationLink
 import com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationText
+import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDDestination
+import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDNamedDestination
+import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageDestination
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.destination.PDPageFitWidthDestination
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDDocumentOutline
 import com.tom_roush.pdfbox.pdmodel.interactive.documentnavigation.outline.PDOutlineItem
@@ -70,6 +77,7 @@ sealed interface InspectResult {
         val outline: List<OutlineNode>,
         val pageTexts: List<ExtractedPageText>,
         val formFields: List<FormFieldItem>,
+        val links: List<PageLinkHotspot>,
         val wasEncrypted: Boolean
     ) : InspectResult
 }
@@ -134,6 +142,7 @@ object PdfDocumentProcessor {
             val outline = PdfTextExtractor.extractOutline(pdDoc)
             val pageTexts = PdfTextExtractor.extractAllPages(pdDoc)
             val formFields = extractFormFields(pdDoc)
+            val links = extractPageLinks(pdDoc)
 
             InspectResult.Success(
                 unlockedWorkingFile = unlockedTargetFile,
@@ -142,6 +151,7 @@ object PdfDocumentProcessor {
                 outline = outline,
                 pageTexts = pageTexts,
                 formFields = formFields,
+                links = links,
                 wasEncrypted = wasEncrypted
             )
         }
@@ -755,8 +765,80 @@ object PdfDocumentProcessor {
                 author = "Personal PDF Suite"
                 subject = "Mobile PDF Editing & Signing Sample"
             }
+
+            val jumpLink = PDAnnotationLink().apply {
+                rectangle = PDRectangle(54f, 118f, 240f, 24f)
+                action = PDActionGoTo().apply {
+                    destination = PDPageFitWidthDestination().apply { page = p2 }
+                }
+            }
+            p1.annotations.add(jumpLink)
+            PDPageContentStream(doc, p1, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
+                cs.beginText()
+                cs.setNonStrokingColor(0.15f, 0.39f, 0.92f)
+                cs.setFont(PDType1Font.HELVETICA_BOLD, 11f)
+                cs.newLineAtOffset(58f, 125f)
+                cs.showText("Tap here -> Jump to Page 2 Demo")
+                cs.endText()
+            }
+
             doc.save(outputFile)
         }
+    }
+
+    private fun extractPageLinks(doc: PDDocument): List<PageLinkHotspot> {
+        val pageMap = java.util.IdentityHashMap<PDPage, Int>()
+        doc.pages.forEachIndexed { idx, page -> pageMap[page] = idx }
+        val out = mutableListOf<PageLinkHotspot>()
+
+        fun resolveDestPage(dest: PDDestination?): Int? {
+            return when (dest) {
+                is PDPageDestination -> {
+                    dest.page?.let { pageMap[it] } ?: dest.retrievePageNumber().takeIf { it in 0 until doc.numberOfPages }
+                }
+                is PDNamedDestination -> {
+                    val resolved = runCatching { doc.documentCatalog?.findNamedDestinationPage(dest) }.getOrNull()
+                    resolved?.page?.let { pageMap[it] } ?: resolved?.retrievePageNumber()?.takeIf { it in 0 until doc.numberOfPages }
+                }
+                else -> null
+            }
+        }
+
+        for (pageIdx in 0 until doc.numberOfPages) {
+            val page = doc.getPage(pageIdx)
+            val bounds = pageBoxBounds(page)
+            val annots = runCatching { page.annotations }.getOrNull() ?: continue
+            for (annot in annots) {
+                if (annot !is PDAnnotationLink) continue
+                val rect = annot.rectangle ?: continue
+                val normRect = PdfCoordinateMapper.pdfRectToNormRect(
+                    rect.lowerLeftX,
+                    rect.lowerLeftY,
+                    rect.upperRightX,
+                    rect.upperRightY,
+                    bounds
+                )
+                val action = annot.action
+                when {
+                    action is PDActionURI && !action.uri.isNullOrBlank() -> {
+                        out += PageLinkHotspot(pageIndex = pageIdx, rect = normRect, uri = action.uri)
+                    }
+                    action is PDActionGoTo -> {
+                        val target = resolveDestPage(action.destination)
+                        if (target != null) {
+                            out += PageLinkHotspot(pageIndex = pageIdx, rect = normRect, targetPageIndex = target)
+                        }
+                    }
+                    annot.destination != null -> {
+                        val target = resolveDestPage(annot.destination)
+                        if (target != null) {
+                            out += PageLinkHotspot(pageIndex = pageIdx, rect = normRect, targetPageIndex = target)
+                        }
+                    }
+                }
+            }
+        }
+        return out
     }
 
     private fun extractFormFields(doc: PDDocument): List<FormFieldItem> {

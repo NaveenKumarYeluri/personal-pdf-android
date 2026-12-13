@@ -255,6 +255,13 @@ data class FormFieldItem(
     val options: List<String> = emptyList()
 )
 
+data class PageLinkHotspot(
+    val pageIndex: Int,
+    val rect: NormRect,
+    val targetPageIndex: Int? = null,
+    val uri: String? = null
+)
+
 data class DocumentMetadata(
     val title: String = "",
     val author: String = "",
