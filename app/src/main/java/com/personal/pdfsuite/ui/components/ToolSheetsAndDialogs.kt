@@ -119,7 +119,12 @@ import com.personal.pdfsuite.model.BatesPosition
 import com.personal.pdfsuite.model.DocumentMetadata
 import com.personal.pdfsuite.model.FloatingTextItem
 import com.personal.pdfsuite.model.FormFieldItem
+import com.personal.pdfsuite.model.MaskBoxItem
 import com.personal.pdfsuite.model.SavedSignatureEntry
+import com.personal.pdfsuite.model.SelectableOverlay
+import com.personal.pdfsuite.model.ShapeAnnotationItem
+import com.personal.pdfsuite.model.StampKind
+import com.personal.pdfsuite.model.StampOverlayItem
 import com.personal.pdfsuite.model.StickyNoteItem
 import com.personal.pdfsuite.model.TextBoxAlign
 import com.personal.pdfsuite.model.ToolMode
@@ -1367,5 +1372,135 @@ fun AboutDialog(onDismiss: () -> Unit) {
             )
         },
         confirmButton = { Button(onClick = onDismiss) { Text("OK") } }
+    )
+}
+
+@Suppress("DEPRECATION")
+@Composable
+fun OverlayPropertiesDialog(
+    overlay: SelectableOverlay,
+    onApply: (colorArgb: Long?, opacity: Float?, strokeWidthPt: Float?, rotationDeg: Float?) -> Unit,
+    onBringToFront: () -> Unit,
+    onSendToBack: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    var colorArgb by remember(overlay.id) {
+        mutableLongStateOf(
+            when (overlay) {
+                is ShapeAnnotationItem -> overlay.colorArgb
+                is StampOverlayItem -> overlay.colorArgb
+                is StickyNoteItem -> overlay.colorArgb
+                is FloatingTextItem -> overlay.colorArgb
+                is MaskBoxItem -> 0xFF000000L
+            }
+        )
+    }
+    var opacity by remember(overlay.id) {
+        mutableFloatStateOf(
+            when (overlay) {
+                is ShapeAnnotationItem -> overlay.opacity
+                is StampOverlayItem -> overlay.opacity
+                else -> 1f
+            }
+        )
+    }
+    var strokeWidth by remember(overlay.id) {
+        mutableFloatStateOf(if (overlay is ShapeAnnotationItem) overlay.strokeWidthPt else 3f)
+    }
+    var rotation by remember(overlay.id) {
+        mutableFloatStateOf(if (overlay is StampOverlayItem) overlay.rotationDeg else 0f)
+    }
+
+    val supportsColor = overlay is ShapeAnnotationItem ||
+        (overlay is StampOverlayItem && overlay.kind == StampKind.TEXT_STAMP) ||
+        overlay is StickyNoteItem ||
+        overlay is FloatingTextItem
+    val supportsOpacity = overlay is ShapeAnnotationItem || overlay is StampOverlayItem
+    val supportsStroke = overlay is ShapeAnnotationItem
+    val supportsRotation = overlay is StampOverlayItem
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Item Properties") },
+        text = {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                if (overlay.locked) {
+                    Text(
+                        "This item is locked. Unlock it to modify properties.",
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Spacer(Modifier.height(8.dp))
+                }
+                if (supportsColor) {
+                    Text("Color", style = MaterialTheme.typography.labelLarge)
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ColorSwatches.forEach { argb ->
+                            Surface(
+                                modifier = Modifier
+                                    .size(28.dp)
+                                    .clickable(enabled = !overlay.locked) { colorArgb = argb },
+                                shape = CircleShape,
+                                color = Color(argb),
+                                border = if (colorArgb == argb) BorderStroke(2.5.dp, MaterialTheme.colorScheme.primary) else null
+                            ) {}
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                }
+                if (supportsOpacity) {
+                    Text("Opacity (${(opacity * 100).toInt()}%)", style = MaterialTheme.typography.labelMedium)
+                    Slider(
+                        value = opacity,
+                        onValueChange = { if (!overlay.locked) opacity = it },
+                        valueRange = 0.1f..1f
+                    )
+                }
+                if (supportsStroke) {
+                    Text("Stroke Width (${strokeWidth.toInt()} pt)", style = MaterialTheme.typography.labelMedium)
+                    Slider(
+                        value = strokeWidth,
+                        onValueChange = { if (!overlay.locked) strokeWidth = it },
+                        valueRange = 1f..16f
+                    )
+                }
+                if (supportsRotation) {
+                    Text("Rotation (${rotation.toInt()}°)", style = MaterialTheme.typography.labelMedium)
+                    Slider(
+                        value = rotation,
+                        onValueChange = { if (!overlay.locked) rotation = it },
+                        valueRange = -180f..180f
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Text("Layer Order", style = MaterialTheme.typography.labelLarge)
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = { onBringToFront(); onDismiss() },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Bring Front") }
+                    OutlinedButton(
+                        onClick = { onSendToBack(); onDismiss() },
+                        modifier = Modifier.weight(1f)
+                    ) { Text("Send Back") }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = !overlay.locked,
+                onClick = {
+                    onApply(
+                        if (supportsColor) colorArgb else null,
+                        if (supportsOpacity) opacity else null,
+                        if (supportsStroke) strokeWidth else null,
+                        if (supportsRotation) rotation else null
+                    )
+                }
+            ) { Text("Apply") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } }
     )
 }

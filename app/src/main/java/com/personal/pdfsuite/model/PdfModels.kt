@@ -198,6 +198,14 @@ data class MaskBoxItem(
     override val locked: Boolean = false
 ) : SelectableOverlay
 
+data class AnnotationSummaryItem(
+    val id: String,
+    val pageIndex: Int,
+    val title: String,
+    val subtitle: String,
+    val selectable: Boolean
+)
+
 data class DocumentAnnotationState(
     val strokes: List<InkStrokeItem> = emptyList(),
     val shapes: List<ShapeAnnotationItem> = emptyList(),
@@ -217,6 +225,84 @@ data class DocumentAnnotationState(
     val totalCount: Int
         get() = strokes.size + shapes.size + markups.size + notes.size +
             textBoxes.size + stamps.size + masks.size
+
+    fun reorderZOrder(id: String, toFront: Boolean): DocumentAnnotationState = copy(
+        shapes = moveZOrder(shapes, id, toFront),
+        notes = moveZOrder(notes, id, toFront),
+        textBoxes = moveZOrder(textBoxes, id, toFront),
+        stamps = moveZOrder(stamps, id, toFront),
+        masks = moveZOrder(masks, id, toFront)
+    )
+
+    fun removeById(id: String): DocumentAnnotationState = copy(
+        strokes = strokes.filterNot { it.id == id },
+        shapes = shapes.filterNot { it.id == id },
+        markups = markups.filterNot { it.id == id },
+        notes = notes.filterNot { it.id == id },
+        textBoxes = textBoxes.filterNot { it.id == id },
+        stamps = stamps.filterNot { it.id == id },
+        masks = masks.filterNot { it.id == id }
+    )
+
+    fun summaryItems(): List<AnnotationSummaryItem> {
+        val out = mutableListOf<AnnotationSummaryItem>()
+        notes.forEach {
+            out += AnnotationSummaryItem(
+                id = it.id,
+                pageIndex = it.pageIndex,
+                title = "Sticky Note (${it.author})",
+                subtitle = it.text.ifBlank { "Empty note" },
+                selectable = true
+            )
+        }
+        stamps.forEach {
+            val title = when (it.kind) {
+                StampKind.SIGNATURE_IMAGE -> "Signature"
+                StampKind.IMAGE -> "Inserted Image"
+                StampKind.TEXT_STAMP -> "Stamp: ${it.text}"
+            }
+            out += AnnotationSummaryItem(it.id, it.pageIndex, title, "Page ${it.pageIndex + 1}", true)
+        }
+        textBoxes.forEach {
+            out += AnnotationSummaryItem(it.id, it.pageIndex, "Text Box", it.text, true)
+        }
+        shapes.forEach {
+            out += AnnotationSummaryItem(it.id, it.pageIndex, "Shape (${it.type.name.lowercase()})", "Page ${it.pageIndex + 1}", true)
+        }
+        masks.forEach {
+            out += AnnotationSummaryItem(
+                it.id,
+                it.pageIndex,
+                if (it.isRedaction) "Redaction Box" else "Whiteout Box",
+                "Page ${it.pageIndex + 1}",
+                true
+            )
+        }
+        markups.forEach {
+            out += AnnotationSummaryItem(it.id, it.pageIndex, "Text ${it.type.name.lowercase()}", "Page ${it.pageIndex + 1}", false)
+        }
+        strokes.forEach {
+            out += AnnotationSummaryItem(
+                it.id,
+                it.pageIndex,
+                if (it.isHighlighter) "Highlighter Stroke" else "Pen Stroke",
+                "Page ${it.pageIndex + 1}",
+                false
+            )
+        }
+        return out.sortedBy { it.pageIndex }
+    }
+
+    companion object {
+        fun <T : SelectableOverlay> moveZOrder(list: List<T>, id: String, toFront: Boolean): List<T> {
+            val idx = list.indexOfFirst { it.id == id }
+            if (idx < 0 || list.size <= 1) return list
+            val mutable = list.toMutableList()
+            val item = mutable.removeAt(idx)
+            if (toFront) mutable.add(item) else mutable.add(0, item)
+            return mutable
+        }
+    }
 }
 
 data class PageInfo(

@@ -936,15 +936,73 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
 
     fun deleteSelectedOverlay() {
         val id = selectedOverlayId ?: return
-        val next = annotations.copy(
-            shapes = annotations.shapes.filterNot { it.id == id },
-            notes = annotations.notes.filterNot { it.id == id },
-            textBoxes = annotations.textBoxes.filterNot { it.id == id },
-            stamps = annotations.stamps.filterNot { it.id == id },
-            masks = annotations.masks.filterNot { it.id == id }
-        )
-        pushState(next)
+        pushState(annotations.removeById(id))
         selectedOverlayId = null
+    }
+
+    fun deleteAnnotationById(id: String) {
+        pushState(annotations.removeById(id))
+        if (selectedOverlayId == id) selectedOverlayId = null
+    }
+
+    fun bringSelectedToFront() {
+        val id = selectedOverlayId ?: return
+        pushState(annotations.reorderZOrder(id, toFront = true))
+    }
+
+    fun sendSelectedToBack() {
+        val id = selectedOverlayId ?: return
+        pushState(annotations.reorderZOrder(id, toFront = false))
+    }
+
+    fun updateSelectedOverlayProperties(
+        colorArgb: Long? = null,
+        opacity: Float? = null,
+        strokeWidthPt: Float? = null,
+        rotationDeg: Float? = null
+    ) {
+        val id = selectedOverlayId ?: return
+        val current = findOverlayById(id) ?: return
+        if (current.locked) return
+        val next = when (current) {
+            is ShapeAnnotationItem -> annotations.copy(
+                shapes = annotations.shapes.map {
+                    if (it.id == id) it.copy(
+                        colorArgb = colorArgb ?: it.colorArgb,
+                        opacity = opacity ?: it.opacity,
+                        strokeWidthPt = strokeWidthPt ?: it.strokeWidthPt
+                    ) else it
+                }
+            )
+            is StampOverlayItem -> annotations.copy(
+                stamps = annotations.stamps.map {
+                    if (it.id == id) it.copy(
+                        colorArgb = colorArgb ?: it.colorArgb,
+                        opacity = opacity ?: it.opacity,
+                        rotationDeg = rotationDeg ?: it.rotationDeg
+                    ) else it
+                }
+            )
+            is StickyNoteItem -> annotations.copy(
+                notes = annotations.notes.map {
+                    if (it.id == id) it.copy(colorArgb = colorArgb ?: it.colorArgb) else it
+                }
+            )
+            is FloatingTextItem -> annotations.copy(
+                textBoxes = annotations.textBoxes.map {
+                    if (it.id == id) it.copy(colorArgb = colorArgb ?: it.colorArgb) else it
+                }
+            )
+            is MaskBoxItem -> annotations
+        }
+        pushState(next)
+    }
+
+    fun jumpToAndSelectAnnotation(pageIndex: Int, id: String, selectable: Boolean) {
+        selectTool(ToolMode.READ)
+        activeTab = BottomNavTab.READ
+        jumpToPage(pageIndex)
+        selectedOverlayId = if (selectable) id else null
     }
 
     fun editSelectedOverlay() {

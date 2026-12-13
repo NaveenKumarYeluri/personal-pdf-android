@@ -49,6 +49,7 @@ import androidx.compose.material.icons.filled.BookmarkAdd
 import androidx.compose.material.icons.filled.BorderColor
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Comment
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Draw
@@ -70,6 +71,7 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SaveAs
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.filled.ZoomOut
@@ -147,6 +149,7 @@ import com.personal.pdfsuite.ui.components.FormFillerDialog
 import com.personal.pdfsuite.ui.components.MergeDialog
 import com.personal.pdfsuite.ui.components.MetadataDialog
 import com.personal.pdfsuite.ui.components.OrganizerDialog
+import com.personal.pdfsuite.ui.components.OverlayPropertiesDialog
 import com.personal.pdfsuite.ui.components.PageJumpDialog
 import com.personal.pdfsuite.ui.components.PasswordUnlockDialog
 import com.personal.pdfsuite.ui.components.PdfPageCanvas
@@ -190,6 +193,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showPageJumpDialog by remember { mutableStateOf(false) }
     var showConfirmRedactions by remember { mutableStateOf(false) }
     var showBookmarkPrompt by remember { mutableStateOf(false) }
+    var showOverlayProperties by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
 
     val openDocLauncher = rememberLauncherForActivityResult(
@@ -524,6 +528,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                         overlay = selectedOverlay,
                                         onEdit = { viewModel.editSelectedOverlay() },
                                         onRotate90 = { viewModel.rotateSelectedOverlay(90f) },
+                                        onOpenProperties = { showOverlayProperties = true },
                                         onToggleLock = { viewModel.toggleLockSelectedOverlay() },
                                         onDelete = { viewModel.deleteSelectedOverlay() },
                                         onDeselect = { viewModel.selectedOverlayId = null }
@@ -951,6 +956,24 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
         if (showAboutDialog) {
             AboutDialog(onDismiss = { showAboutDialog = false })
         }
+
+        if (showOverlayProperties) {
+            val activeSelected = viewModel.selectedOverlayId?.let { viewModel.findOverlayById(it) }
+            if (activeSelected != null) {
+                OverlayPropertiesDialog(
+                    overlay = activeSelected,
+                    onApply = { color, opacity, stroke, rot ->
+                        showOverlayProperties = false
+                        viewModel.updateSelectedOverlayProperties(color, opacity, stroke, rot)
+                    },
+                    onBringToFront = { viewModel.bringSelectedToFront() },
+                    onSendToBack = { viewModel.sendSelectedToBack() },
+                    onDismiss = { showOverlayProperties = false }
+                )
+            } else {
+                showOverlayProperties = false
+            }
+        }
     }
 }
 
@@ -1163,6 +1186,7 @@ private fun SelectedOverlayBar(
     overlay: com.personal.pdfsuite.model.SelectableOverlay,
     onEdit: () -> Unit,
     onRotate90: () -> Unit,
+    onOpenProperties: () -> Unit,
     onToggleLock: () -> Unit,
     onDelete: () -> Unit,
     onDeselect: () -> Unit
@@ -1202,6 +1226,11 @@ private fun SelectedOverlayBar(
                     leadingIcon = { Icon(Icons.Filled.RotateRight, null, Modifier.size(16.dp)) }
                 )
             }
+            AssistChip(
+                onClick = onOpenProperties,
+                label = { Text("Props") },
+                leadingIcon = { Icon(Icons.Filled.Tune, null, Modifier.size(16.dp)) }
+            )
             AssistChip(
                 onClick = onToggleLock,
                 label = { Text(if (overlay.locked) "Unlock" else "Lock") },
@@ -1317,7 +1346,8 @@ private fun AppNavigationDrawerContent(
             PrimaryTabRow(selectedTabIndex = drawerTab) {
                 Tab(selected = drawerTab == 0, onClick = { drawerTab = 0 }, text = { Text("Pages") })
                 Tab(selected = drawerTab == 1, onClick = { drawerTab = 1 }, text = { Text("Outline") })
-                Tab(selected = drawerTab == 2, onClick = { drawerTab = 2 }, text = { Text("Theme") })
+                Tab(selected = drawerTab == 2, onClick = { drawerTab = 2 }, text = { Text("Notes") })
+                Tab(selected = drawerTab == 3, onClick = { drawerTab = 3 }, text = { Text("Theme") })
             }
 
             when (drawerTab) {
@@ -1435,6 +1465,65 @@ private fun AppNavigationDrawerContent(
                                             }
                                         } else null,
                                         modifier = Modifier.clickable { onJumpToPage(node.pageIndex) }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                2 -> {
+                    val items = remember(viewModel.annotations) { viewModel.annotations.summaryItems() }
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Pending Annotations (${items.size})", style = MaterialTheme.typography.labelLarge)
+                            if (items.isNotEmpty()) {
+                                TextButton(onClick = { viewModel.clearAllAnnotations() }) {
+                                    Text("Clear", color = MaterialTheme.colorScheme.error)
+                                }
+                            }
+                        }
+                        HorizontalDivider()
+                        if (items.isEmpty()) {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Text(
+                                    "No annotations on this document yet.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        } else {
+                            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                                items(items, key = { it.id }) { item ->
+                                    ListItem(
+                                        headlineContent = {
+                                            Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        },
+                                        supportingContent = {
+                                            Text(
+                                                "Page ${item.pageIndex + 1} • ${item.subtitle}",
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        },
+                                        leadingContent = {
+                                            Icon(Icons.Filled.Comment, null, tint = MaterialTheme.colorScheme.primary)
+                                        },
+                                        trailingContent = {
+                                            IconButton(onClick = { viewModel.deleteAnnotationById(item.id) }) {
+                                                Icon(Icons.Filled.Delete, "Delete annotation", Modifier.size(18.dp))
+                                            }
+                                        },
+                                        modifier = Modifier.clickable {
+                                            viewModel.jumpToAndSelectAnnotation(item.pageIndex, item.id, item.selectable)
+                                            onJumpToPage(item.pageIndex)
+                                        }
                                     )
                                 }
                             }
