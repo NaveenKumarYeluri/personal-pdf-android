@@ -1349,11 +1349,16 @@ fun ExtractTextDialog(
             }
         },
         confirmButton = {
-            Button(onClick = {
-                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                cm.setPrimaryClip(ClipData.newPlainText("Extracted PDF Text", extractedText))
-                copied = true
-            }) {
+            Button(
+                enabled = extractedText.isNotBlank(),
+                onClick = {
+                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                    if (cm != null) {
+                        cm.setPrimaryClip(ClipData.newPlainText("Extracted PDF Text", extractedText))
+                        copied = true
+                    }
+                }
+            ) {
                 Icon(if (copied) Icons.Filled.Check else Icons.Filled.ContentCopy, null, Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(if (copied) "Copied" else "Copy All")
@@ -1383,12 +1388,26 @@ fun PageJumpDialog(
                     Slider(
                         value = sliderPage,
                         onValueChange = { v ->
-                            sliderPage = v
-                            input = v.toInt().coerceIn(1, totalPages).toString()
+                            val snapped = kotlin.math.round(v).toInt().coerceIn(1, totalPages)
+                            sliderPage = snapped.toFloat()
+                            input = snapped.toString()
                         },
                         valueRange = 1f..totalPages.toFloat()
                     )
-                    Spacer(Modifier.height(6.dp))
+                    if (totalPages > 2) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            TextButton(onClick = { onJump(0) }) { Text("First (1)") }
+                            TextButton(onClick = {
+                                val mid = (totalPages + 1) / 2
+                                onJump(mid - 1)
+                            }) { Text("Mid (${(totalPages + 1) / 2})") }
+                            TextButton(onClick = { onJump(totalPages - 1) }) { Text("Last ($totalPages)") }
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
                 }
                 OutlinedTextField(
                     value = input,
