@@ -42,7 +42,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CallMerge
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.NoteAdd
 import androidx.compose.material.icons.automirrored.filled.Redo
+import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bookmark
@@ -68,10 +70,8 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Print
-import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SaveAs
 import androidx.compose.material.icons.filled.Search
@@ -1160,7 +1160,7 @@ private fun HomeWelcomeView(
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(onClick = onCreateBlank, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Filled.NoteAdd, null, Modifier.size(16.dp))
+                        Icon(Icons.AutoMirrored.Filled.NoteAdd, null, Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("Blank A4", maxLines = 1)
                     }
@@ -1360,7 +1360,7 @@ private fun SelectedOverlayBar(
                 AssistChip(
                     onClick = onRotate90,
                     label = { Text("Rotate 90°") },
-                    leadingIcon = { Icon(Icons.Filled.RotateRight, null, Modifier.size(16.dp)) }
+                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.RotateRight, null, Modifier.size(16.dp)) }
                 )
             }
             AssistChip(
@@ -1765,7 +1765,7 @@ private fun AppNavigationDrawerContent(
                         )
                         ListItem(
                             headlineContent = { Text("Create Blank A4 PDF") },
-                            leadingContent = { Icon(Icons.Filled.NoteAdd, null) },
+                            leadingContent = { Icon(Icons.AutoMirrored.Filled.NoteAdd, null) },
                             modifier = Modifier.clickable(onClick = onNewBlank)
                         )
                         ListItem(

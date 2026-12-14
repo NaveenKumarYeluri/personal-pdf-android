@@ -28,14 +28,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.NoteAdd
+import androidx.compose.material.icons.automirrored.filled.RotateLeft
+import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.NoteAdd
-import androidx.compose.material.icons.filled.RotateLeft
-import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -240,13 +240,13 @@ fun OrganizerDialog(
                             onClick = { rotateSelected(-90) },
                             enabled = selectedUids.isNotEmpty(),
                             label = { Text("Rotate ↺") },
-                            leadingIcon = { Icon(Icons.Filled.RotateLeft, null, Modifier.size(16.dp)) }
+                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.RotateLeft, null, Modifier.size(16.dp)) }
                         )
                         AssistChip(
                             onClick = { rotateSelected(90) },
                             enabled = selectedUids.isNotEmpty(),
                             label = { Text("Rotate ↻") },
-                            leadingIcon = { Icon(Icons.Filled.RotateRight, null, Modifier.size(16.dp)) }
+                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.RotateRight, null, Modifier.size(16.dp)) }
                         )
                         AssistChip(
                             onClick = { duplicateSelected() },
@@ -257,7 +257,7 @@ fun OrganizerDialog(
                         AssistChip(
                             onClick = { insertBlank() },
                             label = { Text("+ Blank A4") },
-                            leadingIcon = { Icon(Icons.Filled.NoteAdd, null, Modifier.size(16.dp)) }
+                            leadingIcon = { Icon(Icons.AutoMirrored.Filled.NoteAdd, null, Modifier.size(16.dp)) }
                         )
                         AssistChip(
                             onClick = { reverseOrder() },

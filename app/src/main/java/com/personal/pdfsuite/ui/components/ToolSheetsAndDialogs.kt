@@ -36,7 +36,9 @@ import androidx.compose.material.icons.automirrored.filled.CallMerge
 import androidx.compose.material.icons.automirrored.filled.CallSplit
 import androidx.compose.material.icons.automirrored.filled.FormatAlignLeft
 import androidx.compose.material.icons.automirrored.filled.FormatAlignRight
+import androidx.compose.material.icons.automirrored.filled.NoteAdd
 import androidx.compose.material.icons.automirrored.filled.Redo
+import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
@@ -64,11 +66,9 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Layers
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material.icons.filled.Pin
 import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
-import androidx.compose.material.icons.filled.RotateRight
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SaveAs
 import androidx.compose.material.icons.filled.Security
@@ -490,13 +490,13 @@ fun ToolsHubBottomSheet(
                     selected = false,
                     onClick = { onDismiss(); onRotateCurrentPage() },
                     label = { Text("Rotate 90° ↻") },
-                    leadingIcon = { Icon(Icons.Filled.RotateRight, null, Modifier.size(16.dp)) }
+                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.RotateRight, null, Modifier.size(16.dp)) }
                 )
                 FilterChip(
                     selected = false,
                     onClick = { onDismiss(); onInsertBlankAfterCurrent() },
                     label = { Text("+ Blank After") },
-                    leadingIcon = { Icon(Icons.Filled.NoteAdd, null, Modifier.size(16.dp)) }
+                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.NoteAdd, null, Modifier.size(16.dp)) }
                 )
                 FilterChip(
                     selected = false,
