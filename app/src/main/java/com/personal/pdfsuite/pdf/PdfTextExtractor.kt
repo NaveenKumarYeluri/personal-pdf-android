@@ -149,12 +149,16 @@ object PdfTextExtractor {
             collector.startPage = idx + 1
             collector.endPage = idx + 1
             val sw = StringWriter()
-            collector.writeText(doc, sw)
-            val healedText = LigatureHealer.heal(sw.toString()).trim()
+            val extracted = runCatching {
+                collector.writeText(doc, sw)
+                LigatureHealer.heal(sw.toString()).trim() to collector.collectedWords.toList()
+            }.getOrElse {
+                "" to emptyList()
+            }
             out += ExtractedPageText(
                 pageIndex = idx,
-                plainText = healedText,
-                words = collector.collectedWords.toList()
+                plainText = extracted.first,
+                words = extracted.second
             )
         }
         return out
