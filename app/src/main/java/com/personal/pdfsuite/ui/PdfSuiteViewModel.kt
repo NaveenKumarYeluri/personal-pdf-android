@@ -53,6 +53,7 @@ import com.personal.pdfsuite.pdf.ExtractedPageText
 import com.personal.pdfsuite.pdf.InspectResult
 import com.personal.pdfsuite.pdf.PdfBoxBootstrap
 import com.personal.pdfsuite.pdf.PdfDocumentProcessor
+import com.personal.pdfsuite.pdf.PdfFileNames
 import com.personal.pdfsuite.pdf.PdfOutlineHelper
 import com.personal.pdfsuite.pdf.PdfPrintAdapter
 import com.personal.pdfsuite.pdf.PdfRenderManager
@@ -1423,10 +1424,22 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun shareExtractedText(activityContext: Context, text: String) {
-        val base = displayName.removeSuffix(".pdf").ifBlank { "document" }
-        val txtFile = File(workDir, "${base}_text.txt")
-        txtFile.writeText(text, Charsets.UTF_8)
-        shareSingleFile(activityContext, txtFile, txtFile.name, mimeType = "text/plain")
+        viewModelScope.launch {
+            val base = PdfFileNames.stripPdfExtension(displayName, "document")
+            val shareDir = File(workDir, "share_exports")
+            val txtFile = File(shareDir, "${base}_text.txt")
+            val writeOk = runCatching {
+                withContext(Dispatchers.IO) {
+                    shareDir.mkdirs()
+                    txtFile.writeText(text, Charsets.UTF_8)
+                }
+            }.isSuccess
+            if (!writeOk) {
+                showMessage("Unable to prepare text file for sharing")
+                return@launch
+            }
+            shareSingleFile(activityContext, txtFile, txtFile.name, mimeType = "text/plain")
+        }
     }
 
     fun prepareSaveToSourceOrPrompt() {
@@ -1546,11 +1559,18 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             runBusy("Preparing PDF to share...") {
                 val baked = bakePendingIfNeeded(currentFile)
-                val shareCopy = File(workDir, displayName.ifBlank { "Document.pdf" })
-                withContext(Dispatchers.IO) {
-                    baked.copyTo(shareCopy, overwrite = true)
+                val safeBase = PdfFileNames.stripPdfExtension(displayName, "Document")
+                val safeName = "$safeBase.pdf"
+                val shareDir = File(workDir, "share_exports")
+                val shareCopy = File(shareDir, safeName)
+                try {
+                    withContext(Dispatchers.IO) {
+                        shareDir.mkdirs()
+                        baked.copyTo(shareCopy, overwrite = true)
+                    }
+                } finally {
+                    if (baked.absolutePath != currentFile.absolutePath) baked.delete()
                 }
-                if (baked.absolutePath != currentFile.absolutePath) baked.delete()
                 val contentUri = FileProvider.getUriForFile(
                     appContext,
                     "${appContext.packageName}.fileprovider",
@@ -1559,11 +1579,16 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 val shareIntent = Intent(Intent.ACTION_SEND).apply {
                     type = "application/pdf"
                     putExtra(Intent.EXTRA_STREAM, contentUri)
-                    putExtra(Intent.EXTRA_SUBJECT, displayName)
+                    putExtra(Intent.EXTRA_SUBJECT, safeName)
+                    clipData = ClipData.newRawUri(safeName, contentUri)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
                 withContext(Dispatchers.Main) {
-                    activityContext.startActivity(Intent.createChooser(shareIntent, "Share PDF"))
+                    runCatching {
+                        activityContext.startActivity(Intent.createChooser(shareIntent, "Share PDF"))
+                    }.onFailure {
+                        showMessage("No app available to share PDF")
+                    }
                 }
             }
         }
@@ -1571,15 +1596,33 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
 
     fun shareSingleFile(activityContext: Context, file: File, suggestedName: String, mimeType: String = "application/pdf") {
         viewModelScope.launch {
-            val copy = File(workDir, suggestedName)
-            withContext(Dispatchers.IO) { file.copyTo(copy, overwrite = true) }
+            val safeName = PdfFileNames.sanitize(suggestedName, "shared_file")
+            val shareDir = File(workDir, "share_exports")
+            val copy = File(shareDir, safeName)
+            val prepResult = runCatching {
+                withContext(Dispatchers.IO) {
+                    shareDir.mkdirs()
+                    if (file.canonicalPath != copy.canonicalPath) {
+                        file.copyTo(copy, overwrite = true)
+                    }
+                }
+            }
+            if (prepResult.isFailure) {
+                showMessage("Unable to prepare $safeName for sharing")
+                return@launch
+            }
             val uri = FileProvider.getUriForFile(appContext, "${appContext.packageName}.fileprovider", copy)
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = mimeType
                 putExtra(Intent.EXTRA_STREAM, uri)
+                clipData = ClipData.newRawUri(safeName, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
-            activityContext.startActivity(Intent.createChooser(intent, "Share $suggestedName"))
+            runCatching {
+                activityContext.startActivity(Intent.createChooser(intent, "Share $safeName"))
+            }.onFailure {
+                showMessage("No app available to share $safeName")
+            }
         }
     }
 
@@ -1593,50 +1636,70 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     private suspend fun bakePendingIfNeeded(currentFile: File): File {
         if (annotations.isEmpty && customBookmarks.isEmpty()) return currentFile
         val outFile = File(workDir, "baked_${System.nanoTime()}.pdf")
-        withContext(Dispatchers.IO) {
-            if (!annotations.isEmpty) {
-                PdfDocumentProcessor.burnAnnotationsAndFlatten(
-                    sourceFile = currentFile,
-                    outputFile = outFile,
-                    annotations = annotations,
-                    applyRedactions = false,
-                    flattenForms = false,
-                    tempDir = workDir
-                )
-            } else {
-                currentFile.copyTo(outFile, overwrite = true)
+        try {
+            withContext(Dispatchers.IO) {
+                if (!annotations.isEmpty) {
+                    PdfDocumentProcessor.burnAnnotationsAndFlatten(
+                        sourceFile = currentFile,
+                        outputFile = outFile,
+                        annotations = annotations,
+                        applyRedactions = false,
+                        flattenForms = false,
+                        tempDir = workDir
+                    )
+                } else {
+                    currentFile.copyTo(outFile, overwrite = true)
+                }
+                if (customBookmarks.isNotEmpty()) {
+                    val mergedOutline = outline + customBookmarks
+                    val outBookmarks = File(workDir, "bm_${System.nanoTime()}.pdf")
+                    try {
+                        PdfDocumentProcessor.saveOutlineBookmarks(outFile, outBookmarks, mergedOutline)
+                        outBookmarks.copyTo(outFile, overwrite = true)
+                    } finally {
+                        outBookmarks.delete()
+                    }
+                }
             }
-            if (customBookmarks.isNotEmpty()) {
-                val mergedOutline = outline + customBookmarks
-                val outBookmarks = File(workDir, "bm_${System.nanoTime()}.pdf")
-                PdfDocumentProcessor.saveOutlineBookmarks(outFile, outBookmarks, mergedOutline)
-                outBookmarks.copyTo(outFile, overwrite = true)
-                outBookmarks.delete()
-            }
+            return outFile
+        } catch (t: Throwable) {
+            outFile.delete()
+            throw t
         }
-        return outFile
     }
 
     private suspend fun bakeFinalForSave(currentFile: File): File {
         val outFile = File(workDir, "save_${System.nanoTime()}.pdf")
-        withContext(Dispatchers.IO) {
-            PdfDocumentProcessor.burnAnnotationsAndFlatten(
-                sourceFile = currentFile,
-                outputFile = outFile,
-                annotations = annotations,
-                applyRedactions = annotations.hasRedactions,
-                flattenForms = false,
-                tempDir = workDir
-            )
-            if (customBookmarks.isNotEmpty()) {
-                val mergedOutline = outline + customBookmarks
-                val outBm = File(workDir, "bm_${System.nanoTime()}.pdf")
-                PdfDocumentProcessor.saveOutlineBookmarks(outFile, outBm, mergedOutline)
-                outBm.copyTo(outFile, overwrite = true)
-                outBm.delete()
+        try {
+            withContext(Dispatchers.IO) {
+                if (!annotations.isEmpty) {
+                    PdfDocumentProcessor.burnAnnotationsAndFlatten(
+                        sourceFile = currentFile,
+                        outputFile = outFile,
+                        annotations = annotations,
+                        applyRedactions = annotations.hasRedactions,
+                        flattenForms = false,
+                        tempDir = workDir
+                    )
+                } else {
+                    currentFile.copyTo(outFile, overwrite = true)
+                }
+                if (customBookmarks.isNotEmpty()) {
+                    val mergedOutline = outline + customBookmarks
+                    val outBm = File(workDir, "bm_${System.nanoTime()}.pdf")
+                    try {
+                        PdfDocumentProcessor.saveOutlineBookmarks(outFile, outBm, mergedOutline)
+                        outBm.copyTo(outFile, overwrite = true)
+                    } finally {
+                        outBm.delete()
+                    }
+                }
             }
+            return outFile
+        } catch (t: Throwable) {
+            outFile.delete()
+            throw t
         }
-        return outFile
     }
 
     private suspend fun runBusy(message: String, block: suspend () -> Unit) {
