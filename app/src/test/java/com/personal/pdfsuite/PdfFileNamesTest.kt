@@ -1,0 +1,32 @@
+package com.personal.pdfsuite.pdf
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class PdfFileNamesTest {
+
+    @Test
+    fun sanitize_replacesTraversalAndIllegalCharacters() {
+        assertEquals(
+            "_evil_doc_name_.pdf",
+            PdfFileNames.sanitize("../evil:doc*name?.pdf")
+        )
+        assertEquals(
+            "report_final.pdf",
+            PdfFileNames.sanitize("report\u0000final.pdf")
+        )
+    }
+
+    @Test
+    fun sanitize_usesFallbackWhenEmptyOrOnlyDotsAndSpaces() {
+        assertEquals("fallback.pdf", PdfFileNames.sanitize("   ...  ", fallback = "fallback.pdf"))
+        assertEquals("document.pdf", PdfFileNames.sanitize(""))
+    }
+
+    @Test
+    fun stripPdfExtension_removesCaseInsensitiveSuffixAndSanitizes() {
+        assertEquals("My Report", PdfFileNames.stripPdfExtension("My Report.PDF"))
+        assertEquals("doc", PdfFileNames.stripPdfExtension(".pdf", fallback = "doc"))
+        assertEquals("a_b", PdfFileNames.stripPdfExtension("a/b.pdf"))
+    }
+}
