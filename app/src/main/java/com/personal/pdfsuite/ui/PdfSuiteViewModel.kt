@@ -333,12 +333,19 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             runBusy("Opening PDF...") {
                 val resolvedName = resolveDisplayName(uri) ?: "Document.pdf"
                 val srcCopy = File(workDir, "src_${System.nanoTime()}.pdf")
-                withContext(Dispatchers.IO) {
-                    appContext.contentResolver.openInputStream(uri)?.use { input ->
-                        FileOutputStream(srcCopy).use { out -> input.copyTo(out) }
-                    } ?: throw IllegalStateException("Unable to read selected PDF.")
+                try {
+                    withContext(Dispatchers.IO) {
+                        appContext.contentResolver.openInputStream(uri)?.use { input ->
+                            FileOutputStream(srcCopy).use { out -> input.copyTo(out) }
+                        } ?: throw IllegalStateException("Unable to read selected PDF.")
+                    }
+                    loadLocalPdf(srcCopy, resolvedName, uri, password = null)
+                } catch (t: Throwable) {
+                    if (pendingPasswordFile?.absolutePath != srcCopy.absolutePath) {
+                        srcCopy.delete()
+                    }
+                    throw t
                 }
-                loadLocalPdf(srcCopy, resolvedName, uri, password = null)
             }
         }
     }
@@ -409,6 +416,14 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             isSearchOpen = false
             zoomScale = 1f
             currentPageIndex = 0
+            editingNote = null
+            editingTextBox = null
+            pendingNewTextBoxPosition = null
+            extractedTextPreview = null
+            pendingSplitOutputs.forEach { it.file.delete() }
+            pendingSplitOutputs = emptyList()
+            clearPendingCreateDoc()
+            dismissPasswordPrompt()
         }
     }
 
@@ -1186,7 +1201,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 pendingSaveUpdatesCurrentDoc = false
                 pendingSaveFileForCreateDoc = outFile
                 pendingCreateDocMime = "application/pdf"
-                val base = displayName.removeSuffix(".pdf")
+                val base = PdfFileNames.stripPdfExtension(displayName, "document")
                 pendingCreateDocTitle = "${base}_unlocked.pdf"
             }
         }
@@ -1198,14 +1213,20 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             runBusy("Extracting selected pages...") {
                 val burned = bakePendingIfNeeded(currentFile)
                 val outFile = File(workDir, "extracted_${System.nanoTime()}.pdf")
-                withContext(Dispatchers.IO) {
-                    PdfDocumentProcessor.organizePages(burned, outFile, operations)
+                try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.organizePages(burned, outFile, operations)
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
+                } finally {
+                    if (burned.absolutePath != currentFile.absolutePath) burned.delete()
                 }
-                if (burned.absolutePath != currentFile.absolutePath) burned.delete()
                 pendingSaveUpdatesCurrentDoc = false
                 pendingSaveFileForCreateDoc = outFile
                 pendingCreateDocMime = "application/pdf"
-                val base = displayName.removeSuffix(".pdf")
+                val base = PdfFileNames.stripPdfExtension(displayName, "document")
                 pendingCreateDocTitle = "${base}_extracted.pdf"
             }
         }
@@ -1336,14 +1357,20 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             runBusy("Encrypting PDF with AES-256...") {
                 val burned = bakePendingIfNeeded(currentFile)
                 val encrypted = File(workDir, "aes256_${System.nanoTime()}.pdf")
-                withContext(Dispatchers.IO) {
-                    PdfDocumentProcessor.encryptPdfAes256(burned, encrypted, password, allowPrint, allowCopy)
+                try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.encryptPdfAes256(burned, encrypted, password, allowPrint, allowCopy)
+                    }
+                } catch (t: Throwable) {
+                    encrypted.delete()
+                    throw t
+                } finally {
+                    if (burned.absolutePath != currentFile.absolutePath) burned.delete()
                 }
-                if (burned.absolutePath != currentFile.absolutePath) burned.delete()
                 pendingSaveUpdatesCurrentDoc = false
                 pendingSaveFileForCreateDoc = encrypted
                 pendingCreateDocMime = "application/pdf"
-                val base = displayName.removeSuffix(".pdf")
+                val base = PdfFileNames.stripPdfExtension(displayName, "document")
                 pendingCreateDocTitle = "${base}_protected.pdf"
             }
         }
@@ -1355,13 +1382,18 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             runBusy("Rendering page ${pageIdx + 1} to PNG...") {
                 val png = File(workDir, "page_${pageIdx + 1}_${System.nanoTime()}.png")
-                withContext(Dispatchers.IO) {
-                    PdfDocumentProcessor.exportPageToPng(currentFile, pageIdx, png, annotations)
+                try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.exportPageToPng(currentFile, pageIdx, png, annotations)
+                    }
+                } catch (t: Throwable) {
+                    png.delete()
+                    throw t
                 }
                 pendingSaveUpdatesCurrentDoc = false
                 pendingSaveFileForCreateDoc = png
                 pendingCreateDocMime = "image/png"
-                val base = displayName.removeSuffix(".pdf")
+                val base = PdfFileNames.stripPdfExtension(displayName, "document")
                 pendingCreateDocTitle = "${base}_page_${pageIdx + 1}.png"
             }
         }
@@ -1372,13 +1404,18 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             runBusy("Exporting all pages as PNG archive...") {
                 val zip = File(workDir, "pages_${System.nanoTime()}.zip")
-                withContext(Dispatchers.IO) {
-                    PdfDocumentProcessor.exportAllPagesToPngZip(currentFile, zip, annotations, displayName)
+                try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.exportAllPagesToPngZip(currentFile, zip, annotations, displayName)
+                    }
+                } catch (t: Throwable) {
+                    zip.delete()
+                    throw t
                 }
                 pendingSaveUpdatesCurrentDoc = false
                 pendingSaveFileForCreateDoc = zip
                 pendingCreateDocMime = "application/zip"
-                val base = displayName.removeSuffix(".pdf")
+                val base = PdfFileNames.stripPdfExtension(displayName, "document")
                 pendingCreateDocTitle = "${base}_pages_png.zip"
             }
         }
@@ -1411,13 +1448,18 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             runBusy("Preparing text file...") {
                 val txtFile = File(workDir, "extracted_${System.nanoTime()}.txt")
-                withContext(Dispatchers.IO) {
-                    txtFile.writeText(text, Charsets.UTF_8)
+                try {
+                    withContext(Dispatchers.IO) {
+                        txtFile.writeText(text, Charsets.UTF_8)
+                    }
+                } catch (t: Throwable) {
+                    txtFile.delete()
+                    throw t
                 }
                 pendingSaveUpdatesCurrentDoc = false
                 pendingSaveFileForCreateDoc = txtFile
                 pendingCreateDocMime = "text/plain"
-                val base = displayName.removeSuffix(".pdf")
+                val base = PdfFileNames.stripPdfExtension(displayName, "document")
                 pendingCreateDocTitle = "${base}_text.txt"
             }
         }
@@ -1486,8 +1528,8 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 pendingSaveUpdatesCurrentDoc = true
                 pendingSaveFileForCreateDoc = outFile
                 pendingCreateDocMime = "application/pdf"
-                val base = displayName.removeSuffix(".pdf")
-                pendingCreateDocTitle = if (isDirty) "${base}_edited.pdf" else displayName
+                val base = PdfFileNames.stripPdfExtension(displayName, "document")
+                pendingCreateDocTitle = if (isDirty) "${base}_edited.pdf" else PdfFileNames.sanitize(displayName, "document.pdf")
             }
         }
     }
