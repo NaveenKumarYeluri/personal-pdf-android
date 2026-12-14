@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -85,7 +86,9 @@ import com.personal.pdfsuite.model.TextMarkupType
 import com.personal.pdfsuite.model.ToolMode
 import com.personal.pdfsuite.model.ToolOptions
 import com.personal.pdfsuite.pdf.SignatureProcessor
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import kotlin.math.atan2
 import kotlin.math.cos
 import kotlin.math.max
@@ -156,15 +159,30 @@ fun PdfPageCanvas(
         annotations.stamps.filter { it.pageIndex == pageIndex }
     }
 
-    val signatureBitmaps = remember(pageStamps) {
-        buildMap {
-            for (stamp in pageStamps) {
-                val path = stamp.imagePath
-                if ((stamp.kind == StampKind.SIGNATURE_IMAGE || stamp.kind == StampKind.IMAGE) && !path.isNullOrBlank() && !containsKey(path)) {
-                    SignatureProcessor.loadBitmap(path)?.asImageBitmap()?.let { put(path, it) }
+    val overlayImagePaths = remember(pageStamps) {
+        pageStamps.mapNotNull { stamp ->
+            if (stamp.kind == StampKind.SIGNATURE_IMAGE || stamp.kind == StampKind.IMAGE) {
+                stamp.imagePath?.takeIf { it.isNotBlank() }
+            } else {
+                null
+            }
+        }.distinct()
+    }
+    val signatureBitmaps = remember { mutableStateMapOf<String, ImageBitmap>() }
+    LaunchedEffect(overlayImagePaths) {
+        val missing = overlayImagePaths.filter { it !in signatureBitmaps }
+        if (missing.isNotEmpty()) {
+            val loaded = withContext(Dispatchers.IO) {
+                buildMap {
+                    for (path in missing) {
+                        SignatureProcessor.loadBitmap(path)?.asImageBitmap()?.let { put(path, it) }
+                    }
                 }
             }
+            signatureBitmaps.putAll(loaded)
         }
+        val activeSet = overlayImagePaths.toSet()
+        signatureBitmaps.keys.filter { it !in activeSet }.forEach { signatureBitmaps.remove(it) }
     }
 
     BoxWithConstraints(
@@ -178,7 +196,8 @@ fun PdfPageCanvas(
         val boxWidthPx = constraints.maxWidth.coerceAtLeast(320)
         val boxHeightPx = constraints.maxHeight.coerceAtLeast(320)
         val ptToPxScale = boxWidthPx.toFloat() / pageInfo.visualWidthPt.coerceAtLeast(72f)
-        val targetRenderWidth = (boxWidthPx * zoomScale).roundToInt().coerceIn(640, 2400)
+        // Parent LazyColumn width already includes zoomScale, so boxWidthPx is already zoomed.
+        val targetRenderWidth = boxWidthPx.coerceIn(640, 2400)
 
         LaunchedEffect(pageIndex, renderRevision, targetRenderWidth) {
             if (pageBitmap != null && zoomScale > 1.05f) {
