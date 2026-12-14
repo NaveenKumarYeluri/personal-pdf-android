@@ -1507,6 +1507,30 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun shareAnnotationsSummary(activityContext: Context) {
+        if (annotations.isEmpty) {
+            showMessage("No pending annotations to share")
+            return
+        }
+        val report = annotations.formatSummaryReport(displayName)
+        viewModelScope.launch {
+            val base = PdfFileNames.stripPdfExtension(displayName, "document")
+            val shareDir = File(workDir, "share_exports")
+            val txtFile = File(shareDir, "${base}_annotations.txt")
+            val writeOk = runCatching {
+                withContext(Dispatchers.IO) {
+                    shareDir.mkdirs()
+                    txtFile.writeText(report, Charsets.UTF_8)
+                }
+            }.isSuccess
+            if (!writeOk) {
+                showMessage("Unable to prepare annotations summary")
+                return@launch
+            }
+            shareSingleFile(activityContext, txtFile, txtFile.name, mimeType = "text/plain")
+        }
+    }
+
     fun prepareSaveToSourceOrPrompt() {
         val currentFile = workingFile ?: return
         val targetUri = sourceUri

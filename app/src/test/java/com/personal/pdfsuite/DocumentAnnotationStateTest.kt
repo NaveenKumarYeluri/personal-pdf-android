@@ -76,4 +76,19 @@ class DocumentAnnotationStateTest {
         assertEquals(0.92f, clonedNote.x, 0.001f)
         assertEquals(0.92f, clonedNote.y, 0.001f)
     }
+
+    @Test
+    fun formatSummaryReport_groupsByPageAndIncludesDetails() {
+        val state = DocumentAnnotationState(
+            notes = listOf(StickyNoteItem(id = "n1", pageIndex = 2, x = 0.5f, y = 0.5f, text = "Check clause")),
+            masks = listOf(MaskBoxItem(id = "m1", pageIndex = 0, isRedaction = true, rect = NormRect(0.1f, 0.1f, 0.3f, 0.2f)))
+        )
+
+        val report = state.formatSummaryReport("Contract.pdf").replace("\r\n", "\n")
+        assertTrue(report.contains("Annotations Summary — Contract.pdf"))
+        assertTrue(report.contains("Total items: 2"))
+        assertTrue(report.contains("Page 1:\n  - Redaction Box"))
+        assertTrue(report.contains("Page 3:\n  - Sticky Note (Personal PDF Suite): Check clause"))
+        assertTrue(DocumentAnnotationState().formatSummaryReport("").contains("No pending annotations."))
+    }
 }

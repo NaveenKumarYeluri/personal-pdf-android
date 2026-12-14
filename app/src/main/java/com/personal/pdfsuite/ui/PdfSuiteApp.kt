@@ -324,6 +324,10 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     onAddBookmark = {
                         showBookmarkPrompt = true
                     },
+                    onShareAnnotationsSummary = {
+                        scope.launch { drawerState.close() }
+                        viewModel.shareAnnotationsSummary(context)
+                    },
                     onOpenMetadata = {
                         scope.launch { drawerState.close() }
                         showMetadataDialog = true
@@ -1469,6 +1473,7 @@ private fun AppNavigationDrawerContent(
     onLoadSample: () -> Unit,
     onOpenMerge: () -> Unit,
     onAddBookmark: () -> Unit,
+    onShareAnnotationsSummary: () -> Unit,
     onOpenMetadata: () -> Unit,
     onOpenAbout: () -> Unit
 ) {
@@ -1626,8 +1631,16 @@ private fun AppNavigationDrawerContent(
                         ) {
                             Text("Pending Annotations (${items.size})", style = MaterialTheme.typography.labelLarge)
                             if (items.isNotEmpty()) {
-                                TextButton(onClick = { viewModel.clearAllAnnotations() }) {
-                                    Text("Clear", color = MaterialTheme.colorScheme.error)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    IconButton(
+                                        onClick = onShareAnnotationsSummary,
+                                        modifier = Modifier.size(32.dp)
+                                    ) {
+                                        Icon(Icons.Filled.Share, "Share annotations summary", Modifier.size(18.dp))
+                                    }
+                                    TextButton(onClick = { viewModel.clearAllAnnotations() }) {
+                                        Text("Clear", color = MaterialTheme.colorScheme.error)
+                                    }
                                 }
                             }
                         }

@@ -335,6 +335,35 @@ data class DocumentAnnotationState(
         return out.sortedBy { it.pageIndex }
     }
 
+    fun formatSummaryReport(documentName: String): String {
+        val items = summaryItems()
+        val safeDoc = documentName.ifBlank { "Document.pdf" }
+        val sb = StringBuilder()
+        sb.appendLine("Annotations Summary — $safeDoc")
+        sb.appendLine("Total items: ${items.size}")
+        if (items.isEmpty()) {
+            sb.appendLine()
+            sb.appendLine("No pending annotations.")
+            return sb.toString().trimEnd()
+        }
+        val grouped = items.groupBy { it.pageIndex }
+        for ((pageIdx, pageItems) in grouped) {
+            sb.appendLine()
+            sb.appendLine("Page ${pageIdx + 1}:")
+            for (item in pageItems) {
+                val detail = item.subtitle.takeIf {
+                    it.isNotBlank() && it != "Page ${pageIdx + 1}"
+                }
+                if (detail != null) {
+                    sb.appendLine("  - ${item.title}: $detail")
+                } else {
+                    sb.appendLine("  - ${item.title}")
+                }
+            }
+        }
+        return sb.toString().trimEnd()
+    }
+
     companion object {
         fun <T : SelectableOverlay> moveZOrder(list: List<T>, id: String, toFront: Boolean): List<T> {
             val idx = list.indexOfFirst { it.id == id }
