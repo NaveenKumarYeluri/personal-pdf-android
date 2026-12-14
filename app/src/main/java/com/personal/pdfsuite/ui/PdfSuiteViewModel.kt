@@ -965,6 +965,16 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         selectedOverlayId = null
     }
 
+    fun duplicateSelectedOverlay() {
+        val id = selectedOverlayId ?: return
+        val (next, newId) = annotations.duplicateById(id)
+        if (newId != null) {
+            pushState(next)
+            selectedOverlayId = newId
+            showMessage("Duplicated item")
+        }
+    }
+
     fun deleteAnnotationById(id: String) {
         pushState(annotations.removeById(id))
         if (selectedOverlayId == id) selectedOverlayId = null

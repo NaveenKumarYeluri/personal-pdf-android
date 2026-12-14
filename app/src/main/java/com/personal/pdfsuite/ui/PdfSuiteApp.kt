@@ -51,6 +51,7 @@ import androidx.compose.material.icons.filled.BorderColor
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Comment
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Description
@@ -584,6 +585,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                         overlay = selectedOverlay,
                                         onEdit = { viewModel.editSelectedOverlay() },
                                         onRotate90 = { viewModel.rotateSelectedOverlay(90f) },
+                                        onDuplicate = { viewModel.duplicateSelectedOverlay() },
                                         onOpenProperties = { showOverlayProperties = true },
                                         onToggleLock = { viewModel.toggleLockSelectedOverlay() },
                                         onDelete = { viewModel.deleteSelectedOverlay() },
@@ -1314,6 +1316,7 @@ private fun SelectedOverlayBar(
     overlay: com.personal.pdfsuite.model.SelectableOverlay,
     onEdit: () -> Unit,
     onRotate90: () -> Unit,
+    onDuplicate: () -> Unit,
     onOpenProperties: () -> Unit,
     onToggleLock: () -> Unit,
     onDelete: () -> Unit,
@@ -1354,6 +1357,11 @@ private fun SelectedOverlayBar(
                     leadingIcon = { Icon(Icons.Filled.RotateRight, null, Modifier.size(16.dp)) }
                 )
             }
+            AssistChip(
+                onClick = onDuplicate,
+                label = { Text("Duplicate") },
+                leadingIcon = { Icon(Icons.Filled.ContentCopy, null, Modifier.size(16.dp)) }
+            )
             AssistChip(
                 onClick = onOpenProperties,
                 label = { Text("Props") },

@@ -113,6 +113,22 @@ data class NormRect(
 
     fun intersects(other: NormRect): Boolean =
         left <= other.right && right >= other.left && top <= other.bottom && bottom >= other.top
+
+    fun offsetClamped(dx: Float, dy: Float): NormRect {
+        val norm = normalized()
+        val w = norm.width
+        val h = norm.height
+        val actualDx = if (norm.left + dx + w <= 1f) dx else -dx
+        val actualDy = if (norm.top + dy + h <= 1f) dy else -dy
+        val newLeft = (norm.left + actualDx).coerceIn(0f, (1f - w).coerceAtLeast(0f))
+        val newTop = (norm.top + actualDy).coerceIn(0f, (1f - h).coerceAtLeast(0f))
+        return NormRect(
+            left = newLeft,
+            top = newTop,
+            right = (newLeft + w).coerceAtMost(1f),
+            bottom = (newTop + h).coerceAtMost(1f)
+        )
+    }
 }
 
 sealed interface SelectableOverlay {
@@ -243,6 +259,32 @@ data class DocumentAnnotationState(
         stamps = stamps.filterNot { it.id == id },
         masks = masks.filterNot { it.id == id }
     )
+
+    fun duplicateById(id: String, offset: Float = 0.03f): Pair<DocumentAnnotationState, String?> {
+        shapes.firstOrNull { it.id == id }?.let { item ->
+            val clone = item.copy(id = newItemId(), rect = item.rect.offsetClamped(offset, offset), locked = false)
+            return copy(shapes = shapes + clone) to clone.id
+        }
+        notes.firstOrNull { it.id == id }?.let { item ->
+            val nx = if (item.x + offset <= 0.96f) item.x + offset else (item.x - offset).coerceAtLeast(0.04f)
+            val ny = if (item.y + offset <= 0.96f) item.y + offset else (item.y - offset).coerceAtLeast(0.04f)
+            val clone = item.copy(id = newItemId(), x = nx, y = ny, locked = false)
+            return copy(notes = notes + clone) to clone.id
+        }
+        textBoxes.firstOrNull { it.id == id }?.let { item ->
+            val clone = item.copy(id = newItemId(), rect = item.rect.offsetClamped(offset, offset), locked = false)
+            return copy(textBoxes = textBoxes + clone) to clone.id
+        }
+        stamps.firstOrNull { it.id == id }?.let { item ->
+            val clone = item.copy(id = newItemId(), rect = item.rect.offsetClamped(offset, offset), locked = false)
+            return copy(stamps = stamps + clone) to clone.id
+        }
+        masks.firstOrNull { it.id == id }?.let { item ->
+            val clone = item.copy(id = newItemId(), rect = item.rect.offsetClamped(offset, offset), locked = false)
+            return copy(masks = masks + clone) to clone.id
+        }
+        return this to null
+    }
 
     fun summaryItems(): List<AnnotationSummaryItem> {
         val out = mutableListOf<AnnotationSummaryItem>()

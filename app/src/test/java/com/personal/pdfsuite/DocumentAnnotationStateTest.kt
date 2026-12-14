@@ -2,6 +2,8 @@ package com.personal.pdfsuite.model
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -40,5 +42,38 @@ class DocumentAnnotationStateTest {
         val afterDelete = state.removeById("m1")
         assertEquals(2, afterDelete.totalCount)
         assertFalse(afterDelete.hasRedactions)
+    }
+
+    @Test
+    fun duplicateById_clonesUnlockedWithNewIdAndKeepsSizeNearEdges() {
+        val stamp = StampOverlayItem(
+            id = "st1",
+            pageIndex = 0,
+            kind = StampKind.TEXT_STAMP,
+            rect = NormRect(0.79f, 0.88f, 0.99f, 0.98f),
+            text = "APPROVED",
+            locked = true
+        )
+        val note = StickyNoteItem(id = "n1", pageIndex = 1, x = 0.95f, y = 0.95f, text = "Edge note", locked = true)
+        val state = DocumentAnnotationState(stamps = listOf(stamp), notes = listOf(note))
+
+        val (afterStamp, newStampId) = state.duplicateById("st1", offset = 0.03f)
+        assertNotNull(newStampId)
+        assertNotEquals("st1", newStampId)
+        assertEquals(2, afterStamp.stamps.size)
+        val clonedStamp = afterStamp.stamps.first { it.id == newStampId }
+        assertFalse(clonedStamp.locked)
+        assertEquals(0.20f, clonedStamp.rect.width, 0.001f)
+        assertEquals(0.10f, clonedStamp.rect.height, 0.001f)
+        assertEquals(0.76f, clonedStamp.rect.left, 0.001f)
+        assertEquals(0.85f, clonedStamp.rect.top, 0.001f)
+
+        val (afterNote, newNoteId) = afterStamp.duplicateById("n1", offset = 0.03f)
+        assertNotNull(newNoteId)
+        assertEquals(2, afterNote.notes.size)
+        val clonedNote = afterNote.notes.first { it.id == newNoteId }
+        assertFalse(clonedNote.locked)
+        assertEquals(0.92f, clonedNote.x, 0.001f)
+        assertEquals(0.92f, clonedNote.y, 0.001f)
     }
 }
