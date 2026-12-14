@@ -457,6 +457,7 @@ fun ToolsHubBottomSheet(
     onOpenProtect: () -> Unit,
     onOpenMetadata: () -> Unit,
     onExportCurrentPagePng: () -> Unit,
+    onShareCurrentPagePng: () -> Unit,
     onExportAllPagesPng: () -> Unit,
     onExtractText: () -> Unit,
     onPrint: () -> Unit,
@@ -549,6 +550,9 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.Image, "Export Current Page to PNG", "High-DPI PNG image export") {
                 onDismiss(); onExportCurrentPagePng()
+            }
+            ToolTile(Icons.Filled.Share, "Share Current Page as PNG", "Send the current page as an image via Share sheet") {
+                onDismiss(); onShareCurrentPagePng()
             }
             ToolTile(Icons.Filled.FolderZip, "Export All Pages (PNG ZIP)", "Render every page to PNG inside a ZIP archive") {
                 onDismiss(); onExportAllPagesPng()

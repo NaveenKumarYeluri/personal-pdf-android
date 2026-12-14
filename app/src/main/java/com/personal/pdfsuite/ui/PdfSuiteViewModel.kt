@@ -1399,6 +1399,29 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun shareCurrentPagePng(activityContext: Context) {
+        val currentFile = workingFile ?: return
+        val pageIdx = currentPageIndex
+        viewModelScope.launch {
+            runBusy("Rendering page ${pageIdx + 1} to share as PNG...") {
+                val base = PdfFileNames.stripPdfExtension(displayName, "document")
+                val fileName = "${base}_page_${pageIdx + 1}.png"
+                val shareDir = File(workDir, "share_exports")
+                val png = File(shareDir, fileName)
+                try {
+                    withContext(Dispatchers.IO) {
+                        shareDir.mkdirs()
+                        PdfDocumentProcessor.exportPageToPng(currentFile, pageIdx, png, annotations)
+                    }
+                } catch (t: Throwable) {
+                    png.delete()
+                    throw t
+                }
+                shareSingleFile(activityContext, png, fileName, mimeType = "image/png")
+            }
+        }
+    }
+
     fun exportAllPagesPngZip() {
         val currentFile = workingFile ?: return
         viewModelScope.launch {

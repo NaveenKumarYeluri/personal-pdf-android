@@ -831,6 +831,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenProtect = { showProtectDialog = true },
                 onOpenMetadata = { showMetadataDialog = true },
                 onExportCurrentPagePng = { viewModel.exportCurrentPagePng() },
+                onShareCurrentPagePng = { viewModel.shareCurrentPagePng(context) },
                 onExportAllPagesPng = { viewModel.exportAllPagesPngZip() },
                 onExtractText = { viewModel.extractAllTextPreview() },
                 onPrint = { viewModel.printCurrentDocument(context) },
