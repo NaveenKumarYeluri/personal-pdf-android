@@ -1496,8 +1496,19 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             runBusy("Preparing document for printing...") {
                 val printable = bakePendingIfNeeded(currentFile)
-                withContext(Dispatchers.Main) {
-                    PdfPrintAdapter.startPrintJob(activityContext, printable, displayName)
+                val isTempCopy = printable.absolutePath != currentFile.absolutePath
+                val started = withContext(Dispatchers.Main) {
+                    PdfPrintAdapter.startPrintJob(
+                        context = activityContext,
+                        pdfFile = printable,
+                        title = displayName,
+                        pageCount = pages.size,
+                        deleteOnFinish = isTempCopy
+                    )
+                }
+                if (!started) {
+                    if (isTempCopy) printable.delete()
+                    showMessage("Print service is unavailable on this device.")
                 }
             }
         }
