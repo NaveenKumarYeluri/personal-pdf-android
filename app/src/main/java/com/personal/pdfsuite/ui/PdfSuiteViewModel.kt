@@ -1,6 +1,8 @@
 package com.personal.pdfsuite.ui
 
 import android.app.Application
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
@@ -1387,6 +1389,21 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             "--- Page ${it.pageIndex + 1} ---\n${it.plainText}"
         }
         extractedTextPreview = joined
+    }
+
+    fun copyCurrentPageText(context: Context) {
+        val text = pageTexts.firstOrNull { it.pageIndex == currentPageIndex }?.plainText?.trim().orEmpty()
+        if (text.isEmpty()) {
+            showMessage("No selectable text found on page ${currentPageIndex + 1}")
+            return
+        }
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        if (clipboard == null) {
+            showMessage("Clipboard service unavailable")
+            return
+        }
+        clipboard.setPrimaryClip(ClipData.newPlainText("Page ${currentPageIndex + 1} Text", text))
+        showMessage("Copied page ${currentPageIndex + 1} text (${text.length} chars)")
     }
 
     fun saveExtractedTextAsTxt(text: String) {

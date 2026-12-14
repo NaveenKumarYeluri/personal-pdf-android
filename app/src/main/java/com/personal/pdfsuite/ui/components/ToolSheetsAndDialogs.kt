@@ -447,6 +447,7 @@ fun ToolsHubBottomSheet(
     onRotateCurrentPage: () -> Unit,
     onInsertBlankAfterCurrent: () -> Unit,
     onDeleteCurrentPage: () -> Unit,
+    onCopyCurrentPageText: () -> Unit,
     onSaveUnencryptedCopy: () -> Unit,
     onOpenOrganizer: () -> Unit,
     onOpenSplit: () -> Unit,
@@ -495,6 +496,12 @@ fun ToolsHubBottomSheet(
                     onClick = { onDismiss(); onInsertBlankAfterCurrent() },
                     label = { Text("+ Blank After") },
                     leadingIcon = { Icon(Icons.Filled.NoteAdd, null, Modifier.size(16.dp)) }
+                )
+                FilterChip(
+                    selected = false,
+                    onClick = { onDismiss(); onCopyCurrentPageText() },
+                    label = { Text("Copy Text") },
+                    leadingIcon = { Icon(Icons.Filled.ContentCopy, null, Modifier.size(16.dp)) }
                 )
                 if (totalPages > 1) {
                     FilterChip(

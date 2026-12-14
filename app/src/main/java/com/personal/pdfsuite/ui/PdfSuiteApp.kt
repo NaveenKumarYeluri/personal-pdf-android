@@ -821,6 +821,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onRotateCurrentPage = { viewModel.rotateCurrentPage(90) },
                 onInsertBlankAfterCurrent = { viewModel.insertBlankPageAfterCurrent() },
                 onDeleteCurrentPage = { showConfirmDeletePage = true },
+                onCopyCurrentPageText = { viewModel.copyCurrentPageText(context) },
                 onSaveUnencryptedCopy = { viewModel.saveUnencryptedCopy() },
                 onOpenOrganizer = { showOrganizer = true },
                 onOpenSplit = { showSplitDialog = true },
