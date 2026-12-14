@@ -320,39 +320,48 @@ object PdfDocumentProcessor {
         rangeSpec: String,
         baseName: String
     ): List<SplitOutputFile> {
-        val cleanBase = baseName.replace(Regex("""\.pdf$""", RegexOption.IGNORE_CASE), "")
-            .ifBlank { "document" }
+        val cleanBase = PdfFileNames.stripPdfExtension(baseName, "document")
         val results = mutableListOf<SplitOutputFile>()
 
-        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { srcDoc ->
-            val srcOutline = PdfTextExtractor.extractOutline(srcDoc)
-            val ranges = PdfCoordinateMapper.parsePageRanges(rangeSpec, srcDoc.numberOfPages)
-            for ((idx, range) in ranges.withIndex()) {
-                val label = if (range.first == range.last) {
-                    "page_${range.first}"
-                } else {
-                    "pages_${range.first}-${range.last}"
-                }
-                val fileName = "${cleanBase}_$label.pdf"
-                val outFile = File(outputDir, "split_${idx}_${System.nanoTime()}.pdf")
-                PDDocument().use { partDoc ->
-                    for (p1 in range) {
-                        val srcPage = srcDoc.getPage(p1 - 1)
-                        val imported = partDoc.importPage(srcPage)
-                        imported.mediaBox = srcPage.mediaBox
-                        if (srcPage.cropBox != null) imported.cropBox = srcPage.cropBox
-                        imported.rotation = srcPage.rotation
+        try {
+            PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { srcDoc ->
+                val srcOutline = PdfTextExtractor.extractOutline(srcDoc)
+                val ranges = PdfCoordinateMapper.parsePageRanges(rangeSpec, srcDoc.numberOfPages)
+                for ((idx, range) in ranges.withIndex()) {
+                    val label = if (range.first == range.last) {
+                        "page_${range.first}"
+                    } else {
+                        "pages_${range.first}-${range.last}"
                     }
-                    val subOutline = PdfOutlineHelper.remapForPageRange(srcOutline, range.first - 1, range.last - 1)
-                    if (subOutline.isNotEmpty()) {
-                        writeOutlineTree(partDoc, subOutline)
+                    val fileName = "${cleanBase}_$label.pdf"
+                    val outFile = File(outputDir, "split_${idx}_${System.nanoTime()}.pdf")
+                    try {
+                        PDDocument().use { partDoc ->
+                            for (p1 in range) {
+                                val srcPage = srcDoc.getPage(p1 - 1)
+                                val imported = partDoc.importPage(srcPage)
+                                imported.mediaBox = srcPage.mediaBox
+                                if (srcPage.cropBox != null) imported.cropBox = srcPage.cropBox
+                                imported.rotation = srcPage.rotation
+                            }
+                            val subOutline = PdfOutlineHelper.remapForPageRange(srcOutline, range.first - 1, range.last - 1)
+                            if (subOutline.isNotEmpty()) {
+                                writeOutlineTree(partDoc, subOutline)
+                            }
+                            partDoc.save(outFile)
+                        }
+                    } catch (t: Throwable) {
+                        outFile.delete()
+                        throw t
                     }
-                    partDoc.save(outFile)
+                    results += SplitOutputFile(suggestedName = fileName, file = outFile)
                 }
-                results += SplitOutputFile(suggestedName = fileName, file = outFile)
             }
+            return results
+        } catch (t: Throwable) {
+            results.forEach { it.file.delete() }
+            throw t
         }
-        return results
     }
 
     fun splitEveryN(
@@ -362,40 +371,49 @@ object PdfDocumentProcessor {
         baseName: String
     ): List<SplitOutputFile> {
         require(pagesPerChunk >= 1) { "Pages per split file must be at least 1." }
-        val cleanBase = baseName.replace(Regex("""\.pdf$""", RegexOption.IGNORE_CASE), "")
-            .ifBlank { "document" }
+        val cleanBase = PdfFileNames.stripPdfExtension(baseName, "document")
         val results = mutableListOf<SplitOutputFile>()
 
-        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { srcDoc ->
-            val total = srcDoc.numberOfPages
-            require(total > 0) { "The PDF document contains no pages." }
-            val srcOutline = PdfTextExtractor.extractOutline(srcDoc)
-            var chunkIdx = 0
-            var start0 = 0
-            while (start0 < total) {
-                val end0 = min(total - 1, start0 + pagesPerChunk - 1)
-                val label = if (start0 == end0) "page_${start0 + 1}" else "pages_${start0 + 1}-${end0 + 1}"
-                val fileName = "${cleanBase}_$label.pdf"
-                val outFile = File(outputDir, "chunk_${chunkIdx++}_${System.nanoTime()}.pdf")
-                PDDocument().use { partDoc ->
-                    for (p0 in start0..end0) {
-                        val srcPage = srcDoc.getPage(p0)
-                        val imported = partDoc.importPage(srcPage)
-                        imported.mediaBox = srcPage.mediaBox
-                        if (srcPage.cropBox != null) imported.cropBox = srcPage.cropBox
-                        imported.rotation = srcPage.rotation
+        try {
+            PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { srcDoc ->
+                val total = srcDoc.numberOfPages
+                require(total > 0) { "The PDF document contains no pages." }
+                val srcOutline = PdfTextExtractor.extractOutline(srcDoc)
+                var chunkIdx = 0
+                var start0 = 0
+                while (start0 < total) {
+                    val end0 = min(total - 1, start0 + pagesPerChunk - 1)
+                    val label = if (start0 == end0) "page_${start0 + 1}" else "pages_${start0 + 1}-${end0 + 1}"
+                    val fileName = "${cleanBase}_$label.pdf"
+                    val outFile = File(outputDir, "chunk_${chunkIdx++}_${System.nanoTime()}.pdf")
+                    try {
+                        PDDocument().use { partDoc ->
+                            for (p0 in start0..end0) {
+                                val srcPage = srcDoc.getPage(p0)
+                                val imported = partDoc.importPage(srcPage)
+                                imported.mediaBox = srcPage.mediaBox
+                                if (srcPage.cropBox != null) imported.cropBox = srcPage.cropBox
+                                imported.rotation = srcPage.rotation
+                            }
+                            val subOutline = PdfOutlineHelper.remapForPageRange(srcOutline, start0, end0)
+                            if (subOutline.isNotEmpty()) {
+                                writeOutlineTree(partDoc, subOutline)
+                            }
+                            partDoc.save(outFile)
+                        }
+                    } catch (t: Throwable) {
+                        outFile.delete()
+                        throw t
                     }
-                    val subOutline = PdfOutlineHelper.remapForPageRange(srcOutline, start0, end0)
-                    if (subOutline.isNotEmpty()) {
-                        writeOutlineTree(partDoc, subOutline)
-                    }
-                    partDoc.save(outFile)
+                    results += SplitOutputFile(suggestedName = fileName, file = outFile)
+                    start0 += pagesPerChunk
                 }
-                results += SplitOutputFile(suggestedName = fileName, file = outFile)
-                start0 += pagesPerChunk
             }
+            return results
+        } catch (t: Throwable) {
+            results.forEach { it.file.delete() }
+            throw t
         }
-        return results
     }
 
     fun mergePdfFiles(sourceFiles: List<File>, outputFile: File) {
@@ -661,8 +679,7 @@ object PdfDocumentProcessor {
         baseName: String,
         targetWidthPx: Int = 1800
     ): Int {
-        val cleanBase = baseName.replace(Regex("""\.pdf$""", RegexOption.IGNORE_CASE), "")
-            .ifBlank { "document" }
+        val cleanBase = PdfFileNames.stripPdfExtension(baseName, "document")
         val tempPdf = File(outputZipFile.parentFile, "export_all_tmp_${System.nanoTime()}.pdf")
         try {
             if (!annotations.isEmpty) {
