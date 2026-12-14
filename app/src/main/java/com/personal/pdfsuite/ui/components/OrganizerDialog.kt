@@ -36,6 +36,7 @@ import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.NoteAdd
 import androidx.compose.material.icons.filled.RotateLeft
 import androidx.compose.material.icons.filled.RotateRight
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -156,6 +157,18 @@ fun OrganizerDialog(
         selectedUids = emptySet()
     }
 
+    fun reverseOrder() {
+        if (items.size <= 1) return
+        items = items.reversed()
+    }
+
+    fun selectByParity(odd1Based: Boolean) {
+        selectedUids = items.mapIndexedNotNull { idx, item ->
+            val isOddPage = (idx + 1) % 2 == 1
+            if (isOddPage == odd1Based) item.uid else null
+        }.toSet()
+    }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -245,6 +258,22 @@ fun OrganizerDialog(
                             onClick = { insertBlank() },
                             label = { Text("+ Blank A4") },
                             leadingIcon = { Icon(Icons.Filled.NoteAdd, null, Modifier.size(16.dp)) }
+                        )
+                        AssistChip(
+                            onClick = { reverseOrder() },
+                            enabled = items.size > 1,
+                            label = { Text("Reverse") },
+                            leadingIcon = { Icon(Icons.Filled.SwapVert, null, Modifier.size(16.dp)) }
+                        )
+                        AssistChip(
+                            onClick = { selectByParity(odd1Based = true) },
+                            enabled = items.isNotEmpty(),
+                            label = { Text("Select Odd") }
+                        )
+                        AssistChip(
+                            onClick = { selectByParity(odd1Based = false) },
+                            enabled = items.size > 1,
+                            label = { Text("Select Even") }
                         )
                         AssistChip(
                             onClick = {
