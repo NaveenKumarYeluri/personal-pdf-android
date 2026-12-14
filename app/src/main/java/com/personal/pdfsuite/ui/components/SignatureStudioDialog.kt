@@ -1,7 +1,9 @@
 package com.personal.pdfsuite.ui.components
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -54,6 +56,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -77,6 +80,7 @@ import com.personal.pdfsuite.model.SavedSignatureEntry
 import com.personal.pdfsuite.pdf.SignatureProcessor
 import com.personal.pdfsuite.pdf.TypedSignatureStyle
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private val SignatureInkColors = listOf(
@@ -96,6 +100,7 @@ fun SignatureStudioDialog(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var selectedTab by remember { mutableIntStateOf(0) }
     val tabs = listOf("Draw", "Type", "Upload", "Saved (${savedSignatures.size})")
 
@@ -120,12 +125,13 @@ fun SignatureStudioDialog(
         contract = ActivityResultContracts.GetContent()
     ) { uri ->
         if (uri != null) {
-            runCatching {
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    BitmapFactory.decodeStream(input)
+            scope.launch {
+                val decoded = withContext(Dispatchers.IO) {
+                    decodeSampledBitmap(context, uri, maxDimPx = 1600)
                 }
-            }.getOrNull()?.let { decoded ->
-                rawUploadBitmap = decoded
+                if (decoded != null) {
+                    rawUploadBitmap = decoded
+                }
             }
         }
     }
@@ -310,11 +316,24 @@ fun SignatureStudioDialog(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            OutlinedButton(onClick = {
-                                drawStrokes = emptyList()
-                                currentStroke = emptyList()
-                            }) {
-                                Text("Clear")
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedButton(
+                                    enabled = drawStrokes.isNotEmpty(),
+                                    onClick = {
+                                        drawStrokes = drawStrokes.dropLast(1)
+                                    }
+                                ) {
+                                    Text("Undo")
+                                }
+                                OutlinedButton(
+                                    enabled = drawStrokes.isNotEmpty() || currentStroke.isNotEmpty(),
+                                    onClick = {
+                                        drawStrokes = emptyList()
+                                        currentStroke = emptyList()
+                                    }
+                                ) {
+                                    Text("Clear")
+                                }
                             }
                             Button(
                                 enabled = drawStrokes.isNotEmpty(),
@@ -578,4 +597,23 @@ private fun SignatureInkColorRow(selected: Long, onSelect: (Long) -> Unit) {
             ) {}
         }
     }
+}
+
+private fun decodeSampledBitmap(context: Context, uri: Uri, maxDimPx: Int): Bitmap? {
+    return runCatching {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            BitmapFactory.decodeStream(input, null, bounds)
+        }
+        val maxSrc = maxOf(bounds.outWidth, bounds.outHeight)
+        if (maxSrc <= 0) return@runCatching null
+        var sample = 1
+        while (maxSrc / (sample * 2) >= maxDimPx) {
+            sample *= 2
+        }
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            BitmapFactory.decodeStream(input, null, opts)
+        }
+    }.getOrNull()
 }
