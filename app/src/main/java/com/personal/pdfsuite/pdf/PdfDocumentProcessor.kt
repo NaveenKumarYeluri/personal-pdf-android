@@ -642,8 +642,12 @@ object PdfDocumentProcessor {
                 workingPdfFile.copyTo(tempPdf, overwrite = true)
             }
             val bmp = PdfRenderManager.renderSinglePageSync(tempPdf, pageIndex, targetWidthPx)
-            FileOutputStream(outputPngFile).use { out ->
-                bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+            try {
+                FileOutputStream(outputPngFile).use { out ->
+                    bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+                }
+            } finally {
+                bmp.recycle()
             }
         } finally {
             tempPdf.delete()
@@ -678,11 +682,15 @@ object PdfDocumentProcessor {
                 val pngBuf = ByteArrayOutputStream()
                 for (pageIdx in 0 until total) {
                     val bmp = PdfRenderManager.renderSinglePageSync(tempPdf, pageIdx, targetWidthPx)
-                    pngBuf.reset()
-                    bmp.compress(Bitmap.CompressFormat.PNG, 100, pngBuf)
-                    zos.putNextEntry(ZipEntry("${cleanBase}_page_${pageIdx + 1}.png"))
-                    zos.write(pngBuf.toByteArray())
-                    zos.closeEntry()
+                    try {
+                        pngBuf.reset()
+                        bmp.compress(Bitmap.CompressFormat.PNG, 100, pngBuf)
+                        zos.putNextEntry(ZipEntry("${cleanBase}_page_${pageIdx + 1}.png"))
+                        pngBuf.writeTo(zos)
+                        zos.closeEntry()
+                    } finally {
+                        bmp.recycle()
+                    }
                 }
             }
             return total
@@ -1058,17 +1066,21 @@ object PdfDocumentProcessor {
                 cs.lineTo(p2.x, p2.y)
                 cs.stroke()
 
-                val angle = atan2((p2.y - p1.y).toDouble(), (p2.x - p1.x).toDouble())
-                val headLen = max(10.0, shape.strokeWidthPt * 3.8)
-                val wingAngle = Math.toRadians(28.0)
-                val xA = (p2.x - headLen * cos(angle - wingAngle)).toFloat()
-                val yA = (p2.y - headLen * sin(angle - wingAngle)).toFloat()
-                val xB = (p2.x - headLen * cos(angle + wingAngle)).toFloat()
-                val yB = (p2.y - headLen * sin(angle + wingAngle)).toFloat()
-                cs.moveTo(xA, yA)
-                cs.lineTo(p2.x, p2.y)
-                cs.lineTo(xB, yB)
-                cs.stroke()
+                val dx = p2.x - p1.x
+                val dy = p2.y - p1.y
+                if (dx * dx + dy * dy >= 1f) {
+                    val angle = atan2(dy.toDouble(), dx.toDouble())
+                    val headLen = max(10.0, shape.strokeWidthPt * 3.8)
+                    val wingAngle = Math.toRadians(28.0)
+                    val xA = (p2.x - headLen * cos(angle - wingAngle)).toFloat()
+                    val yA = (p2.y - headLen * sin(angle - wingAngle)).toFloat()
+                    val xB = (p2.x - headLen * cos(angle + wingAngle)).toFloat()
+                    val yB = (p2.y - headLen * sin(angle + wingAngle)).toFloat()
+                    cs.moveTo(xA, yA)
+                    cs.lineTo(p2.x, p2.y)
+                    cs.lineTo(xB, yB)
+                    cs.stroke()
+                }
             }
         }
         cs.restoreGraphicsState()
@@ -1145,8 +1157,12 @@ object PdfDocumentProcessor {
         if ((item.kind == StampKind.SIGNATURE_IMAGE || item.kind == StampKind.IMAGE) && !item.imagePath.isNullOrBlank()) {
             val bmp = SignatureProcessor.loadBitmap(item.imagePath)
             if (bmp != null) {
-                val pdImage = LosslessFactory.createFromImage(doc, bmp)
-                cs.drawImage(pdImage, -visW / 2f, -visH / 2f, visW, visH)
+                try {
+                    val pdImage = LosslessFactory.createFromImage(doc, bmp)
+                    cs.drawImage(pdImage, -visW / 2f, -visH / 2f, visW, visH)
+                } finally {
+                    bmp.recycle()
+                }
             }
         } else {
             val label = LigatureHealer.toWinAnsiSafe(item.text.trim().ifEmpty { "APPROVED" })
