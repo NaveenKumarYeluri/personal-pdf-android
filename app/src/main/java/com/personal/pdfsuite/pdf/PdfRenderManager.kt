@@ -19,6 +19,7 @@ class PdfRenderManager {
     private var currentFile: File? = null
     private var pfd: ParcelFileDescriptor? = null
     private var renderer: PdfRenderer? = null
+    @Volatile
     private var docVersion: Long = 0L
 
     private val maxCacheBytes: Int = (
@@ -36,7 +37,12 @@ class PdfRenderManager {
             bitmapCache.evictAll()
 
             val newPfd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
-            val newRenderer = PdfRenderer(newPfd)
+            val newRenderer = try {
+                PdfRenderer(newPfd)
+            } catch (t: Throwable) {
+                runCatching { newPfd.close() }
+                throw t
+            }
             currentFile = file
             pfd = newPfd
             renderer = newRenderer
@@ -70,12 +76,14 @@ class PdfRenderManager {
         } else {
             quantizeWidth(targetWidthPx)
         }
-        val key = "${docVersion}_${if (isThumbnail) "t" else "p"}_${pageIndex}_$bucketWidth"
+        val version = docVersion
+        val key = "${version}_${if (isThumbnail) "t" else "p"}_${pageIndex}_$bucketWidth"
         bitmapCache.get(key)?.let { cached ->
             if (!cached.isRecycled) return@withContext cached
         }
 
         renderMutex.withLock {
+            if (docVersion != version) return@withLock null
             bitmapCache.get(key)?.let { cached ->
                 if (!cached.isRecycled) return@withLock cached
             }
@@ -83,14 +91,15 @@ class PdfRenderManager {
             if (pageIndex < 0 || pageIndex >= r.pageCount) return@withLock null
 
             r.openPage(pageIndex).use { page ->
-                val pw = page.width.toFloat().coerceAtLeast(1f)
-                val ph = page.height.toFloat().coerceAtLeast(1f)
-                val aspect = ph / pw
-                val w = bucketWidth.coerceIn(120, 2400)
-                val h = (w * aspect).roundToInt().coerceIn(120, 3400)
-                val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                Canvas(bmp).drawColor(Color.WHITE)
-                page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                val (w, h) = computeRenderDimensions(
+                    pageWidth = page.width.toFloat(),
+                    pageHeight = page.height.toFloat(),
+                    targetWidthPx = bucketWidth,
+                    maxWidthPx = 2400,
+                    maxHeightPx = 3400
+                )
+                val bmp = renderPageWithOomFallback(page, w, h, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                    ?: return@withLock null
                 bitmapCache.put(key, bmp)
                 bmp
             }
@@ -123,7 +132,62 @@ class PdfRenderManager {
         }
     }
 
+    private fun renderPageWithOomFallback(
+        page: PdfRenderer.Page,
+        width: Int,
+        height: Int,
+        renderMode: Int
+    ): Bitmap? {
+        return try {
+            val bmp = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            try {
+                Canvas(bmp).drawColor(Color.WHITE)
+                page.render(bmp, null, null, renderMode)
+                bmp
+            } catch (t: Throwable) {
+                bmp.recycle()
+                throw t
+            }
+        } catch (_: OutOfMemoryError) {
+            bitmapCache.evictAll()
+            val fallbackW = (width / 2).coerceAtLeast(1)
+            val fallbackH = (height / 2).coerceAtLeast(1)
+            try {
+                val bmp = Bitmap.createBitmap(fallbackW, fallbackH, Bitmap.Config.ARGB_8888)
+                try {
+                    Canvas(bmp).drawColor(Color.WHITE)
+                    page.render(bmp, null, null, renderMode)
+                    bmp
+                } catch (t: Throwable) {
+                    bmp.recycle()
+                    throw t
+                }
+            } catch (_: OutOfMemoryError) {
+                null
+            }
+        }
+    }
+
     companion object {
+        fun computeRenderDimensions(
+            pageWidth: Float,
+            pageHeight: Float,
+            targetWidthPx: Int,
+            maxWidthPx: Int = 2400,
+            maxHeightPx: Int = 3400
+        ): Pair<Int, Int> {
+            val pw = if (pageWidth.isFinite() && pageWidth > 0f) pageWidth else 1f
+            val ph = if (pageHeight.isFinite() && pageHeight > 0f) pageHeight else 1f
+            val aspect = ph / pw
+            var w = targetWidthPx.coerceIn(1, maxWidthPx)
+            var h = (w * aspect).roundToInt().coerceAtLeast(1)
+            if (h > maxHeightPx) {
+                h = maxHeightPx
+                w = (maxHeightPx / aspect).roundToInt().coerceIn(1, maxWidthPx)
+            }
+            return w to h
+        }
+
         fun renderSinglePageSync(
             pdfFile: File,
             pageIndex: Int,
@@ -135,15 +199,22 @@ class PdfRenderManager {
                         "Invalid page index $pageIndex (total ${r.pageCount})"
                     }
                     r.openPage(pageIndex).use { page ->
-                        val pw = page.width.toFloat().coerceAtLeast(1f)
-                        val ph = page.height.toFloat().coerceAtLeast(1f)
-                        val aspect = ph / pw
-                        val w = targetWidthPx.coerceIn(200, 3200)
-                        val h = (w * aspect).roundToInt().coerceIn(200, 4400)
+                        val (w, h) = computeRenderDimensions(
+                            pageWidth = page.width.toFloat(),
+                            pageHeight = page.height.toFloat(),
+                            targetWidthPx = targetWidthPx,
+                            maxWidthPx = 3200,
+                            maxHeightPx = 4400
+                        )
                         val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                        Canvas(bmp).drawColor(Color.WHITE)
-                        page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
-                        return bmp
+                        try {
+                            Canvas(bmp).drawColor(Color.WHITE)
+                            page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+                            return bmp
+                        } catch (t: Throwable) {
+                            bmp.recycle()
+                            throw t
+                        }
                     }
                 }
             }
