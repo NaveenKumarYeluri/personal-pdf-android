@@ -6,11 +6,11 @@ object PdfFileNames {
 
     fun sanitize(raw: String, fallback: String = "document.pdf"): String {
         val cleaned = raw
+            .trim { it.isWhitespace() || it == '.' }
             .replace("..", "_")
             .replace(ILLEGAL_CHARS, "_")
             .replace(MULTI_UNDERSCORE, "_")
-            .trim()
-            .trim('.')
+            .trim { it.isWhitespace() || it == '.' }
         return if (cleaned.isEmpty()) fallback else cleaned
     }
 

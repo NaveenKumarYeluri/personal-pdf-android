@@ -12,6 +12,10 @@ class PdfFileNamesTest {
             PdfFileNames.sanitize("../evil:doc*name?.pdf")
         )
         assertEquals(
+            "a_b.pdf",
+            PdfFileNames.sanitize("a/../b.pdf")
+        )
+        assertEquals(
             "report_final.pdf",
             PdfFileNames.sanitize("report\u0000final.pdf")
         )
@@ -20,6 +24,7 @@ class PdfFileNamesTest {
     @Test
     fun sanitize_usesFallbackWhenEmptyOrOnlyDotsAndSpaces() {
         assertEquals("fallback.pdf", PdfFileNames.sanitize("   ...  ", fallback = "fallback.pdf"))
+        assertEquals("fallback.pdf", PdfFileNames.sanitize(" . . . ", fallback = "fallback.pdf"))
         assertEquals("document.pdf", PdfFileNames.sanitize(""))
     }
 
