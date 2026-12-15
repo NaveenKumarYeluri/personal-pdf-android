@@ -705,14 +705,16 @@ fun PdfPageCanvas(
                     } else if (selected !is StickyNoteItem) {
                         val handleOffsetX = ((selRect.right * boxWidthPx) - xPx).roundToInt()
                         val handleOffsetY = ((selRect.bottom * boxHeightPx) - yPx).roundToInt()
+                        val handleSize = 22.dp
+                        val handleHalfPx = with(density) { (handleSize / 2).roundToPx() }
                         Surface(
                             shape = CircleShape,
                             color = accentColor,
                             border = BorderStroke(2.dp, Color.White),
                             shadowElevation = 3.dp,
                             modifier = Modifier
-                                .offset { IntOffset(handleOffsetX - 24, handleOffsetY - 24) }
-                                .size(22.dp)
+                                .offset { IntOffset(handleOffsetX - handleHalfPx, handleOffsetY - handleHalfPx) }
+                                .size(handleSize)
                                 .pointerInput(selected.id) {
                                     detectDragGestures(
                                         onDragStart = { onBeginOverlayTransform() },
