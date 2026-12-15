@@ -1238,14 +1238,20 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             runBusy("Splitting PDF...") {
                 val burned = bakePendingIfNeeded(currentFile)
                 val outDir = File(workDir, "splits_${System.nanoTime()}").apply { mkdirs() }
-                val outputs = withContext(Dispatchers.IO) {
-                    if (byRanges) {
-                        PdfDocumentProcessor.splitByRanges(burned, outDir, rangeSpec, displayName)
-                    } else {
-                        PdfDocumentProcessor.splitEveryN(burned, outDir, pagesPerChunk, displayName)
+                val outputs = try {
+                    withContext(Dispatchers.IO) {
+                        if (byRanges) {
+                            PdfDocumentProcessor.splitByRanges(burned, outDir, rangeSpec, displayName)
+                        } else {
+                            PdfDocumentProcessor.splitEveryN(burned, outDir, pagesPerChunk, displayName)
+                        }
                     }
+                } catch (t: Throwable) {
+                    outDir.deleteRecursively()
+                    throw t
+                } finally {
+                    if (burned.absolutePath != currentFile.absolutePath) burned.delete()
                 }
-                if (burned.absolutePath != currentFile.absolutePath) burned.delete()
                 pendingSplitOutputs = outputs
             }
         }
@@ -1255,6 +1261,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             runBusy("Merging PDFs...") {
                 val tempSources = mutableListOf<File>()
+                val merged = File(workDir, "merged_${System.nanoTime()}.pdf")
                 try {
                     if (includeCurrentDocumentFirst && workingFile != null) {
                         tempSources += bakePendingIfNeeded(workingFile!!)
@@ -1262,18 +1269,25 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                     withContext(Dispatchers.IO) {
                         for ((idx, uri) in uris.withIndex()) {
                             val f = File(workDir, "merge_in_${idx}_${System.nanoTime()}.pdf")
-                            appContext.contentResolver.openInputStream(uri)?.use { input ->
-                                FileOutputStream(f).use { out -> input.copyTo(out) }
-                            } ?: throw IllegalStateException("Unable to read one of the selected PDFs.")
-                            tempSources += f
+                            try {
+                                appContext.contentResolver.openInputStream(uri)?.use { input ->
+                                    FileOutputStream(f).use { out -> input.copyTo(out) }
+                                } ?: throw IllegalStateException("Unable to read one of the selected PDFs.")
+                                tempSources += f
+                            } catch (t: Throwable) {
+                                f.delete()
+                                throw t
+                            }
                         }
                     }
-                    val merged = File(workDir, "merged_${System.nanoTime()}.pdf")
                     withContext(Dispatchers.IO) {
                         PdfDocumentProcessor.mergePdfFiles(tempSources, merged)
                     }
                     loadLocalPdf(merged, "Merged_Document.pdf", null, password = null, markModified = true)
                     showMessage("Merged ${tempSources.size} PDFs.")
+                } catch (t: Throwable) {
+                    if (workingFile?.absolutePath != merged.absolutePath) merged.delete()
+                    throw t
                 } finally {
                     tempSources.forEach { if (it.absolutePath != workingFile?.absolutePath) it.delete() }
                 }
@@ -1287,10 +1301,16 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             runBusy("Applying watermark...") {
                 val burned = bakePendingIfNeeded(currentFile)
                 val outFile = File(workDir, "wm_${System.nanoTime()}.pdf")
-                withContext(Dispatchers.IO) {
-                    PdfDocumentProcessor.applyWatermark(burned, outFile, config)
+                try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.applyWatermark(burned, outFile, config)
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
+                } finally {
+                    if (burned.absolutePath != currentFile.absolutePath) burned.delete()
                 }
-                if (burned.absolutePath != currentFile.absolutePath) burned.delete()
                 annotations = DocumentAnnotationState()
                 customBookmarks = emptyList()
                 undoStack.clear()
@@ -1308,10 +1328,16 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             runBusy("Applying page / Bates numbering...") {
                 val burned = bakePendingIfNeeded(currentFile)
                 val outFile = File(workDir, "bates_${System.nanoTime()}.pdf")
-                withContext(Dispatchers.IO) {
-                    PdfDocumentProcessor.applyBatesNumbering(burned, outFile, config)
+                try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.applyBatesNumbering(burned, outFile, config)
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
+                } finally {
+                    if (burned.absolutePath != currentFile.absolutePath) burned.delete()
                 }
-                if (burned.absolutePath != currentFile.absolutePath) burned.delete()
                 annotations = DocumentAnnotationState()
                 customBookmarks = emptyList()
                 undoStack.clear()
