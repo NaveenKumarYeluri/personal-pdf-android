@@ -108,52 +108,59 @@ object PdfDocumentProcessor {
         }
 
         return doc.use { pdDoc ->
-            val wasEncrypted = pdDoc.isEncrypted
-            if (wasEncrypted) {
-                pdDoc.isAllSecurityToBeRemoved = true
-                pdDoc.save(unlockedTargetFile)
-            } else if (sourceFile.absolutePath != unlockedTargetFile.absolutePath) {
-                sourceFile.copyTo(unlockedTargetFile, overwrite = true)
-            }
+            try {
+                val wasEncrypted = pdDoc.isEncrypted
+                if (wasEncrypted) {
+                    pdDoc.isAllSecurityToBeRemoved = true
+                    pdDoc.save(unlockedTargetFile)
+                } else if (sourceFile.absolutePath != unlockedTargetFile.absolutePath) {
+                    sourceFile.copyTo(unlockedTargetFile, overwrite = true)
+                }
 
-            val pages = (0 until pdDoc.numberOfPages).map { idx ->
-                val bounds = pageBoxBounds(pdDoc.getPage(idx))
-                PageInfo(
-                    pageIndex = idx,
-                    visualWidthPt = bounds.visualWidthPt,
-                    visualHeightPt = bounds.visualHeightPt,
-                    rotation = bounds.normalizedRotation
+                val pages = (0 until pdDoc.numberOfPages).map { idx ->
+                    val bounds = pageBoxBounds(pdDoc.getPage(idx))
+                    PageInfo(
+                        pageIndex = idx,
+                        visualWidthPt = bounds.visualWidthPt,
+                        visualHeightPt = bounds.visualHeightPt,
+                        rotation = bounds.normalizedRotation
+                    )
+                }
+
+                val info = pdDoc.documentInformation
+                val metadata = DocumentMetadata(
+                    title = info?.title.orEmpty(),
+                    author = info?.author.orEmpty(),
+                    subject = info?.subject.orEmpty(),
+                    keywords = info?.keywords.orEmpty(),
+                    creator = info?.creator.orEmpty(),
+                    producer = info?.producer.orEmpty(),
+                    pageCount = pdDoc.numberOfPages,
+                    isEncrypted = wasEncrypted,
+                    fileSizeBytes = sourceFile.length()
                 )
+
+                val outline = PdfTextExtractor.extractOutline(pdDoc)
+                val pageTexts = PdfTextExtractor.extractAllPages(pdDoc)
+                val formFields = extractFormFields(pdDoc)
+                val links = extractPageLinks(pdDoc)
+
+                InspectResult.Success(
+                    unlockedWorkingFile = unlockedTargetFile,
+                    pages = pages,
+                    metadata = metadata,
+                    outline = outline,
+                    pageTexts = pageTexts,
+                    formFields = formFields,
+                    links = links,
+                    wasEncrypted = wasEncrypted
+                )
+            } catch (t: Throwable) {
+                if (sourceFile.absolutePath != unlockedTargetFile.absolutePath) {
+                    unlockedTargetFile.delete()
+                }
+                throw t
             }
-
-            val info = pdDoc.documentInformation
-            val metadata = DocumentMetadata(
-                title = info?.title.orEmpty(),
-                author = info?.author.orEmpty(),
-                subject = info?.subject.orEmpty(),
-                keywords = info?.keywords.orEmpty(),
-                creator = info?.creator.orEmpty(),
-                producer = info?.producer.orEmpty(),
-                pageCount = pdDoc.numberOfPages,
-                isEncrypted = wasEncrypted,
-                fileSizeBytes = sourceFile.length()
-            )
-
-            val outline = PdfTextExtractor.extractOutline(pdDoc)
-            val pageTexts = PdfTextExtractor.extractAllPages(pdDoc)
-            val formFields = extractFormFields(pdDoc)
-            val links = extractPageLinks(pdDoc)
-
-            InspectResult.Success(
-                unlockedWorkingFile = unlockedTargetFile,
-                pages = pages,
-                metadata = metadata,
-                outline = outline,
-                pageTexts = pageTexts,
-                formFields = formFields,
-                links = links,
-                wasEncrypted = wasEncrypted
-            )
         }
     }
 
