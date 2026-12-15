@@ -884,13 +884,17 @@ private fun DrawScope.drawShapeOverlay(
             val p1 = Offset(shape.rect.left * w, shape.rect.top * h)
             val p2 = Offset(shape.rect.right * w, shape.rect.bottom * h)
             drawLine(color = color, start = p1, end = p2, strokeWidth = widthPx, cap = StrokeCap.Round)
-            val angle = atan2((p2.y - p1.y).toDouble(), (p2.x - p1.x).toDouble())
-            val headLen = max(12.0, widthPx * 4.2)
-            val wing = Math.toRadians(28.0)
-            val a1 = Offset((p2.x - headLen * cos(angle - wing)).toFloat(), (p2.y - headLen * sin(angle - wing)).toFloat())
-            val a2 = Offset((p2.x - headLen * cos(angle + wing)).toFloat(), (p2.y - headLen * sin(angle + wing)).toFloat())
-            drawLine(color = color, start = a1, end = p2, strokeWidth = widthPx, cap = StrokeCap.Round)
-            drawLine(color = color, start = a2, end = p2, strokeWidth = widthPx, cap = StrokeCap.Round)
+            val dx = p2.x - p1.x
+            val dy = p2.y - p1.y
+            if (dx * dx + dy * dy >= 1f) {
+                val angle = atan2(dy.toDouble(), dx.toDouble())
+                val headLen = max(12.0, widthPx * 4.2)
+                val wing = Math.toRadians(28.0)
+                val a1 = Offset((p2.x - headLen * cos(angle - wing)).toFloat(), (p2.y - headLen * sin(angle - wing)).toFloat())
+                val a2 = Offset((p2.x - headLen * cos(angle + wing)).toFloat(), (p2.y - headLen * sin(angle + wing)).toFloat())
+                drawLine(color = color, start = a1, end = p2, strokeWidth = widthPx, cap = StrokeCap.Round)
+                drawLine(color = color, start = a2, end = p2, strokeWidth = widthPx, cap = StrokeCap.Round)
+            }
         }
     }
 }
