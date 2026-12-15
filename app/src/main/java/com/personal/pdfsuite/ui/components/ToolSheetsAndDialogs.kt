@@ -961,6 +961,22 @@ fun MergeDialog(
                 if (selectedUris.isEmpty()) {
                     Text("No additional PDF files queued.", style = MaterialTheme.typography.bodySmall)
                 } else {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            "${selectedUris.size} file${if (selectedUris.size == 1) "" else "s"} queued",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        if (selectedUris.size > 1) {
+                            TextButton(onClick = { selectedUris = emptyList() }) {
+                                Text("Clear All")
+                            }
+                        }
+                    }
                     LazyColumn(modifier = Modifier.heightIn(max = 220.dp)) {
                         itemsIndexed(selectedUris) { idx, uri ->
                             val name = remember(uri) { resolveName(uri) ?: "Document_${idx + 1}.pdf" }
@@ -992,12 +1008,21 @@ fun MergeDialog(
                         }
                     }
                 }
+                val totalSources = selectedUris.size + (if (includeCurrentFirst && hasCurrentDocument) 1 else 0)
+                if (totalSources < 2) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Add at least ${2 - totalSources} more PDF to merge.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         },
         confirmButton = {
             val totalSources = selectedUris.size + (if (includeCurrentFirst && hasCurrentDocument) 1 else 0)
             Button(
-                enabled = totalSources >= 2 || selectedUris.isNotEmpty(),
+                enabled = totalSources >= 2,
                 onClick = { onMerge(selectedUris, includeCurrentFirst) }
             ) { Text("Merge ($totalSources)") }
         },
@@ -1083,8 +1108,9 @@ fun MetadataDialog(
         title = { Text("Document Properties") },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                val sizeKb = (metadata.fileSizeBytes / 1024).coerceAtLeast(if (metadata.fileSizeBytes > 0) 1L else 0L)
                 Text(
-                    text = "${metadata.pageCount} pages • ${metadata.fileSizeBytes / 1024} KB • Encrypted: ${if (metadata.isEncrypted) "Yes" else "No"}",
+                    text = "${metadata.pageCount} pages • $sizeKb KB • Encrypted: ${if (metadata.isEncrypted) "Yes" else "No"}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1154,6 +1180,7 @@ fun FormFillerDialog(
                             },
                             enabled = !field.isReadOnly,
                             label = { Text(field.qualifiedName) },
+                            supportingText = if (field.isReadOnly) ({ Text("Read-only field") }) else null,
                             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                         )
                     }
