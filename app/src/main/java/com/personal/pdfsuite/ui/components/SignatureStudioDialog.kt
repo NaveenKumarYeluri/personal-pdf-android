@@ -63,6 +63,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -508,8 +509,11 @@ fun SignatureStudioDialog(
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 items(savedSignatures, key = { it.id }) { entry ->
-                                    val bmp = remember(entry.filePath) {
-                                        SignatureProcessor.loadBitmap(entry.filePath)?.asImageBitmap()
+                                    var bmp by remember(entry.filePath) { mutableStateOf<ImageBitmap?>(null) }
+                                    LaunchedEffect(entry.filePath) {
+                                        bmp = withContext(Dispatchers.IO) {
+                                            SignatureProcessor.loadBitmap(entry.filePath)?.asImageBitmap()
+                                        }
                                     }
                                     Card(
                                         modifier = Modifier
@@ -533,9 +537,10 @@ fun SignatureStudioDialog(
                                                     .background(Color.White),
                                                 contentAlignment = Alignment.Center
                                             ) {
-                                                if (bmp != null) {
+                                                val previewBmp = bmp
+                                                if (previewBmp != null) {
                                                     Image(
-                                                        bitmap = bmp,
+                                                        bitmap = previewBmp,
                                                         contentDescription = entry.label,
                                                         contentScale = ContentScale.Fit,
                                                         modifier = Modifier.padding(4.dp)
