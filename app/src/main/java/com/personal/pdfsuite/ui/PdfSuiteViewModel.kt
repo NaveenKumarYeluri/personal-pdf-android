@@ -1100,23 +1100,28 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             runBusy("Applying permanent redactions...") {
                 val outFile = File(workDir, "redacted_${System.nanoTime()}.pdf")
-                withContext(Dispatchers.IO) {
-                    PdfDocumentProcessor.burnAnnotationsAndFlatten(
-                        sourceFile = currentFile,
-                        outputFile = outFile,
-                        annotations = annotations,
-                        applyRedactions = true,
-                        flattenForms = false,
-                        tempDir = workDir
-                    )
+                try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.burnAnnotationsAndFlatten(
+                            sourceFile = currentFile,
+                            outputFile = outFile,
+                            annotations = annotations,
+                            applyRedactions = true,
+                            flattenForms = false,
+                            tempDir = workDir
+                        )
+                    }
+                    annotations = DocumentAnnotationState()
+                    undoStack.clear()
+                    redoStack.clear()
+                    syncUndoFlags()
+                    selectedOverlayId = null
+                    reloadWorkingFile(outFile, markModified = true)
+                    showMessage("Redactions permanently applied.")
+                } catch (t: Throwable) {
+                    if (workingFile?.absolutePath != outFile.absolutePath) outFile.delete()
+                    throw t
                 }
-                annotations = DocumentAnnotationState()
-                undoStack.clear()
-                redoStack.clear()
-                syncUndoFlags()
-                selectedOverlayId = null
-                reloadWorkingFile(outFile, markModified = true)
-                showMessage("Redactions permanently applied.")
             }
         }
     }
@@ -1126,23 +1131,28 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             runBusy("Flattening forms & annotations...") {
                 val outFile = File(workDir, "flattened_${System.nanoTime()}.pdf")
-                withContext(Dispatchers.IO) {
-                    PdfDocumentProcessor.burnAnnotationsAndFlatten(
-                        sourceFile = currentFile,
-                        outputFile = outFile,
-                        annotations = annotations,
-                        applyRedactions = annotations.hasRedactions,
-                        flattenForms = true,
-                        tempDir = workDir
-                    )
+                try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.burnAnnotationsAndFlatten(
+                            sourceFile = currentFile,
+                            outputFile = outFile,
+                            annotations = annotations,
+                            applyRedactions = annotations.hasRedactions,
+                            flattenForms = true,
+                            tempDir = workDir
+                        )
+                    }
+                    annotations = DocumentAnnotationState()
+                    undoStack.clear()
+                    redoStack.clear()
+                    syncUndoFlags()
+                    selectedOverlayId = null
+                    reloadWorkingFile(outFile, markModified = true)
+                    showMessage("Document & form fields flattened.")
+                } catch (t: Throwable) {
+                    if (workingFile?.absolutePath != outFile.absolutePath) outFile.delete()
+                    throw t
                 }
-                annotations = DocumentAnnotationState()
-                undoStack.clear()
-                redoStack.clear()
-                syncUndoFlags()
-                selectedOverlayId = null
-                reloadWorkingFile(outFile, markModified = true)
-                showMessage("Document & form fields flattened.")
             }
         }
     }
@@ -1153,10 +1163,16 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             runBusy("Reorganizing pages...") {
                 val burned = bakePendingIfNeeded(currentFile)
                 val outFile = File(workDir, "organized_${System.nanoTime()}.pdf")
-                withContext(Dispatchers.IO) {
-                    PdfDocumentProcessor.organizePages(burned, outFile, operations)
+                try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.organizePages(burned, outFile, operations)
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
+                } finally {
+                    if (burned.absolutePath != currentFile.absolutePath) burned.delete()
                 }
-                if (burned.absolutePath != currentFile.absolutePath) burned.delete()
                 annotations = DocumentAnnotationState()
                 customBookmarks = emptyList()
                 undoStack.clear()
