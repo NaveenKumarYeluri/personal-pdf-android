@@ -458,10 +458,16 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 pendingPasswordName = ""
                 passwordErrorMessage = null
 
-                renderManager.close()
-                workingFile?.delete()
-
-                val renderedPages = renderManager.openDocument(inspect.unlockedWorkingFile)
+                val oldWorkingFile = workingFile
+                val renderedPages = try {
+                    renderManager.openDocument(inspect.unlockedWorkingFile)
+                } catch (t: Throwable) {
+                    inspect.unlockedWorkingFile.delete()
+                    throw t
+                }
+                if (oldWorkingFile != null && oldWorkingFile.absolutePath != inspect.unlockedWorkingFile.absolutePath) {
+                    oldWorkingFile.delete()
+                }
                 val mergedPages = if (inspect.pages.size == renderedPages.size) {
                     inspect.pages
                 } else {
@@ -489,6 +495,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 zoomScale = 1f
                 searchMatches = emptyList()
                 activeMatchIndex = -1
+                isSearchOpen = false
                 hasDocument = true
                 renderRevision++
 
