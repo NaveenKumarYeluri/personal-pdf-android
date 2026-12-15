@@ -771,25 +771,53 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             runBusy("Preparing image...") {
                 val imgFile = File(workDir, "img_${newItemId()}.png")
-                withContext(Dispatchers.IO) {
-                    val decoded = appContext.contentResolver.openInputStream(uri)?.use { input ->
-                        BitmapFactory.decodeStream(input)
-                    } ?: throw IllegalStateException("Unable to decode selected image.")
-                    val longest = maxOf(decoded.width, decoded.height)
-                    val scaled = if (longest > 1600) {
-                        val ratio = 1600f / longest.toFloat()
-                        Bitmap.createScaledBitmap(
-                            decoded,
-                            (decoded.width * ratio).toInt().coerceAtLeast(1),
-                            (decoded.height * ratio).toInt().coerceAtLeast(1),
-                            true
-                        )
-                    } else {
-                        decoded
+                try {
+                    withContext(Dispatchers.IO) {
+                        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                        appContext.contentResolver.openInputStream(uri)?.use { input ->
+                            BitmapFactory.decodeStream(input, null, bounds)
+                        } ?: throw IllegalStateException("Unable to read selected image.")
+                        val maxSrc = maxOf(bounds.outWidth, bounds.outHeight)
+                        if (maxSrc <= 0) throw IllegalStateException("Unable to decode selected image.")
+                        var sample = 1
+                        while (maxSrc / (sample * 2) >= 1600) {
+                            sample *= 2
+                        }
+                        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+                        val decoded = appContext.contentResolver.openInputStream(uri)?.use { input ->
+                            BitmapFactory.decodeStream(input, null, opts)
+                        } ?: throw IllegalStateException("Unable to decode selected image.")
+                        val longest = maxOf(decoded.width, decoded.height)
+                        val scaled = if (longest > 1600) {
+                            val ratio = 1600f / longest.toFloat()
+                            try {
+                                Bitmap.createScaledBitmap(
+                                    decoded,
+                                    (decoded.width * ratio).toInt().coerceAtLeast(1),
+                                    (decoded.height * ratio).toInt().coerceAtLeast(1),
+                                    true
+                                )
+                            } catch (t: Throwable) {
+                                decoded.recycle()
+                                throw t
+                            }
+                        } else {
+                            decoded
+                        }
+                        if (scaled !== decoded) {
+                            decoded.recycle()
+                        }
+                        try {
+                            FileOutputStream(imgFile).use { out ->
+                                scaled.compress(Bitmap.CompressFormat.PNG, 95, out)
+                            }
+                        } finally {
+                            scaled.recycle()
+                        }
                     }
-                    FileOutputStream(imgFile).use { out ->
-                        scaled.compress(Bitmap.CompressFormat.PNG, 95, out)
-                    }
+                } catch (t: Throwable) {
+                    imgFile.delete()
+                    throw t
                 }
                 toolOptions = toolOptions.copy(
                     activeTool = ToolMode.IMAGE,
@@ -815,11 +843,12 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         var halfW = 0.14f
         var halfH = 0.045f
         if ((isSig || isImg) && mediaPath != null) {
-            val bmp = SignatureProcessor.loadBitmap(mediaPath)
-            if (bmp != null && bmp.width > 0 && bmp.height > 0) {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(mediaPath, bounds)
+            if (bounds.outWidth > 0 && bounds.outHeight > 0) {
                 val pageInfo = pages.getOrNull(pageIndex)
                 val pageAspect = pageInfo?.aspectRatio ?: 0.707f
-                val imgAspect = bmp.width.toFloat() / bmp.height.toFloat()
+                val imgAspect = bounds.outWidth.toFloat() / bounds.outHeight.toFloat()
                 halfW = if (isImg) 0.22f else 0.16f
                 halfH = (halfW * pageAspect / imgAspect).coerceIn(0.03f, 0.28f)
             }
