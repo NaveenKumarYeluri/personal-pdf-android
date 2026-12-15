@@ -734,6 +734,16 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                                 fontWeight = FontWeight.SemiBold,
                                                 modifier = Modifier.clickable { showPageJumpDialog = true }
                                             )
+                                            if (kotlin.math.abs(viewModel.zoomScale - 1f) > 0.03f) {
+                                                Text(
+                                                    text = "${(viewModel.zoomScale * 100).toInt()}%",
+                                                    style = MaterialTheme.typography.labelMedium,
+                                                    color = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier
+                                                        .clickable { viewModel.adjustZoom(1f) }
+                                                        .padding(horizontal = 4.dp)
+                                                )
+                                            }
                                             IconButton(
                                                 onClick = { isFullscreen = false },
                                                 modifier = Modifier.size(32.dp)
