@@ -910,12 +910,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         val next = when (current) {
             is ShapeAnnotationItem -> {
                 val moved = if (current.type == ShapeType.LINE || current.type == ShapeType.ARROW) {
-                    NormRect(
-                        left = (current.rect.left + dx).coerceIn(0f, 1f),
-                        top = (current.rect.top + dy).coerceIn(0f, 1f),
-                        right = (current.rect.right + dx).coerceIn(0f, 1f),
-                        bottom = (current.rect.bottom + dy).coerceIn(0f, 1f)
-                    )
+                    current.rect.shiftPreservingDirection(dx, dy)
                 } else {
                     shiftRect(current.rect, dx, dy)
                 }

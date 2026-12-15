@@ -129,6 +129,24 @@ data class NormRect(
             bottom = (newTop + h).coerceAtMost(1f)
         )
     }
+
+    /**
+     * Shift both endpoints by the same clamped delta so lines/arrows keep their angle and length near page edges.
+     */
+    fun shiftPreservingDirection(dx: Float, dy: Float): NormRect {
+        val minX = minOf(left, right).coerceIn(0f, 1f)
+        val maxX = maxOf(left, right).coerceIn(minX, 1f)
+        val minY = minOf(top, bottom).coerceIn(0f, 1f)
+        val maxY = maxOf(top, bottom).coerceIn(minY, 1f)
+        val clampedDx = dx.coerceIn(-minX, 1f - maxX)
+        val clampedDy = dy.coerceIn(-minY, 1f - maxY)
+        return NormRect(
+            left = left + clampedDx,
+            top = top + clampedDy,
+            right = right + clampedDx,
+            bottom = bottom + clampedDy
+        )
+    }
 }
 
 sealed interface SelectableOverlay {

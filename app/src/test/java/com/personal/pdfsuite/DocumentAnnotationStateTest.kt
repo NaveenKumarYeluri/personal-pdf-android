@@ -91,4 +91,16 @@ class DocumentAnnotationStateTest {
         assertTrue(report.contains("Page 3:\n  - Sticky Note (Personal PDF Suite): Check clause"))
         assertTrue(DocumentAnnotationState().formatSummaryReport("").contains("No pending annotations."))
     }
+
+    @Test
+    fun shiftPreservingDirection_keepsArrowVectorAndLengthAtEdges() {
+        val arrow = NormRect(left = 0.8f, top = 0.9f, right = 0.6f, bottom = 0.7f)
+        val shifted = arrow.shiftPreservingDirection(dx = 0.3f, dy = 0.2f)
+        assertEquals(1.0f, shifted.left, 0.001f)
+        assertEquals(1.0f, shifted.top, 0.001f)
+        assertEquals(0.8f, shifted.right, 0.001f)
+        assertEquals(0.8f, shifted.bottom, 0.001f)
+        assertEquals(arrow.right - arrow.left, shifted.right - shifted.left, 0.001f)
+        assertEquals(arrow.bottom - arrow.top, shifted.bottom - shifted.top, 0.001f)
+    }
 }
