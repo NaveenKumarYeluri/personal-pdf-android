@@ -92,7 +92,10 @@ class PdfPrintAdapter(
 
     override fun onFinish() {
         if (deleteOnFinish) {
-            runCatching { pdfFile.delete() }
+            try {
+                pdfFile.delete()
+            } catch (_: Exception) {
+            }
         }
     }
 

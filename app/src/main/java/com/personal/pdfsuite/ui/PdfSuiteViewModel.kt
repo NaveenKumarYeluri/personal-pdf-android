@@ -315,17 +315,18 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     // --- Document Opening / Creation ---
 
     fun openPdfUri(uri: Uri) {
-        runCatching {
+        try {
             appContext.contentResolver.takePersistableUriPermission(
                 uri,
                 Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             )
-        }.onFailure {
-            runCatching {
+        } catch (_: Exception) {
+            try {
                 appContext.contentResolver.takePersistableUriPermission(
                     uri,
                     Intent.FLAG_GRANT_READ_URI_PERMISSION
                 )
+            } catch (_: Exception) {
             }
         }
 
@@ -1833,13 +1834,14 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun resolveDisplayName(uri: Uri): String? {
-        runCatching {
+        try {
             appContext.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
                 if (cursor.moveToFirst()) {
                     val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
                     if (idx >= 0) return cursor.getString(idx)
                 }
             }
+        } catch (_: Exception) {
         }
         return uri.lastPathSegment?.substringAfterLast('/')
     }

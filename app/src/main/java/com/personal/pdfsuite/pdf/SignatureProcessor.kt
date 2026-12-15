@@ -263,7 +263,10 @@ object SignatureProcessor {
     }
 
     fun deleteSignature(entry: SavedSignatureEntry) {
-        runCatching { File(entry.filePath).delete() }
+        try {
+            File(entry.filePath).delete()
+        } catch (_: Exception) {
+        }
     }
 
     fun loadBitmap(path: String): Bitmap? = runCatching {

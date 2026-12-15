@@ -170,7 +170,11 @@ object PdfDocumentProcessor {
             PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
                 if (flattenForms) {
                     doc.documentCatalog?.acroForm?.let { form ->
-                        runCatching { form.flatten() }
+                        try {
+                            form.flatten()
+                        } catch (_: Throwable) {
+                            // Keep saving remaining annotations even if one form field fails to flatten.
+                        }
                     }
                 }
 
@@ -563,13 +567,15 @@ object PdfDocumentProcessor {
                 for (item in updatedFields) {
                     if (item.isReadOnly) continue
                     val field = acroForm.getField(item.qualifiedName) ?: continue
-                    runCatching {
+                    try {
                         when (field) {
                             is PDCheckBox -> if (item.isChecked) field.check() else field.unCheck()
                             is PDTextField -> field.setValue(item.value)
                             is PDChoice -> field.setValue(item.value)
                             else -> field.setValue(item.value)
                         }
+                    } catch (_: Exception) {
+                        // Skip individual malformed or incompatible AcroForm fields.
                     }
                 }
             }

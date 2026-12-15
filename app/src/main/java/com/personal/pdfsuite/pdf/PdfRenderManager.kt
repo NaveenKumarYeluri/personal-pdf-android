@@ -40,7 +40,10 @@ class PdfRenderManager {
             val newRenderer = try {
                 PdfRenderer(newPfd)
             } catch (t: Throwable) {
-                runCatching { newPfd.close() }
+                try {
+                    newPfd.close()
+                } catch (_: Exception) {
+                }
                 throw t
             }
             currentFile = file
@@ -114,8 +117,14 @@ class PdfRenderManager {
     }
 
     private fun closeInternal() {
-        runCatching { renderer?.close() }
-        runCatching { pfd?.close() }
+        try {
+            renderer?.close()
+        } catch (_: Exception) {
+        }
+        try {
+            pfd?.close()
+        } catch (_: Exception) {
+        }
         renderer = null
         pfd = null
         currentFile = null
