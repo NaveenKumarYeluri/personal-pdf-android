@@ -648,6 +648,7 @@ fun PasswordUnlockDialog(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Suppress("DEPRECATION")
 @Composable
 fun WatermarkDialog(
@@ -669,12 +670,34 @@ fun WatermarkDialog(
                     value = text,
                     onValueChange = { text = it },
                     label = { Text("Watermark Text") },
+                    supportingText = if (text.isBlank()) ({ Text("Blank defaults to CONFIDENTIAL") }) else null,
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(top = 4.dp)
+                ) {
+                    listOf("CONFIDENTIAL", "DRAFT", "SAMPLE", "COPY").forEach { preset ->
+                        FilterChip(
+                            selected = text.equals(preset, ignoreCase = true),
+                            onClick = { text = preset },
+                            label = { Text(preset) }
+                        )
+                    }
+                }
                 Spacer(Modifier.height(8.dp))
                 Text("Angle (${angle.toInt()}°)", style = MaterialTheme.typography.labelMedium)
                 Slider(value = angle, onValueChange = { angle = it }, valueRange = -90f..90f)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(-45, 0, 45, 90).forEach { presetDeg ->
+                        FilterChip(
+                            selected = angle.toInt() == presetDeg,
+                            onClick = { angle = presetDeg.toFloat() },
+                            label = { Text("${presetDeg}°") }
+                        )
+                    }
+                }
                 Text("Opacity (${(opacity * 100).toInt()}%)", style = MaterialTheme.typography.labelMedium)
                 Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 0.08f..0.9f)
                 Text("Font Size (${fontSize.toInt()} pt)", style = MaterialTheme.typography.labelMedium)
@@ -711,6 +734,7 @@ fun WatermarkDialog(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun BatesDialog(
+    totalPages: Int = 1,
     onApply: (BatesConfig) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -719,6 +743,15 @@ fun BatesDialog(
     var startNumber by remember { mutableStateOf("1") }
     var fontSize by remember { mutableStateOf("10") }
     var position by remember { mutableStateOf(BatesPosition.BOTTOM_CENTER) }
+
+    val safeStart = startNumber.toIntOrNull()?.coerceAtLeast(1) ?: 1
+    val safeLast = safeStart + (totalPages.coerceAtLeast(1) - 1)
+    val safeFmt = format.ifBlank { "Page {page} of {total}" }
+    val cleanPrefix = prefix.trim()
+    val firstSample = safeFmt.replace("{page}", safeStart.toString()).replace("{total}", safeLast.toString())
+    val lastSample = safeFmt.replace("{page}", safeLast.toString()).replace("{total}", safeLast.toString())
+    val previewFirst = if (cleanPrefix.isNotEmpty()) "$cleanPrefix $firstSample" else firstSample
+    val previewLast = if (cleanPrefix.isNotEmpty()) "$cleanPrefix $lastSample" else lastSample
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -729,9 +762,26 @@ fun BatesDialog(
                     value = format,
                     onValueChange = { format = it },
                     label = { Text("Format ({page}, {total})") },
+                    supportingText = {
+                        Text(
+                            if (totalPages > 1) "Preview: $previewFirst  →  $previewLast" else "Preview: $previewFirst"
+                        )
+                    },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(top = 4.dp)
+                ) {
+                    listOf("Page {page} of {total}", "{page}/{total}", "Page {page}").forEach { preset ->
+                        FilterChip(
+                            selected = format == preset,
+                            onClick = { format = preset },
+                            label = { Text(preset) }
+                        )
+                    }
+                }
                 Spacer(Modifier.height(6.dp))
                 OutlinedTextField(
                     value = prefix,
@@ -1646,6 +1696,7 @@ fun OverlayPropertiesDialog(
                     Slider(
                         value = opacity,
                         onValueChange = { if (!overlay.locked) opacity = it },
+                        enabled = !overlay.locked,
                         valueRange = 0.1f..1f
                     )
                 }
@@ -1654,6 +1705,7 @@ fun OverlayPropertiesDialog(
                     Slider(
                         value = strokeWidth,
                         onValueChange = { if (!overlay.locked) strokeWidth = it },
+                        enabled = !overlay.locked,
                         valueRange = 1f..16f
                     )
                 }
@@ -1662,6 +1714,7 @@ fun OverlayPropertiesDialog(
                     Slider(
                         value = rotation,
                         onValueChange = { if (!overlay.locked) rotation = it },
+                        enabled = !overlay.locked,
                         valueRange = -180f..180f
                     )
                 }

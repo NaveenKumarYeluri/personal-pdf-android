@@ -937,6 +937,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
 
         if (showBatesDialog) {
             BatesDialog(
+                totalPages = viewModel.pages.size.coerceAtLeast(1),
                 onApply = { cfg ->
                     showBatesDialog = false
                     viewModel.applyBatesNumbering(cfg)
