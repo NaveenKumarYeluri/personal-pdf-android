@@ -76,8 +76,10 @@ object LigatureHealer {
     private val spacedTiOnRegex = Regex("""\b([A-Za-z]+[ae])\s+\u019f{1,2}on\b""")
     private val puaStripRegex = Regex("""[\ufffd\u0000\u001f\u007f\uE000-\uF8FF]""")
     private val triggerRegex = Regex("""[\ufffd\u0000\u001f\u007f\?\u00a0\u014c\u014d\u019f\u01ab\uFB00-\uFB06\uE000-\uF8FF]""")
+    private val nonQuestionBadRegex = Regex("""[\ufffd\u0000\u001f\u007f]""")
+    private val anyBadRegex = Regex("""[\ufffd\u0000\u001f\u007f\?]""")
 
-    fun heal(text: String): String {
+    fun heal(text: String, repairQuestionMarks: Boolean = true): String {
         if (text.isEmpty() || !triggerRegex.containsMatchIn(text)) {
             return text
         }
@@ -87,8 +89,14 @@ object LigatureHealer {
                 cleaned = cleaned.replace(bad, repl)
             }
         }
-        if (cleaned.any { it == '\ufffd' || it == '\u0000' || it == '\u001f' || it == '\u007f' || it == '?' }) {
-            for ((regex, repl) in replacements) {
+        val shouldRunHeuristics = if (repairQuestionMarks) {
+            anyBadRegex.containsMatchIn(cleaned)
+        } else {
+            nonQuestionBadRegex.containsMatchIn(cleaned)
+        }
+        if (shouldRunHeuristics) {
+            val rules = if (repairQuestionMarks) replacements else replacementsNoQuestion
+            for ((regex, repl) in rules) {
                 cleaned = regex.replace(cleaned, repl)
             }
         }
@@ -97,11 +105,17 @@ object LigatureHealer {
         return Normalizer.normalize(cleaned, Normalizer.Form.NFC)
     }
 
+    private val replacementsNoQuestion: List<Pair<Regex, String>> by lazy {
+        replacements.map { (regex, repl) ->
+            Regex(regex.pattern.replace(BAD_CHARS, """[\ufffd\u0000\u001f\u007f]"""), regex.options) to repl
+        }
+    }
+
     /**
      * Sanitize text for PDFBox standard Type 1 fonts (WinAnsiEncoding) to avoid encoding exceptions.
      */
     fun toWinAnsiSafe(text: String): String {
-        val healed = heal(text)
+        val healed = heal(text, repairQuestionMarks = false)
         val sb = StringBuilder(healed.length)
         for (ch in healed) {
             when (ch) {

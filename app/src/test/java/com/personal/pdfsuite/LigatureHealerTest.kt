@@ -26,4 +26,11 @@ class LigatureHealerTest {
         val input = "\u201CHello \u2014 World\u201D \u2022 Item\u2026"
         assertEquals("\"Hello - World\" * Item...", LigatureHealer.toWinAnsiSafe(input))
     }
+
+    @Test
+    fun toWinAnsiSafe_preservesUserTypedQuestionMarks() {
+        assertEquals("Why?or when? Ready?No", LigatureHealer.toWinAnsiSafe("Why?or when? Ready?No"))
+        assertEquals("Is it ok? a test", LigatureHealer.toWinAnsiSafe("Is it ok? a test"))
+        assertEquals("official?", LigatureHealer.toWinAnsiSafe("o\uFB03cial?"))
+    }
 }
