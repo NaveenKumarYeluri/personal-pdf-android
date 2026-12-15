@@ -103,4 +103,35 @@ class DocumentAnnotationStateTest {
         assertEquals(arrow.right - arrow.left, shifted.right - shifted.left, 0.001f)
         assertEquals(arrow.bottom - arrow.top, shifted.bottom - shifted.top, 0.001f)
     }
+
+    @Test
+    fun resizeCornerPreservingDirection_movesBottomRightCornerAcrossQuadrants() {
+        // Down-right arrow moves (right, bottom)
+        val dr = NormRect(0.2f, 0.2f, 0.6f, 0.6f).resizeCornerPreservingDirection(0.1f, 0.05f)
+        assertEquals(0.2f, dr.left, 0.001f)
+        assertEquals(0.2f, dr.top, 0.001f)
+        assertEquals(0.7f, dr.right, 0.001f)
+        assertEquals(0.65f, dr.bottom, 0.001f)
+
+        // Up-left arrow moves (left, top) — bottom-right corner of its bbox
+        val ul = NormRect(0.6f, 0.6f, 0.2f, 0.2f).resizeCornerPreservingDirection(0.1f, 0.05f)
+        assertEquals(0.7f, ul.left, 0.001f)
+        assertEquals(0.65f, ul.top, 0.001f)
+        assertEquals(0.2f, ul.right, 0.001f)
+        assertEquals(0.2f, ul.bottom, 0.001f)
+
+        // Down-left arrow moves (left, bottom)
+        val dl = NormRect(0.6f, 0.2f, 0.2f, 0.6f).resizeCornerPreservingDirection(0.1f, 0.05f)
+        assertEquals(0.7f, dl.left, 0.001f)
+        assertEquals(0.2f, dl.top, 0.001f)
+        assertEquals(0.2f, dl.right, 0.001f)
+        assertEquals(0.65f, dl.bottom, 0.001f)
+
+        // Up-right arrow moves (right, top)
+        val ur = NormRect(0.2f, 0.6f, 0.6f, 0.2f).resizeCornerPreservingDirection(0.1f, 0.05f)
+        assertEquals(0.2f, ur.left, 0.001f)
+        assertEquals(0.65f, ur.top, 0.001f)
+        assertEquals(0.7f, ur.right, 0.001f)
+        assertEquals(0.2f, ur.bottom, 0.001f)
+    }
 }

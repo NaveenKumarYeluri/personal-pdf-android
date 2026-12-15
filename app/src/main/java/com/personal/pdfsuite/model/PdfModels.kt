@@ -147,6 +147,18 @@ data class NormRect(
             bottom = bottom + clampedDy
         )
     }
+
+    /**
+     * Adjust the endpoint sitting at the bottom-right corner of this line/arrow's bounding box
+     * so dragging the bottom-right handle never flips direction across quadrants.
+     */
+    fun resizeCornerPreservingDirection(dw: Float, dh: Float): NormRect {
+        val newLeft = if (left > right) (left + dw).coerceIn(0.01f, 0.99f) else left
+        val newRight = if (right >= left) (right + dw).coerceIn(0.01f, 0.99f) else right
+        val newTop = if (top > bottom) (top + dh).coerceIn(0.01f, 0.99f) else top
+        val newBottom = if (bottom >= top) (bottom + dh).coerceIn(0.01f, 0.99f) else bottom
+        return NormRect(newLeft, newTop, newRight, newBottom)
+    }
 }
 
 sealed interface SelectableOverlay {

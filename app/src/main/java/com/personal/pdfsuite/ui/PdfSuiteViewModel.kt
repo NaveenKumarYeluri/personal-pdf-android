@@ -954,7 +954,18 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         }
         annotations = when (current) {
             is ShapeAnnotationItem -> annotations.copy(
-                shapes = annotations.shapes.map { if (it.id == id) it.copy(rect = resizeRect(it.rect)) else it }
+                shapes = annotations.shapes.map {
+                    if (it.id == id) {
+                        val resized = if (it.type == ShapeType.LINE || it.type == ShapeType.ARROW) {
+                            it.rect.resizeCornerPreservingDirection(dw, dh)
+                        } else {
+                            resizeRect(it.rect)
+                        }
+                        it.copy(rect = resized)
+                    } else {
+                        it
+                    }
+                }
             )
             is FloatingTextItem -> annotations.copy(
                 textBoxes = annotations.textBoxes.map { if (it.id == id) it.copy(rect = resizeRect(it.rect)) else it }
