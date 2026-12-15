@@ -133,6 +133,7 @@ import com.personal.pdfsuite.model.TextBoxAlign
 import com.personal.pdfsuite.model.ToolMode
 import com.personal.pdfsuite.model.ToolOptions
 import com.personal.pdfsuite.model.WatermarkConfig
+import com.personal.pdfsuite.pdf.PdfCoordinateMapper
 import com.personal.pdfsuite.pdf.SplitOutputFile
 
 val ColorSwatches = listOf(
@@ -796,6 +797,15 @@ fun SplitDialog(
     var rangeSpec by remember { mutableStateOf(if (totalPages > 1) "1-1, 2-$totalPages" else "1") }
     var pagesPerChunk by remember { mutableStateOf("1") }
 
+    val rangePreview = remember(rangeSpec, totalPages) {
+        runCatching { PdfCoordinateMapper.parsePageRanges(rangeSpec, totalPages) }
+    }
+    val rangeError = rangePreview.exceptionOrNull()?.message
+    val rangeCount = rangePreview.getOrNull()?.size ?: 0
+    val chunkValue = pagesPerChunk.toIntOrNull()?.takeIf { it >= 1 }
+    val chunkCount = if (chunkValue != null && totalPages > 0) (totalPages + chunkValue - 1) / chunkValue else 0
+    val canSplit = if (byRanges) (rangeError == null && rangeCount > 0) else (chunkValue != null && totalPages > 0)
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Split PDF ($totalPages pages)") },
@@ -810,6 +820,12 @@ fun SplitDialog(
                         value = rangeSpec,
                         onValueChange = { rangeSpec = it },
                         label = { Text("Page ranges") },
+                        isError = rangeError != null,
+                        supportingText = {
+                            Text(
+                                rangeError ?: "Will create $rangeCount PDF file${if (rangeCount == 1) "" else "s"}"
+                            )
+                        },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -820,10 +836,32 @@ fun SplitDialog(
                     Text("Split every N pages")
                 }
                 if (!byRanges) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(vertical = 4.dp)
+                    ) {
+                        listOf(1, 2, 5, 10).forEach { preset ->
+                            FilterChip(
+                                selected = chunkValue == preset,
+                                onClick = { pagesPerChunk = preset.toString() },
+                                label = { Text("$preset") }
+                            )
+                        }
+                    }
                     OutlinedTextField(
                         value = pagesPerChunk,
                         onValueChange = { pagesPerChunk = it.filter(Char::isDigit) },
                         label = { Text("Pages per file") },
+                        isError = chunkValue == null,
+                        supportingText = {
+                            Text(
+                                if (chunkValue == null) {
+                                    "Enter 1 or more pages per file"
+                                } else {
+                                    "Will create $chunkCount PDF file${if (chunkCount == 1) "" else "s"}"
+                                }
+                            )
+                        },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -832,9 +870,12 @@ fun SplitDialog(
             }
         },
         confirmButton = {
-            Button(onClick = {
-                onSplit(byRanges, rangeSpec, pagesPerChunk.toIntOrNull()?.coerceAtLeast(1) ?: 1)
-            }) { Text("Split") }
+            Button(
+                enabled = canSplit,
+                onClick = {
+                    onSplit(byRanges, rangeSpec, chunkValue ?: 1)
+                }
+            ) { Text("Split") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
