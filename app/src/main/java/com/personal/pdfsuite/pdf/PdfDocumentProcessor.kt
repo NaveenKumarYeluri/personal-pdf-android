@@ -240,41 +240,53 @@ object PdfDocumentProcessor {
                     pageIndex = pageIdx,
                     targetWidthPx = 2100
                 )
-                val mutableBmp = if (rendered.isMutable) rendered else rendered.copy(Bitmap.Config.ARGB_8888, true)
-                val canvas = Canvas(mutableBmp)
-                val paint = Paint().apply {
-                    color = Color.BLACK
-                    style = Paint.Style.FILL
+                val mutableBmp = try {
+                    if (rendered.isMutable) rendered else rendered.copy(Bitmap.Config.ARGB_8888, true)
+                } catch (t: Throwable) {
+                    rendered.recycle()
+                    throw t
                 }
-                for (mask in pageMasks) {
-                    val nr = mask.rect.normalized()
-                    canvas.drawRect(
-                        nr.left * mutableBmp.width,
-                        nr.top * mutableBmp.height,
-                        nr.right * mutableBmp.width,
-                        nr.bottom * mutableBmp.height,
-                        paint
-                    )
+                if (mutableBmp !== rendered) {
+                    rendered.recycle()
                 }
+                try {
+                    val canvas = Canvas(mutableBmp)
+                    val paint = Paint().apply {
+                        color = Color.BLACK
+                        style = Paint.Style.FILL
+                    }
+                    for (mask in pageMasks) {
+                        val nr = mask.rect.normalized()
+                        canvas.drawRect(
+                            nr.left * mutableBmp.width,
+                            nr.top * mutableBmp.height,
+                            nr.right * mutableBmp.width,
+                            nr.bottom * mutableBmp.height,
+                            paint
+                        )
+                    }
 
-                val page = doc.getPage(pageIdx)
-                val bounds = pageBoxBounds(page)
-                val visW = bounds.visualWidthPt
-                val visH = bounds.visualHeightPt
-                page.rotation = 0
-                page.mediaBox = PDRectangle(visW, visH)
-                page.cropBox = PDRectangle(visW, visH)
-                page.annotations.clear()
+                    val page = doc.getPage(pageIdx)
+                    val bounds = pageBoxBounds(page)
+                    val visW = bounds.visualWidthPt
+                    val visH = bounds.visualHeightPt
+                    page.rotation = 0
+                    page.mediaBox = PDRectangle(visW, visH)
+                    page.cropBox = PDRectangle(visW, visH)
+                    page.annotations.clear()
 
-                val pdImage = LosslessFactory.createFromImage(doc, mutableBmp)
-                PDPageContentStream(
-                    doc,
-                    page,
-                    PDPageContentStream.AppendMode.OVERWRITE,
-                    true,
-                    true
-                ).use { cs ->
-                    cs.drawImage(pdImage, 0f, 0f, visW, visH)
+                    val pdImage = LosslessFactory.createFromImage(doc, mutableBmp)
+                    PDPageContentStream(
+                        doc,
+                        page,
+                        PDPageContentStream.AppendMode.OVERWRITE,
+                        true,
+                        true
+                    ).use { cs ->
+                        cs.drawImage(pdImage, 0f, 0f, visW, visH)
+                    }
+                } finally {
+                    mutableBmp.recycle()
                 }
             }
             doc.save(outputFile)
