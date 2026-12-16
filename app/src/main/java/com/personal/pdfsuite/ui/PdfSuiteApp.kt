@@ -1750,6 +1750,7 @@ private fun AppNavigationDrawerContent(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .clickable { viewModel.toggleNightPaperMode() }
                                 .padding(horizontal = 16.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.SpaceBetween
