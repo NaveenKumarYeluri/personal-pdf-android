@@ -593,7 +593,7 @@ fun PdfPageCanvas(
                         }
                     )
                     .clickable(enabled = toolOptions.activeTool == ToolMode.READ) {
-                        if (isSelected) onEditFloatingText(box) else onSelectOverlay(box.id)
+                        if (isSelected && !box.locked) onEditFloatingText(box) else onSelectOverlay(box.id)
                     }
                     .padding(2.dp)
             ) {
@@ -628,7 +628,7 @@ fun PdfPageCanvas(
                     .offset { IntOffset(xPx, yPx) }
                     .size(iconSize)
                     .clickable(enabled = toolOptions.activeTool == ToolMode.READ) {
-                        if (isSelected) onOpenStickyNote(note) else onSelectOverlay(note.id)
+                        if (isSelected && !note.locked) onOpenStickyNote(note) else onSelectOverlay(note.id)
                     },
                 shape = CircleShape,
                 color = Color(note.colorArgb),

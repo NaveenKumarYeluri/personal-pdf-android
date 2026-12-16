@@ -1110,6 +1110,10 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     fun editSelectedOverlay() {
         val id = selectedOverlayId ?: return
         val item = findOverlayById(id) ?: return
+        if (item.locked) {
+            showMessage("Unlock this item to edit it")
+            return
+        }
         when (item) {
             is StickyNoteItem -> editingNote = item
             is FloatingTextItem -> editingTextBox = item
