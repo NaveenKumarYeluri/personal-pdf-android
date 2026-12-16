@@ -511,14 +511,20 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             PdfDocumentProcessor.inspectAndPrepareWorkingFile(newWorkingFile, newWorkingFile, null)
         }
         if (inspect is InspectResult.Success) {
-            renderManager.close()
             val oldFile = workingFile
+            val renderedPages = try {
+                renderManager.openDocument(newWorkingFile)
+            } catch (t: Throwable) {
+                if (oldFile?.absolutePath != newWorkingFile.absolutePath) {
+                    newWorkingFile.delete()
+                }
+                throw t
+            }
             if (oldFile != null && oldFile.absolutePath != newWorkingFile.absolutePath) {
                 oldFile.delete()
             }
-            renderManager.openDocument(newWorkingFile)
             workingFile = newWorkingFile
-            pages = inspect.pages
+            pages = if (inspect.pages.size == renderedPages.size) inspect.pages else renderedPages
             metadata = inspect.metadata
             outline = inspect.outline
             pageTexts = inspect.pageTexts
