@@ -1607,6 +1607,26 @@ fun ConfirmDeletePageDialog(
 }
 
 @Composable
+fun ConfirmCloseDocumentDialog(
+    documentName: String,
+    onDiscardAndClose: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Discard Unsaved Changes?") },
+        text = { Text("\"$documentName\" has unsaved edits. Closing now will discard them.") },
+        confirmButton = {
+            Button(
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                onClick = onDiscardAndClose
+            ) { Text("Discard & Close") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
 fun AboutDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,

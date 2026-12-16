@@ -148,6 +148,7 @@ import com.personal.pdfsuite.model.ToolMode
 import com.personal.pdfsuite.ui.components.AboutDialog
 import com.personal.pdfsuite.ui.components.AnnotateBottomSheet
 import com.personal.pdfsuite.ui.components.BatesDialog
+import com.personal.pdfsuite.ui.components.ConfirmCloseDocumentDialog
 import com.personal.pdfsuite.ui.components.ConfirmDeletePageDialog
 import com.personal.pdfsuite.ui.components.ConfirmRedactionDialog
 import com.personal.pdfsuite.ui.components.CustomStampDialog
@@ -201,6 +202,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showPageJumpDialog by remember { mutableStateOf(false) }
     var showConfirmRedactions by remember { mutableStateOf(false) }
     var showConfirmDeletePage by remember { mutableStateOf(false) }
+    var showConfirmCloseDoc by remember { mutableStateOf(false) }
     var showBookmarkPrompt by remember { mutableStateOf(false) }
     var showOverlayProperties by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
@@ -467,7 +469,11 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                             leadingIcon = { Icon(Icons.Filled.Close, null) },
                                             onClick = {
                                                 showOverflowMenu = false
-                                                viewModel.closeDocument()
+                                                if (viewModel.isDirty) {
+                                                    showConfirmCloseDoc = true
+                                                } else {
+                                                    viewModel.closeDocument()
+                                                }
                                             }
                                         )
                                     }
@@ -1055,6 +1061,17 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     viewModel.deleteCurrentPage()
                 },
                 onDismiss = { showConfirmDeletePage = false }
+            )
+        }
+
+        if (showConfirmCloseDoc) {
+            ConfirmCloseDocumentDialog(
+                documentName = viewModel.displayName,
+                onDiscardAndClose = {
+                    showConfirmCloseDoc = false
+                    viewModel.closeDocument()
+                },
+                onDismiss = { showConfirmCloseDoc = false }
             )
         }
 
