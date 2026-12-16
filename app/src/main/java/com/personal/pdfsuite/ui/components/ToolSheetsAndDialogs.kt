@@ -1148,10 +1148,10 @@ fun MetadataDialog(
     onSave: (DocumentMetadata) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var title by remember { mutableStateOf(metadata.title) }
-    var author by remember { mutableStateOf(metadata.author) }
-    var subject by remember { mutableStateOf(metadata.subject) }
-    var keywords by remember { mutableStateOf(metadata.keywords) }
+    var title by remember(metadata) { mutableStateOf(metadata.title) }
+    var author by remember(metadata) { mutableStateOf(metadata.author) }
+    var subject by remember(metadata) { mutableStateOf(metadata.subject) }
+    var keywords by remember(metadata) { mutableStateOf(metadata.keywords) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1250,13 +1250,13 @@ fun FloatingTextDialog(
     onSave: (FloatingTextItem) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var text by remember { mutableStateOf(initial.text) }
-    var fontFamily by remember { mutableStateOf(initial.fontFamily) }
-    var fontSize by remember { mutableFloatStateOf(initial.fontSizePt) }
-    var isBold by remember { mutableStateOf(initial.isBold) }
-    var isItalic by remember { mutableStateOf(initial.isItalic) }
-    var align by remember { mutableStateOf(initial.align) }
-    var colorArgb by remember { mutableLongStateOf(initial.colorArgb) }
+    var text by remember(initial.id) { mutableStateOf(initial.text) }
+    var fontFamily by remember(initial.id) { mutableStateOf(initial.fontFamily) }
+    var fontSize by remember(initial.id) { mutableFloatStateOf(initial.fontSizePt) }
+    var isBold by remember(initial.id) { mutableStateOf(initial.isBold) }
+    var isItalic by remember(initial.id) { mutableStateOf(initial.isItalic) }
+    var align by remember(initial.id) { mutableStateOf(initial.align) }
+    var colorArgb by remember(initial.id) { mutableLongStateOf(initial.colorArgb) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1277,12 +1277,16 @@ fun FloatingTextDialog(
                         FilterChip(selected = fontFamily == f, onClick = { fontFamily = f }, label = { Text(f) })
                     }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    FilterChip(selected = isBold, onClick = { isBold = !isBold }, label = { Icon(Icons.Filled.FormatBold, null) })
-                    FilterChip(selected = isItalic, onClick = { isItalic = !isItalic }, label = { Icon(Icons.Filled.FormatItalic, null) })
-                    FilterChip(selected = align == TextBoxAlign.LEFT, onClick = { align = TextBoxAlign.LEFT }, label = { Icon(Icons.AutoMirrored.Filled.FormatAlignLeft, null) })
-                    FilterChip(selected = align == TextBoxAlign.CENTER, onClick = { align = TextBoxAlign.CENTER }, label = { Icon(Icons.Filled.FormatAlignCenter, null) })
-                    FilterChip(selected = align == TextBoxAlign.RIGHT, onClick = { align = TextBoxAlign.RIGHT }, label = { Icon(Icons.AutoMirrored.Filled.FormatAlignRight, null) })
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState())
+                ) {
+                    FilterChip(selected = isBold, onClick = { isBold = !isBold }, label = { Icon(Icons.Filled.FormatBold, contentDescription = "Bold") })
+                    FilterChip(selected = isItalic, onClick = { isItalic = !isItalic }, label = { Icon(Icons.Filled.FormatItalic, contentDescription = "Italic") })
+                    FilterChip(selected = align == TextBoxAlign.LEFT, onClick = { align = TextBoxAlign.LEFT }, label = { Icon(Icons.AutoMirrored.Filled.FormatAlignLeft, contentDescription = "Align left") })
+                    FilterChip(selected = align == TextBoxAlign.CENTER, onClick = { align = TextBoxAlign.CENTER }, label = { Icon(Icons.Filled.FormatAlignCenter, contentDescription = "Align center") })
+                    FilterChip(selected = align == TextBoxAlign.RIGHT, onClick = { align = TextBoxAlign.RIGHT }, label = { Icon(Icons.AutoMirrored.Filled.FormatAlignRight, contentDescription = "Align right") })
                 }
                 Text("Size: ${fontSize.toInt()} pt", style = MaterialTheme.typography.labelMedium)
                 @Suppress("DEPRECATION")
@@ -1324,9 +1328,9 @@ fun StickyNoteDialog(
     onSave: (StickyNoteItem) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var text by remember { mutableStateOf(initial.text) }
-    var author by remember { mutableStateOf(initial.author) }
-    var colorArgb by remember { mutableLongStateOf(initial.colorArgb) }
+    var text by remember(initial.id) { mutableStateOf(initial.text) }
+    var author by remember(initial.id) { mutableStateOf(initial.author) }
+    var colorArgb by remember(initial.id) { mutableLongStateOf(initial.colorArgb) }
     val noteColors = listOf(0xFFFACC15L, 0xFF60A5FAL, 0xFF4ADE80L, 0xFFF472B6L)
 
     AlertDialog(
