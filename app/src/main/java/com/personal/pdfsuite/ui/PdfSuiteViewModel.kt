@@ -1628,9 +1628,11 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 val outFile = bakeFinalForSave(currentFile)
                 val wrote = withContext(Dispatchers.IO) {
                     runCatching {
-                        appContext.contentResolver.openOutputStream(targetUri, "wt")?.use { out ->
+                        val stream = appContext.contentResolver.openOutputStream(targetUri, "wt")
+                            ?: return@runCatching false
+                        stream.use { out ->
                             FileInputStream(outFile).use { input -> input.copyTo(out) }
-                        } ?: false
+                        }
                         true
                     }.getOrDefault(false)
                 }
@@ -1646,7 +1648,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                     pendingSaveUpdatesCurrentDoc = true
                     pendingSaveFileForCreateDoc = outFile
                     pendingCreateDocMime = "application/pdf"
-                    pendingCreateDocTitle = displayName.ifBlank { "document.pdf" }
+                    pendingCreateDocTitle = PdfFileNames.sanitize(displayName, "document.pdf")
                 }
             }
         }
