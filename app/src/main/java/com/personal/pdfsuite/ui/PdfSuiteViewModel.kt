@@ -618,6 +618,15 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         customBookmarks = customBookmarks.filterNot { it.id == id }
     }
 
+    fun renameCustomBookmark(id: String, newTitle: String) {
+        val clean = newTitle.trim()
+        if (clean.isEmpty()) return
+        customBookmarks = customBookmarks.map {
+            if (it.id == id) it.copy(title = clean) else it
+        }
+        showMessage("Bookmark renamed")
+    }
+
     // --- Annotation Mutations & Undo/Redo ---
 
     private fun pushState(newState: DocumentAnnotationState) {

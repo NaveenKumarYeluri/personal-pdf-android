@@ -204,6 +204,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showConfirmDeletePage by remember { mutableStateOf(false) }
     var showConfirmCloseDoc by remember { mutableStateOf(false) }
     var showBookmarkPrompt by remember { mutableStateOf(false) }
+    var renamingBookmark by remember { mutableStateOf<com.personal.pdfsuite.model.OutlineNode?>(null) }
     var showOverlayProperties by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
     var isFullscreen by remember { mutableStateOf(false) }
@@ -325,6 +326,9 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     },
                     onAddBookmark = {
                         showBookmarkPrompt = true
+                    },
+                    onRenameBookmark = { node ->
+                        renamingBookmark = node
                     },
                     onShareAnnotationsSummary = {
                         scope.launch { drawerState.close() }
@@ -1101,6 +1105,35 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
             )
         }
 
+        renamingBookmark?.let { target ->
+            var bmTitle by remember(target.id) { mutableStateOf(target.title) }
+            AlertDialog(
+                onDismissRequest = { renamingBookmark = null },
+                title = { Text("Rename Bookmark") },
+                text = {
+                    OutlinedTextField(
+                        value = bmTitle,
+                        onValueChange = { bmTitle = it },
+                        label = { Text("Bookmark Label") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                },
+                confirmButton = {
+                    Button(
+                        enabled = bmTitle.isNotBlank(),
+                        onClick = {
+                            viewModel.renameCustomBookmark(target.id, bmTitle)
+                            renamingBookmark = null
+                        }
+                    ) { Text("Save") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { renamingBookmark = null }) { Text("Cancel") }
+                }
+            )
+        }
+
         if (showAboutDialog) {
             AboutDialog(onDismiss = { showAboutDialog = false })
         }
@@ -1501,6 +1534,7 @@ private fun AppNavigationDrawerContent(
     onLoadSample: () -> Unit,
     onOpenMerge: () -> Unit,
     onAddBookmark: () -> Unit,
+    onRenameBookmark: (com.personal.pdfsuite.model.OutlineNode) -> Unit,
     onShareAnnotationsSummary: () -> Unit,
     onOpenMetadata: () -> Unit,
     onOpenAbout: () -> Unit
@@ -1634,8 +1668,19 @@ private fun AppNavigationDrawerContent(
                                         },
                                         trailingContent = if (node.isCustomBookmark) {
                                             {
-                                                IconButton(onClick = { viewModel.removeCustomBookmark(node.id) }) {
-                                                    Icon(Icons.Filled.Delete, "Delete bookmark", Modifier.size(18.dp))
+                                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                                    IconButton(
+                                                        onClick = { onRenameBookmark(node) },
+                                                        modifier = Modifier.size(32.dp)
+                                                    ) {
+                                                        Icon(Icons.Filled.Edit, "Rename bookmark", Modifier.size(16.dp))
+                                                    }
+                                                    IconButton(
+                                                        onClick = { viewModel.removeCustomBookmark(node.id) },
+                                                        modifier = Modifier.size(32.dp)
+                                                    ) {
+                                                        Icon(Icons.Filled.Delete, "Delete bookmark", Modifier.size(18.dp))
+                                                    }
                                                 }
                                             }
                                         } else null,
