@@ -134,4 +134,17 @@ class DocumentAnnotationStateTest {
         assertEquals(0.7f, ur.right, 0.001f)
         assertEquals(0.2f, ur.bottom, 0.001f)
     }
+
+    @Test
+    fun documentTextStats_countsWordsAndTrimmedCharsAcrossPages() {
+        val stats = DocumentTextStats.fromPageTexts(
+            listOf("  Hello   world\nPDF ", "   ", "One\ttwo\nthree")
+        )
+        assertEquals(5, stats.wordCount)
+        assertEquals("Hello   world\nPDF".length + "One\ttwo\nthree".length, stats.charCount)
+
+        val empty = DocumentTextStats.fromPageTexts(emptyList())
+        assertEquals(0, empty.wordCount)
+        assertEquals(0, empty.charCount)
+    }
 }

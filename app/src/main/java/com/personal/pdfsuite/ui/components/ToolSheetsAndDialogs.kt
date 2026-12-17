@@ -1152,6 +1152,9 @@ fun ProtectPdfDialog(
 @Composable
 fun MetadataDialog(
     metadata: DocumentMetadata,
+    wordCount: Int = 0,
+    charCount: Int = 0,
+    linkCount: Int = 0,
     onSave: (DocumentMetadata) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -1167,6 +1170,11 @@ fun MetadataDialog(
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 Text(
                     text = "${metadata.pageCount} pages • ${com.personal.pdfsuite.pdf.PdfFileNames.formatFileSize(metadata.fileSizeBytes)} • Encrypted: ${if (metadata.isEncrypted) "Yes" else "No"}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = "Words: $wordCount • Characters: $charCount • Links: $linkCount",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

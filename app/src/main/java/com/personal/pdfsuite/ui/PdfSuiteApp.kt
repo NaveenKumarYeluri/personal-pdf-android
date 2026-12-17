@@ -1016,8 +1016,14 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
         }
 
         if (showMetadataDialog) {
+            val stats = remember(viewModel.pageTexts) {
+                com.personal.pdfsuite.model.DocumentTextStats.fromPageTexts(viewModel.pageTexts.map { it.plainText })
+            }
             MetadataDialog(
                 metadata = viewModel.metadata,
+                wordCount = stats.wordCount,
+                charCount = stats.charCount,
+                linkCount = viewModel.pageLinks.size,
                 onSave = { updated ->
                     showMetadataDialog = false
                     viewModel.updateMetadata(updated)

@@ -463,6 +463,27 @@ data class DocumentMetadata(
     val fileSizeBytes: Long = 0L
 )
 
+data class DocumentTextStats(
+    val wordCount: Int,
+    val charCount: Int
+) {
+    companion object {
+        private val WHITESPACE = Regex("""\s+""")
+
+        fun fromPageTexts(pageTexts: List<String>): DocumentTextStats {
+            var words = 0
+            var chars = 0
+            for (text in pageTexts) {
+                val trimmed = text.trim()
+                if (trimmed.isEmpty()) continue
+                chars += trimmed.length
+                words += trimmed.split(WHITESPACE).count { it.isNotEmpty() }
+            }
+            return DocumentTextStats(wordCount = words, charCount = chars)
+        }
+    }
+}
+
 data class PageOperation(
     val originalIndex: Int?, // null => insert blank A4 page
     val rotationDelta: Int = 0,
