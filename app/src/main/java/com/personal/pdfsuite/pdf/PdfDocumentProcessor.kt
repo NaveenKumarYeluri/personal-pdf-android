@@ -1044,11 +1044,27 @@ object PdfDocumentProcessor {
             val p = pts.first()
             cs.moveTo(p.x, p.y)
             cs.lineTo(p.x + 0.1f, p.y + 0.1f)
+        } else if (pts.size == 2) {
+            cs.moveTo(pts[0].x, pts[0].y)
+            cs.lineTo(pts[1].x, pts[1].y)
         } else {
-            cs.moveTo(pts.first().x, pts.first().y)
+            var curX = pts[0].x
+            var curY = pts[0].y
+            cs.moveTo(curX, curY)
             for (i in 1 until pts.size) {
-                cs.lineTo(pts[i].x, pts[i].y)
+                val ctrlX = pts[i - 1].x
+                val ctrlY = pts[i - 1].y
+                val midX = (ctrlX + pts[i].x) * 0.5f
+                val midY = (ctrlY + pts[i].y) * 0.5f
+                val c1x = curX + (2f / 3f) * (ctrlX - curX)
+                val c1y = curY + (2f / 3f) * (ctrlY - curY)
+                val c2x = midX + (2f / 3f) * (ctrlX - midX)
+                val c2y = midY + (2f / 3f) * (ctrlY - midY)
+                cs.curveTo(c1x, c1y, c2x, c2y, midX, midY)
+                curX = midX
+                curY = midY
             }
+            cs.lineTo(pts.last().x, pts.last().y)
         }
         cs.stroke()
         cs.restoreGraphicsState()
