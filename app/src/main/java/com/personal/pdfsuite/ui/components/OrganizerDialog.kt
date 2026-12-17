@@ -370,6 +370,24 @@ fun OrganizerDialog(
                                         )
                                     }
 
+                                    val normRot = ((card.op.rotationDelta % 360) + 360) % 360
+                                    if (normRot != 0) {
+                                        Surface(
+                                            shape = RoundedCornerShape(8.dp),
+                                            color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.92f),
+                                            modifier = Modifier
+                                                .align(Alignment.TopStart)
+                                                .padding(4.dp)
+                                        ) {
+                                            Text(
+                                                text = "${normRot}°",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 1.dp)
+                                            )
+                                        }
+                                    }
+
                                     if (isSelected) {
                                         Surface(
                                             shape = CircleShape,
