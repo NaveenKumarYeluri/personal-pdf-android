@@ -94,6 +94,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
@@ -559,6 +560,17 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                         )
                     } else {
                         Column(modifier = Modifier.fillMaxSize()) {
+                            if (viewModel.pages.size > 1) {
+                                LinearProgressIndicator(
+                                    progress = {
+                                        ((viewModel.currentPageIndex + 1f) / viewModel.pages.size.toFloat()).coerceIn(0f, 1f)
+                                    },
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .height(2.5.dp),
+                                    trackColor = MaterialTheme.colorScheme.surfaceVariant
+                                )
+                            }
                             // Inline Search Bar
                             AnimatedVisibility(visible = viewModel.isSearchOpen) {
                                 SearchTopPanel(
