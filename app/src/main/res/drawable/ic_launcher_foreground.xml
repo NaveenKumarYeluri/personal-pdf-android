@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:scaleX="0.82"
+        android:scaleY="0.82">
+    <!-- Crisp white document sheet with folded top-right corner, centered inside 66dp safe zone -->
+    <path
+        android:fillColor="#26000000"
+        android:pathData="M36,28 L63,28 L75,40 L75,80 C75,82.2 73.2,84 71,84 L36,84 C33.8,84 32,82.2 32,80 L32,32 C32,29.8 33.8,28 36,28 Z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M35,26 L62,26 L74,38 L74,78 C74,80.2 72.2,82 70,82 L35,82 C32.8,82 31,80.2 31,78 L31,30 C31,27.8 32.8,26 35,26 Z" />
+    <!-- Folded corner flap -->
+    <path
+        android:fillColor="#F1F5F9"
+        android:pathData="M62,26 L74,38 L65,38 C63.3,38 62,36.7 62,35 Z" />
+    <!-- Subtle document text lines -->
+    <path
+        android:fillColor="#CBD5E1"
+        android:pathData="M38,44 h21 a1.5,1.5 0 0 1 0,3 h-21 a1.5,1.5 0 0 1 0,-3 z" />
+    <path
+        android:fillColor="#CBD5E1"
+        android:pathData="M38,51 h28 a1.5,1.5 0 0 1 0,3 h-28 a1.5,1.5 0 0 1 0,-3 z" />
+    <!-- Signature / ink curve accent -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#EA2E3F"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M38,61 C42,56 46,64 50,59 C53,55 56,63 60,59 C62,57 64,59 66,58" />
+    <!-- Bottom PDF ribbon pill -->
+    <path
+        android:fillColor="#EA2E3F"
+        android:pathData="M38,69 h32 a3,3 0 0 1 3,3 v3 a3,3 0 0 1 -3,3 h-32 a3,3 0 0 1 -3,-3 v-3 a3,3 0 0 1 3,-3 z" />
+    <!-- Clean minimalist glyph dots representing PDF bars -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M44,72.2 h6 a1.3,1.3 0 0 1 0,2.6 h-6 a1.3,1.3 0 0 1 0,-2.6 z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M53,72.2 h5 a1.3,1.3 0 0 1 0,2.6 h-5 a1.3,1.3 0 0 1 0,-2.6 z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M61,72.2 h4 a1.3,1.3 0 0 1 0,2.6 h-4 a1.3,1.3 0 0 1 0,-2.6 z" />
+    </group>
+</vector>
