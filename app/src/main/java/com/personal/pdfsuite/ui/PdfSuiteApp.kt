@@ -1264,8 +1264,7 @@ private fun HomeWelcomeView(
                                 Text(entry.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             },
                             supportingContent = {
-                                val sizeKb = (entry.fileSizeBytes / 1024).coerceAtLeast(1)
-                                Text("${sizeKb} KB • ${dateFmt.format(Date(entry.lastOpenedMs))}")
+                                Text("${com.personal.pdfsuite.pdf.PdfFileNames.formatFileSize(entry.fileSizeBytes)} • ${dateFmt.format(Date(entry.lastOpenedMs))}")
                             },
                             leadingContent = {
                                 Icon(Icons.Filled.Description, null, tint = MaterialTheme.colorScheme.primary)

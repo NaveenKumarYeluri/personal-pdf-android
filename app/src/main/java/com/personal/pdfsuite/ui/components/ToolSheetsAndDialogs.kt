@@ -1158,9 +1158,8 @@ fun MetadataDialog(
         title = { Text("Document Properties") },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                val sizeKb = (metadata.fileSizeBytes / 1024).coerceAtLeast(if (metadata.fileSizeBytes > 0) 1L else 0L)
                 Text(
-                    text = "${metadata.pageCount} pages • $sizeKb KB • Encrypted: ${if (metadata.isEncrypted) "Yes" else "No"}",
+                    text = "${metadata.pageCount} pages • ${com.personal.pdfsuite.pdf.PdfFileNames.formatFileSize(metadata.fileSizeBytes)} • Encrypted: ${if (metadata.isEncrypted) "Yes" else "No"}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

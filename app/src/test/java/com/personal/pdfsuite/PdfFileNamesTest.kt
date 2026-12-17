@@ -34,4 +34,13 @@ class PdfFileNamesTest {
         assertEquals("doc", PdfFileNames.stripPdfExtension(".pdf", fallback = "doc"))
         assertEquals("a_b", PdfFileNames.stripPdfExtension("a/b.pdf"))
     }
+
+    @Test
+    fun formatFileSize_formatsBytesKbAndMb() {
+        assertEquals("0 B", PdfFileNames.formatFileSize(0L))
+        assertEquals("<1 KB", PdfFileNames.formatFileSize(512L))
+        assertEquals("1 KB", PdfFileNames.formatFileSize(1024L))
+        assertEquals("41 KB", PdfFileNames.formatFileSize(42_500L))
+        assertEquals("2.5 MB", PdfFileNames.formatFileSize(2_621_440L))
+    }
 }

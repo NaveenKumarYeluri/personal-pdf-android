@@ -1,5 +1,7 @@
 package com.personal.pdfsuite.pdf
 
+import java.util.Locale
+
 object PdfFileNames {
     private val ILLEGAL_CHARS = Regex("""[\\/:*?"<>|\u0000-\u001F]""")
     private val MULTI_UNDERSCORE = Regex("""_+""")
@@ -17,5 +19,14 @@ object PdfFileNames {
     fun stripPdfExtension(raw: String, fallback: String = "document"): String {
         val base = raw.replace(Regex("""\.pdf$""", RegexOption.IGNORE_CASE), "")
         return sanitize(base, fallback)
+    }
+
+    fun formatFileSize(bytes: Long): String {
+        if (bytes <= 0L) return "0 B"
+        if (bytes < 1024L) return "<1 KB"
+        val kb = bytes / 1024.0
+        if (kb < 1024.0) return "${kb.toInt()} KB"
+        val mb = kb / 1024.0
+        return String.format(Locale.US, "%.1f MB", mb)
     }
 }
