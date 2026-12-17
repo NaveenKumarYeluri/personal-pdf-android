@@ -151,6 +151,7 @@ import com.personal.pdfsuite.model.ThemeMode
 import com.personal.pdfsuite.model.ToolMode
 import com.personal.pdfsuite.ui.components.AboutDialog
 import com.personal.pdfsuite.ui.components.AnnotateBottomSheet
+import com.personal.pdfsuite.ui.components.AppLogoBadge
 import com.personal.pdfsuite.ui.components.BatesDialog
 import com.personal.pdfsuite.ui.components.ConfirmCloseDocumentDialog
 import com.personal.pdfsuite.ui.components.ConfirmDeletePageDialog
@@ -1199,20 +1200,7 @@ private fun HomeWelcomeView(
         ) {
             Column(modifier = Modifier.padding(20.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.size(48.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                Icons.Filled.PictureAsPdf,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(28.dp)
-                            )
-                        }
-                    }
+                    AppLogoBadge(size = 48.dp, cornerRadius = 14.dp)
                     Spacer(Modifier.width(14.dp))
                     Column {
                         Text(
@@ -1565,15 +1553,22 @@ private fun AppNavigationDrawerContent(
     var drawerTab by remember { mutableIntStateOf(0) }
     ModalDrawerSheet(modifier = Modifier.width(310.dp)) {
         Column(modifier = Modifier.fillMaxSize()) {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
-                Text("Personal PDF Suite", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Text(
-                    text = if (viewModel.hasDocument) "${viewModel.displayName} (${viewModel.pages.size} pages)" else "No document open",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+            Row(
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AppLogoBadge(size = 38.dp, cornerRadius = 11.dp)
+                Spacer(Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Personal PDF Suite", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = if (viewModel.hasDocument) "${viewModel.displayName} (${viewModel.pages.size} pages)" else "No document open",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
             PrimaryTabRow(selectedTabIndex = drawerTab) {
                 Tab(selected = drawerTab == 0, onClick = { drawerTab = 0 }, text = { Text("Pages") })
