@@ -1971,7 +1971,13 @@ private fun AppNavigationDrawerContent(
                                 onCheckedChange = { viewModel.toggleKeepScreenOn() }
                             )
                         }
-                        Spacer(Modifier.height(6.dp))
+                        TextButton(
+                            onClick = { viewModel.resetReadingPreferences() },
+                            modifier = Modifier.padding(horizontal = 8.dp)
+                        ) {
+                            Text("Reset Reading Preferences")
+                        }
+                        Spacer(Modifier.height(4.dp))
                         HorizontalDivider()
                         ListItem(
                             headlineContent = { Text("Open PDF Document") },

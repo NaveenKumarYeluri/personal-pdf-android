@@ -227,6 +227,21 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         prefs.edit().putBoolean("keep_screen_on", keepScreenOn).apply()
     }
 
+    fun resetReadingPreferences() {
+        themeMode = ThemeMode.LIGHT
+        accentPreset = AccentPreset.CRIMSON
+        nightPaperMode = false
+        keepScreenOn = false
+        zoomScale = 1f
+        prefs.edit()
+            .remove("theme_mode")
+            .remove("accent_key")
+            .remove("night_paper_mode")
+            .remove("keep_screen_on")
+            .apply()
+        showMessage("Reading preferences reset to defaults")
+    }
+
     fun selectTool(mode: ToolMode) {
         if (mode != ToolMode.READ) {
             selectedOverlayId = null
