@@ -11,7 +11,7 @@ A clean, private, touch-first native Android PDF application built with **Kotlin
 
 ## Cloud Build & USB ADB Debugging Workflow
 1. Push changes to GitHub (`main`).
-2. GitHub Actions (`.github/workflows/build-android.yml`) runs unit tests and compiles `app-debug.apk` using **AGP 9.5.3**, **Gradle 9.9.4**, **Kotlin 2.5.0**, **Compose BOM 2026.12.00**, and **Android API 37.1**.
+2. GitHub Actions (`.github/workflows/build-android.yml`) runs unit tests and compiles `app-debug.apk` signed consistently with `app/debug.keystore` using **AGP 9.5.3**, **Gradle 9.9.4**, **Kotlin 2.5.0**, **Compose BOM 2026.12.00**, and **Android API 37.1** (if migrating from an earlier CI build signed with an ephemeral runner key, uninstall once before installing, and future updates will install in-place without conflicts).
 3. Download the `personal-pdf-suite-android-apk` artifact and install directly on a connected phone:
    ```cmd
    gh run download --name personal-pdf-suite-android-apk
