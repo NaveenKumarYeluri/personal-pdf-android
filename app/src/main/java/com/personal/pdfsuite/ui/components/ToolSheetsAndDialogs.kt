@@ -1633,6 +1633,7 @@ fun ConfirmDeletePageDialog(
 @Composable
 fun ConfirmCloseDocumentDialog(
     documentName: String,
+    onSaveAndKeepOpen: () -> Unit,
     onDiscardAndClose: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -1646,7 +1647,12 @@ fun ConfirmCloseDocumentDialog(
                 onClick = onDiscardAndClose
             ) { Text("Discard & Close") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(onClick = onSaveAndKeepOpen) { Text("Save") }
+                TextButton(onClick = onDismiss) { Text("Cancel") }
+            }
+        }
     )
 }
 

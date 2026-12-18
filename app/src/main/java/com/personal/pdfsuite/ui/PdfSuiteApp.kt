@@ -1125,6 +1125,10 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
         if (showConfirmCloseDoc) {
             ConfirmCloseDocumentDialog(
                 documentName = viewModel.displayName,
+                onSaveAndKeepOpen = {
+                    showConfirmCloseDoc = false
+                    viewModel.prepareSaveToSourceOrPrompt()
+                },
                 onDiscardAndClose = {
                     showConfirmCloseDoc = false
                     viewModel.closeDocument()
