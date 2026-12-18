@@ -300,6 +300,16 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         val clamped = pageIdx.coerceIn(0, pages.lastIndex)
         currentPageIndex = clamped
         scrollToPageEvent = clamped to System.nanoTime()
+        saveLastPageForUri(sourceUri?.toString(), clamped)
+    }
+
+    fun updateVisiblePage(pageIdx: Int) {
+        if (!hasDocument || pages.isEmpty() || scrollToPageEvent != null) return
+        val clamped = pageIdx.coerceIn(0, pages.lastIndex)
+        if (clamped != currentPageIndex) {
+            currentPageIndex = clamped
+            saveLastPageForUri(sourceUri?.toString(), clamped)
+        }
     }
 
     fun clearScrollEvent() {
@@ -414,6 +424,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun closeDocument() {
+        saveLastPageForUri(sourceUri?.toString(), currentPageIndex)
         viewModelScope.launch {
             renderManager.close()
             workingFile?.delete()
@@ -524,6 +535,11 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
 
                 if (originUri != null) {
                     recordRecentDocument(originUri.toString(), docName, inspect.metadata.fileSizeBytes)
+                    val savedPage = getSavedLastPage(originUri.toString())
+                    if (savedPage in 1..mergedPages.lastIndex) {
+                        jumpToPage(savedPage)
+                        showMessage("Resumed at page ${savedPage + 1}")
+                    }
                 }
             }
         }
@@ -2011,6 +2027,41 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             )
         }
         prefs.edit().putString("recent_docs_json", arr.toString()).apply()
+    }
+
+    private fun getSavedLastPage(uriStr: String): Int {
+        val raw = prefs.getString("last_pages_json", null) ?: return 0
+        return try {
+            JSONObject(raw).optInt(uriStr, 0)
+        } catch (_: Exception) {
+            0
+        }
+    }
+
+    private fun saveLastPageForUri(uriStr: String?, pageIndex: Int) {
+        if (uriStr.isNullOrBlank()) return
+        val raw = prefs.getString("last_pages_json", null)
+        val map = LinkedHashMap<String, Int>()
+        if (raw != null) {
+            try {
+                val obj = JSONObject(raw)
+                val keys = obj.keys()
+                while (keys.hasNext()) {
+                    val k = keys.next()
+                    map[k] = obj.optInt(k, 0)
+                }
+            } catch (_: Exception) {
+            }
+        }
+        map.remove(uriStr)
+        map[uriStr] = pageIndex.coerceAtLeast(0)
+        while (map.size > 30) {
+            val oldest = map.keys.firstOrNull() ?: break
+            map.remove(oldest)
+        }
+        val out = JSONObject()
+        map.forEach { (k, v) -> out.put(k, v) }
+        prefs.edit().putString("last_pages_json", out.toString()).apply()
     }
 
     override fun onCleared() {

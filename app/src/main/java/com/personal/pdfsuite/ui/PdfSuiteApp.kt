@@ -280,7 +280,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     }
     LaunchedEffect(firstVisiblePage, viewModel.hasDocument) {
         if (viewModel.hasDocument && viewModel.pages.isNotEmpty()) {
-            viewModel.currentPageIndex = firstVisiblePage.coerceIn(0, viewModel.pages.lastIndex)
+            viewModel.updateVisiblePage(firstVisiblePage)
         }
     }
 
