@@ -584,6 +584,12 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         jumpToPage(searchMatches[next].pageIndex)
     }
 
+    fun jumpToSearchMatch(index: Int) {
+        if (index !in searchMatches.indices) return
+        activeMatchIndex = index
+        jumpToPage(searchMatches[index].pageIndex)
+    }
+
     fun toggleCaseSensitive() {
         searchCaseSensitive = !searchCaseSensitive
         if (searchQuery.isNotBlank()) runSearch(searchQuery)

@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,6 +34,7 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -597,11 +599,13 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                     wholeWord = viewModel.searchWholeWord,
                                     matchIndex = viewModel.activeMatchIndex,
                                     matchCount = viewModel.searchMatches.size,
+                                    matches = viewModel.searchMatches,
                                     onQueryChange = { viewModel.runSearch(it) },
                                     onToggleCase = { viewModel.toggleCaseSensitive() },
                                     onToggleWholeWord = { viewModel.toggleWholeWord() },
                                     onPrev = { viewModel.stepSearchMatch(-1) },
                                     onNext = { viewModel.stepSearchMatch(1) },
+                                    onSelectMatch = { viewModel.jumpToSearchMatch(it) },
                                     onClose = { viewModel.closeSearch() }
                                 )
                             }
@@ -1336,13 +1340,17 @@ private fun SearchTopPanel(
     wholeWord: Boolean,
     matchIndex: Int,
     matchCount: Int,
+    matches: List<com.personal.pdfsuite.model.SearchMatch>,
     onQueryChange: (String) -> Unit,
     onToggleCase: () -> Unit,
     onToggleWholeWord: () -> Unit,
     onPrev: () -> Unit,
     onNext: () -> Unit,
+    onSelectMatch: (Int) -> Unit,
     onClose: () -> Unit
 ) {
+    var showMatches by remember(query) { mutableStateOf(false) }
+
     Surface(tonalElevation = 4.dp, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1377,9 +1385,61 @@ private fun SearchTopPanel(
                     Icon(Icons.Filled.Close, contentDescription = "Close Search")
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.horizontalScroll(rememberScrollState())
+            ) {
                 FilterChip(selected = caseSensitive, onClick = onToggleCase, label = { Text("Match Case") })
                 FilterChip(selected = wholeWord, onClick = onToggleWholeWord, label = { Text("Whole Word") })
+                if (matches.isNotEmpty()) {
+                    FilterChip(
+                        selected = showMatches,
+                        onClick = { showMatches = !showMatches },
+                        label = { Text("Matches (${matches.size})") }
+                    )
+                }
+            }
+            if (showMatches && matches.isNotEmpty()) {
+                HorizontalDivider(modifier = Modifier.padding(top = 4.dp))
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 170.dp)
+                ) {
+                    itemsIndexed(matches) { idx, match ->
+                        val isActive = idx == matchIndex
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(
+                                    if (isActive) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                                    else Color.Transparent
+                                )
+                                .clickable {
+                                    onSelectMatch(idx)
+                                    showMatches = false
+                                }
+                                .padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = "P.${match.pageIndex + 1}",
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.width(42.dp)
+                            )
+                            Text(
+                                text = match.snippet.ifBlank { query },
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        if (idx < matches.lastIndex) HorizontalDivider()
+                    }
+                }
             }
         }
     }
