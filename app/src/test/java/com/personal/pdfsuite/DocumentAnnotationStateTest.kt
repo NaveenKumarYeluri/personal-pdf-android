@@ -140,7 +140,7 @@ class DocumentAnnotationStateTest {
         val stats = DocumentTextStats.fromPageTexts(
             listOf("  Hello   world\nPDF ", "   ", "One\ttwo\nthree")
         )
-        assertEquals(5, stats.wordCount)
+        assertEquals(6, stats.wordCount)
         assertEquals("Hello   world\nPDF".length + "One\ttwo\nthree".length, stats.charCount)
 
         val empty = DocumentTextStats.fromPageTexts(emptyList())
