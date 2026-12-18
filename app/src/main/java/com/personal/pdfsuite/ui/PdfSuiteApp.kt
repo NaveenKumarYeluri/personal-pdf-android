@@ -374,7 +374,11 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                             }
                         },
                         title = {
-                            Column {
+                            Column(
+                                modifier = Modifier.clickable(enabled = viewModel.hasDocument) {
+                                    showPageJumpDialog = true
+                                }
+                            ) {
                                 Text(
                                     text = if (viewModel.hasDocument) {
                                         val dirtyPrefix = if (viewModel.isDirty) "* " else ""
