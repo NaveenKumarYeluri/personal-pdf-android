@@ -35,6 +35,16 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIncomingIntent(intent: Intent?) {
         if (intent == null) return
+        when (intent.action) {
+            ACTION_NEW_BLANK -> {
+                viewModel.createBlankDocument()
+                return
+            }
+            ACTION_OPEN_SAMPLE -> {
+                viewModel.loadSampleDocument()
+                return
+            }
+        }
         val clipUri: Uri? = intent.clipData
             ?.takeIf { it.itemCount > 0 }
             ?.getItemAt(0)
@@ -55,5 +65,10 @@ class MainActivity : ComponentActivity() {
         if (uri != null) {
             viewModel.openPdfUri(uri)
         }
+    }
+
+    companion object {
+        const val ACTION_NEW_BLANK = "com.personal.pdfsuite.action.NEW_BLANK"
+        const val ACTION_OPEN_SAMPLE = "com.personal.pdfsuite.action.OPEN_SAMPLE"
     }
 }

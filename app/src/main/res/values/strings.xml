@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">Personal PDF Suite</string>
+    <string name="shortcut_new_blank_short">Blank A4</string>
+    <string name="shortcut_new_blank_long">Create Blank A4 PDF</string>
+    <string name="shortcut_sample_short">Sample PDF</string>
+    <string name="shortcut_sample_long">Open Sample PDF</string>
 </resources>

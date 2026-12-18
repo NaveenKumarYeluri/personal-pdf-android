@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="new_blank_a4"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_new_blank_short"
+        android:shortcutLongLabel="@string/shortcut_new_blank_long">
+        <intent
+            android:action="com.personal.pdfsuite.action.NEW_BLANK"
+            android:targetPackage="com.personal.pdfsuite"
+            android:targetClass="com.personal.pdfsuite.MainActivity" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="open_sample_pdf"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_sample_short"
+        android:shortcutLongLabel="@string/shortcut_sample_long">
+        <intent
+            android:action="com.personal.pdfsuite.action.OPEN_SAMPLE"
+            android:targetPackage="com.personal.pdfsuite"
+            android:targetClass="com.personal.pdfsuite.MainActivity" />
+    </shortcut>
+</shortcuts>
