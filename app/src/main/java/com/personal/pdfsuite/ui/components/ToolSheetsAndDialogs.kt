@@ -1694,6 +1694,16 @@ fun DocumentLinksDialog(
 ) {
     val context = LocalContext.current
     val sorted = remember(links) { links.sortedBy { it.pageIndex } }
+    val externalCount = remember(sorted) { sorted.count { !it.uri.isNullOrBlank() } }
+    val internalCount = remember(sorted) { sorted.size - externalCount }
+    var filterMode by remember(links) { mutableIntStateOf(0) }
+    val filtered = remember(sorted, filterMode) {
+        when (filterMode) {
+            1 -> sorted.filter { !it.uri.isNullOrBlank() }
+            2 -> sorted.filter { it.uri.isNullOrBlank() }
+            else -> sorted
+        }
+    }
     var copiedUri by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
@@ -1703,58 +1713,85 @@ fun DocumentLinksDialog(
             if (sorted.isEmpty()) {
                 Text("No clickable links were found in this document.")
             } else {
-                LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
-                    itemsIndexed(sorted) { idx, link ->
-                        val uri = link.uri?.trim().orEmpty()
-                        val isExternal = uri.isNotEmpty()
-                        val label = if (isExternal) uri else "Jump to Page ${(link.targetPageIndex ?: 0) + 1}"
+                Column {
+                    if (externalCount > 0 && internalCount > 0) {
                         Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clickable { onClickLink(link) }
-                                .padding(vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .horizontalScroll(rememberScrollState())
+                                .padding(bottom = 6.dp)
                         ) {
-                            Icon(
-                                Icons.Filled.Link,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(18.dp)
+                            FilterChip(
+                                selected = filterMode == 0,
+                                onClick = { filterMode = 0 },
+                                label = { Text("All (${sorted.size})") }
                             )
-                            Spacer(Modifier.width(10.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = label,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
+                            FilterChip(
+                                selected = filterMode == 1,
+                                onClick = { filterMode = 1 },
+                                label = { Text("Web ($externalCount)") }
+                            )
+                            FilterChip(
+                                selected = filterMode == 2,
+                                onClick = { filterMode = 2 },
+                                label = { Text("Pages ($internalCount)") }
+                            )
+                        }
+                    }
+                    LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
+                        itemsIndexed(filtered) { idx, link ->
+                            val uri = link.uri?.trim().orEmpty()
+                            val isExternal = uri.isNotEmpty()
+                            val label = if (isExternal) uri else "Jump to Page ${(link.targetPageIndex ?: 0) + 1}"
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onClickLink(link) }
+                                    .padding(vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Filled.Link,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(18.dp)
                                 )
-                                Text(
-                                    text = "Page ${link.pageIndex + 1}",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                            if (isExternal) {
-                                IconButton(
-                                    onClick = {
-                                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                                        if (cm != null) {
-                                            cm.setPrimaryClip(ClipData.newPlainText("PDF Link", uri))
-                                            copiedUri = uri
-                                        }
-                                    },
-                                    modifier = Modifier.size(32.dp)
-                                ) {
-                                    Icon(
-                                        if (copiedUri == uri) Icons.Filled.Check else Icons.Filled.ContentCopy,
-                                        contentDescription = "Copy link",
-                                        modifier = Modifier.size(16.dp)
+                                Spacer(Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = label,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = "Page ${link.pageIndex + 1}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
+                                if (isExternal) {
+                                    IconButton(
+                                        onClick = {
+                                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                            if (cm != null) {
+                                                cm.setPrimaryClip(ClipData.newPlainText("PDF Link", uri))
+                                                copiedUri = uri
+                                            }
+                                        },
+                                        modifier = Modifier.size(32.dp)
+                                    ) {
+                                        Icon(
+                                            if (copiedUri == uri) Icons.Filled.Check else Icons.Filled.ContentCopy,
+                                            contentDescription = "Copy link",
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                }
                             }
+                            if (idx < filtered.lastIndex) HorizontalDivider()
                         }
-                        if (idx < sorted.lastIndex) HorizontalDivider()
                     }
                 }
             }
