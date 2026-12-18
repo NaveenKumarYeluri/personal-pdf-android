@@ -1278,9 +1278,26 @@ object PdfDocumentProcessor {
                 val candidate = if (current.isEmpty()) word else "$current $word"
                 val safe = LigatureHealer.toWinAnsiSafe(candidate)
                 val w = font.getStringWidth(safe) / 1000f * fontSizePt
-                if (w > maxWidthPt && current.isNotEmpty()) {
-                    out += current.toString()
-                    current = StringBuilder(word)
+                if (w > maxWidthPt) {
+                    if (current.isNotEmpty()) {
+                        out += current.toString()
+                        current = StringBuilder()
+                    }
+                    val safeWord = LigatureHealer.toWinAnsiSafe(word)
+                    if (font.getStringWidth(safeWord) / 1000f * fontSizePt > maxWidthPt) {
+                        for (ch in safeWord) {
+                            val charCand = "$current$ch"
+                            val charW = font.getStringWidth(charCand) / 1000f * fontSizePt
+                            if (charW > maxWidthPt && current.isNotEmpty()) {
+                                out += current.toString()
+                                current = StringBuilder().append(ch)
+                            } else {
+                                current.append(ch)
+                            }
+                        }
+                    } else {
+                        current = StringBuilder(word)
+                    }
                 } else {
                     current = StringBuilder(candidate)
                 }
