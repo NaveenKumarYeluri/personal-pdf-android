@@ -882,6 +882,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 linkCount = viewModel.pageLinks.size,
                 onRotateCurrentPage = { viewModel.rotateCurrentPage(90) },
                 onInsertBlankAfterCurrent = { viewModel.insertBlankPageAfterCurrent() },
+                onDuplicateCurrentPage = { viewModel.duplicateCurrentPage() },
                 onDeleteCurrentPage = { showConfirmDeletePage = true },
                 onCopyCurrentPageText = { viewModel.copyCurrentPageText(context) },
                 onSaveUnencryptedCopy = { viewModel.saveUnencryptedCopy() },

@@ -91,4 +91,11 @@ class PdfOutlineHelperTest {
     fun buildDeletePageOps_rejectsSinglePageDocument() {
         PdfOutlineHelper.buildDeletePageOps(pageCount = 1, targetPageIndex = 0)
     }
+
+    @Test
+    fun buildDuplicatePageOps_insertsCopyImmediatelyAfterTarget() {
+        val ops = PdfOutlineHelper.buildDuplicatePageOps(pageCount = 3, targetPageIndex = 1)
+        assertEquals(listOf(0, 1, 1, 2), ops.map { it.originalIndex })
+        assertEquals(listOf(false, false, true, false), ops.map { it.isCopy })
+    }
 }

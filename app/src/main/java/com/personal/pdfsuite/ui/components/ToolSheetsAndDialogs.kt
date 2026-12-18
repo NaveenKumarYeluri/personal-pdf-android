@@ -458,6 +458,7 @@ fun ToolsHubBottomSheet(
     linkCount: Int = 0,
     onRotateCurrentPage: () -> Unit,
     onInsertBlankAfterCurrent: () -> Unit,
+    onDuplicateCurrentPage: () -> Unit = {},
     onDeleteCurrentPage: () -> Unit,
     onCopyCurrentPageText: () -> Unit,
     onSaveUnencryptedCopy: () -> Unit,
@@ -510,6 +511,12 @@ fun ToolsHubBottomSheet(
                     onClick = { onDismiss(); onInsertBlankAfterCurrent() },
                     label = { Text("+ Blank After") },
                     leadingIcon = { Icon(Icons.AutoMirrored.Filled.NoteAdd, null, Modifier.size(16.dp)) }
+                )
+                FilterChip(
+                    selected = false,
+                    onClick = { onDismiss(); onDuplicateCurrentPage() },
+                    label = { Text("Duplicate") },
+                    leadingIcon = { Icon(Icons.Filled.ContentCopy, null, Modifier.size(16.dp)) }
                 )
                 FilterChip(
                     selected = false,

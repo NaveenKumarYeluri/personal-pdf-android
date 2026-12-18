@@ -1307,6 +1307,13 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         applyPageOperations(ops, jumpToPageAfter = targetIdx)
     }
 
+    fun duplicateCurrentPage() {
+        if (pages.isEmpty()) return
+        val targetIdx = currentPageIndex + 1
+        val ops = PdfOutlineHelper.buildDuplicatePageOps(pages.size, currentPageIndex)
+        applyPageOperations(ops, jumpToPageAfter = targetIdx)
+    }
+
     fun deleteCurrentPage() {
         if (pages.size <= 1) {
             showMessage("Cannot delete the last remaining page.")

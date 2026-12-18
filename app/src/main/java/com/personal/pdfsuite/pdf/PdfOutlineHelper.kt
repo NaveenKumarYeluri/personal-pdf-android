@@ -61,6 +61,18 @@ object PdfOutlineHelper {
         return out
     }
 
+    fun buildDuplicatePageOps(pageCount: Int, targetPageIndex: Int): List<PageOperation> {
+        val out = mutableListOf<PageOperation>()
+        val clamped = targetPageIndex.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+        for (idx in 0 until pageCount) {
+            out += PageOperation(originalIndex = idx)
+            if (idx == clamped) {
+                out += PageOperation(originalIndex = idx, isCopy = true)
+            }
+        }
+        return out
+    }
+
     fun buildDeletePageOps(pageCount: Int, targetPageIndex: Int): List<PageOperation> {
         require(pageCount > 1) { "Cannot delete the only remaining page." }
         return (0 until pageCount)
