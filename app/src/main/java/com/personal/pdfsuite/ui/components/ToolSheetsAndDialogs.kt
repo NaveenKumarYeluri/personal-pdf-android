@@ -66,6 +66,7 @@ import androidx.compose.material.icons.filled.HorizontalRule
 import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Layers
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Pin
@@ -121,6 +122,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.personal.pdfsuite.R
@@ -130,6 +132,7 @@ import com.personal.pdfsuite.model.DocumentMetadata
 import com.personal.pdfsuite.model.FloatingTextItem
 import com.personal.pdfsuite.model.FormFieldItem
 import com.personal.pdfsuite.model.MaskBoxItem
+import com.personal.pdfsuite.model.PageLinkHotspot
 import com.personal.pdfsuite.model.SavedSignatureEntry
 import com.personal.pdfsuite.model.SelectableOverlay
 import com.personal.pdfsuite.model.ShapeAnnotationItem
@@ -452,6 +455,7 @@ fun ToolsHubBottomSheet(
     currentPage1Based: Int,
     totalPages: Int,
     wasEncrypted: Boolean,
+    linkCount: Int = 0,
     onRotateCurrentPage: () -> Unit,
     onInsertBlankAfterCurrent: () -> Unit,
     onDeleteCurrentPage: () -> Unit,
@@ -464,6 +468,7 @@ fun ToolsHubBottomSheet(
     onOpenBates: () -> Unit,
     onOpenProtect: () -> Unit,
     onOpenMetadata: () -> Unit,
+    onOpenLinks: () -> Unit = {},
     onExportCurrentPagePng: () -> Unit,
     onShareCurrentPagePng: () -> Unit,
     onExportAllPagesPng: () -> Unit,
@@ -555,6 +560,11 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.Info, "Document Properties", "View or update Title, Author, Subject & Keywords") {
                 onDismiss(); onOpenMetadata()
+            }
+            if (linkCount > 0) {
+                ToolTile(Icons.Filled.Link, "Document Links ($linkCount)", "Browse, jump to, open, or copy links in this PDF") {
+                    onDismiss(); onOpenLinks()
+                }
             }
             ToolTile(Icons.Filled.Image, "Export Current Page to PNG", "High-DPI PNG image export") {
                 onDismiss(); onExportCurrentPagePng()
@@ -1661,6 +1671,85 @@ fun AppLogoBadge(size: Dp = 48.dp, cornerRadius: Dp = 14.dp, modifier: Modifier 
             modifier = Modifier.fillMaxSize()
         )
     }
+}
+
+@Composable
+fun DocumentLinksDialog(
+    links: List<PageLinkHotspot>,
+    onClickLink: (PageLinkHotspot) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val sorted = remember(links) { links.sortedBy { it.pageIndex } }
+    var copiedUri by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Document Links (${sorted.size})") },
+        text = {
+            if (sorted.isEmpty()) {
+                Text("No clickable links were found in this document.")
+            } else {
+                LazyColumn(modifier = Modifier.heightIn(max = 360.dp)) {
+                    itemsIndexed(sorted) { idx, link ->
+                        val uri = link.uri?.trim().orEmpty()
+                        val isExternal = uri.isNotEmpty()
+                        val label = if (isExternal) uri else "Jump to Page ${(link.targetPageIndex ?: 0) + 1}"
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onClickLink(link) }
+                                .padding(vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Filled.Link,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = label,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "Page ${link.pageIndex + 1}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            if (isExternal) {
+                                IconButton(
+                                    onClick = {
+                                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                        if (cm != null) {
+                                            cm.setPrimaryClip(ClipData.newPlainText("PDF Link", uri))
+                                            copiedUri = uri
+                                        }
+                                    },
+                                    modifier = Modifier.size(32.dp)
+                                ) {
+                                    Icon(
+                                        if (copiedUri == uri) Icons.Filled.Check else Icons.Filled.ContentCopy,
+                                        contentDescription = "Copy link",
+                                        modifier = Modifier.size(16.dp)
+                                    )
+                                }
+                            }
+                        }
+                        if (idx < sorted.lastIndex) HorizontalDivider()
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = onDismiss) { Text("Close") }
+        }
+    )
 }
 
 @Composable

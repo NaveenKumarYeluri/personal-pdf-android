@@ -159,6 +159,7 @@ import com.personal.pdfsuite.ui.components.ConfirmCloseDocumentDialog
 import com.personal.pdfsuite.ui.components.ConfirmDeletePageDialog
 import com.personal.pdfsuite.ui.components.ConfirmRedactionDialog
 import com.personal.pdfsuite.ui.components.CustomStampDialog
+import com.personal.pdfsuite.ui.components.DocumentLinksDialog
 import com.personal.pdfsuite.ui.components.ExtractTextDialog
 import com.personal.pdfsuite.ui.components.FloatingTextDialog
 import com.personal.pdfsuite.ui.components.FormFillerDialog
@@ -205,6 +206,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showMergeDialog by remember { mutableStateOf(false) }
     var showProtectDialog by remember { mutableStateOf(false) }
     var showMetadataDialog by remember { mutableStateOf(false) }
+    var showLinksDialog by remember { mutableStateOf(false) }
     var showFormFillerDialog by remember { mutableStateOf(false) }
     var showCustomStampDialog by remember { mutableStateOf(false) }
     var showPageJumpDialog by remember { mutableStateOf(false) }
@@ -869,6 +871,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 currentPage1Based = viewModel.currentPageIndex + 1,
                 totalPages = viewModel.pages.size.coerceAtLeast(1),
                 wasEncrypted = viewModel.wasEncrypted,
+                linkCount = viewModel.pageLinks.size,
                 onRotateCurrentPage = { viewModel.rotateCurrentPage(90) },
                 onInsertBlankAfterCurrent = { viewModel.insertBlankPageAfterCurrent() },
                 onDeleteCurrentPage = { showConfirmDeletePage = true },
@@ -881,6 +884,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenBates = { showBatesDialog = true },
                 onOpenProtect = { showProtectDialog = true },
                 onOpenMetadata = { showMetadataDialog = true },
+                onOpenLinks = { showLinksDialog = true },
                 onExportCurrentPagePng = { viewModel.exportCurrentPagePng() },
                 onShareCurrentPagePng = { viewModel.shareCurrentPagePng(context) },
                 onExportAllPagesPng = { viewModel.exportAllPagesPngZip() },
@@ -1040,6 +1044,19 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     viewModel.updateMetadata(updated)
                 },
                 onDismiss = { showMetadataDialog = false }
+            )
+        }
+
+        if (showLinksDialog) {
+            DocumentLinksDialog(
+                links = viewModel.pageLinks,
+                onClickLink = { link ->
+                    if (link.targetPageIndex != null) {
+                        showLinksDialog = false
+                    }
+                    viewModel.openLinkHotspot(context, link)
+                },
+                onDismiss = { showLinksDialog = false }
             )
         }
 
