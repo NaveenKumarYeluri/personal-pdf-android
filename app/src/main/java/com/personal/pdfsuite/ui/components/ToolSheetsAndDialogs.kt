@@ -1668,7 +1668,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { AppLogoBadge(size = 56.dp, cornerRadius = 16.dp) },
-        title = { Text("Personal PDF Suite v2.1.0") },
+        title = { Text("Personal PDF Suite v2.2.0") },
         text = {
             Text(
                 "Native Android PDF Suite built with Kotlin, Jetpack Compose, Material 3, Android PdfRenderer, and Apache PDFBox.\n\n100% offline & private — all PDF viewing, annotating, signing, redacting, organizing, and AES-256 encryption happen directly on your device."
