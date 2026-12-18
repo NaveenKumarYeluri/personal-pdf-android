@@ -117,6 +117,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -135,6 +136,7 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -185,6 +187,7 @@ import java.util.Locale
 @Composable
 fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     val context = LocalContext.current
+    val view = LocalView.current
     val scope = rememberCoroutineScope()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val snackbarHostState = remember { SnackbarHostState() }
@@ -298,6 +301,14 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
 
     BackHandler(enabled = inFullscreenReader) {
         isFullscreen = false
+    }
+
+    DisposableEffect(view, viewModel.keepScreenOn, viewModel.hasDocument) {
+        val shouldKeep = viewModel.keepScreenOn && viewModel.hasDocument
+        view.keepScreenOn = shouldKeep
+        onDispose {
+            view.keepScreenOn = false
+        }
     }
 
     PdfSuiteTheme(themeMode = viewModel.themeMode, accentPreset = viewModel.accentPreset) {
@@ -1852,6 +1863,27 @@ private fun AppNavigationDrawerContent(
                             Switch(
                                 checked = viewModel.nightPaperMode,
                                 onCheckedChange = { viewModel.toggleNightPaperMode() }
+                            )
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { viewModel.toggleKeepScreenOn() }
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Keep Screen On", style = MaterialTheme.typography.labelLarge)
+                                Text(
+                                    "Prevent display sleep while reading a PDF",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = viewModel.keepScreenOn,
+                                onCheckedChange = { viewModel.toggleKeepScreenOn() }
                             )
                         }
                         Spacer(Modifier.height(6.dp))

@@ -93,6 +93,9 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     var nightPaperMode by mutableStateOf(prefs.getBoolean("night_paper_mode", false))
         private set
 
+    var keepScreenOn by mutableStateOf(prefs.getBoolean("keep_screen_on", false))
+        private set
+
     var recentDocuments by mutableStateOf(loadRecentDocuments())
         private set
 
@@ -217,6 +220,11 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     fun toggleNightPaperMode() {
         nightPaperMode = !nightPaperMode
         prefs.edit().putBoolean("night_paper_mode", nightPaperMode).apply()
+    }
+
+    fun toggleKeepScreenOn() {
+        keepScreenOn = !keepScreenOn
+        prefs.edit().putBoolean("keep_screen_on", keepScreenOn).apply()
     }
 
     fun selectTool(mode: ToolMode) {
