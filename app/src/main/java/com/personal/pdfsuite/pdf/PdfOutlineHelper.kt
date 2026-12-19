@@ -79,4 +79,15 @@ object PdfOutlineHelper {
             .filter { it != targetPageIndex }
             .map { PageOperation(originalIndex = it) }
     }
+
+    /** Returns the ID of the closest preceding outline or bookmark node at or before [currentPageIndex]. */
+    fun findActiveNodeId(nodes: List<OutlineNode>, currentPageIndex: Int): String? {
+        var best: OutlineNode? = null
+        for (node in nodes) {
+            if (node.pageIndex <= currentPageIndex && (best == null || node.pageIndex >= best.pageIndex)) {
+                best = node
+            }
+        }
+        return best?.id
+    }
 }

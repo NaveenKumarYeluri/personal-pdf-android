@@ -1802,7 +1802,7 @@ private fun AppNavigationDrawerContent(
                         HorizontalDivider()
                         val allNodes = viewModel.outline + viewModel.customBookmarks
                         val activeNodeId = remember(allNodes, viewModel.currentPageIndex) {
-                            allNodes.lastOrNull { it.pageIndex <= viewModel.currentPageIndex }?.id
+                            com.personal.pdfsuite.pdf.PdfOutlineHelper.findActiveNodeId(allNodes, viewModel.currentPageIndex)
                         }
                         if (allNodes.isEmpty()) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

@@ -98,4 +98,18 @@ class PdfOutlineHelperTest {
         assertEquals(listOf(0, 1, 1, 2), ops.map { it.originalIndex })
         assertEquals(listOf(false, false, true, false), ops.map { it.isCopy })
     }
+
+    @Test
+    fun findActiveNodeId_picksClosestPrecedingNodeEvenWhenCustomBookmarkIsEarlier() {
+        val outlineAndBookmarks = listOf(
+            OutlineNode(id = "ch1", title = "Chapter 1", pageIndex = 0, level = 1),
+            OutlineNode(id = "ch2", title = "Chapter 2", pageIndex = 8, level = 1),
+            OutlineNode(id = "ch3", title = "Chapter 3", pageIndex = 15, level = 1),
+            OutlineNode(id = "bm1", title = "Early Bookmark", pageIndex = 2, level = 1, isCustomBookmark = true)
+        )
+
+        assertEquals("ch2", PdfOutlineHelper.findActiveNodeId(outlineAndBookmarks, currentPageIndex = 10))
+        assertEquals("bm1", PdfOutlineHelper.findActiveNodeId(outlineAndBookmarks, currentPageIndex = 4))
+        assertNull(PdfOutlineHelper.findActiveNodeId(emptyList(), currentPageIndex = 0))
+    }
 }
