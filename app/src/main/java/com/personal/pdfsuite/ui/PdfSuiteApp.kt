@@ -844,12 +844,15 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 canUndo = viewModel.canUndo,
                 canRedo = viewModel.canRedo,
                 hasAnnotations = !viewModel.annotations.isEmpty,
+                currentPage1Based = viewModel.currentPageIndex + 1,
+                hasPageAnnotations = viewModel.annotations.hasAnnotationsOnPage(viewModel.currentPageIndex),
                 onSelectTool = { viewModel.selectTool(it) },
                 onUpdateColor = { viewModel.updateToolColor(it) },
                 onUpdateStrokeWidth = { viewModel.updateStrokeWidth(it) },
                 onUpdateOpacity = { viewModel.updateOpacity(it) },
                 onUndo = { viewModel.undo() },
                 onRedo = { viewModel.redo() },
+                onClearPage = { viewModel.clearCurrentPageAnnotations() },
                 onClearAll = { viewModel.clearAllAnnotations() },
                 onDismiss = { showAnnotateSheet = false }
             )

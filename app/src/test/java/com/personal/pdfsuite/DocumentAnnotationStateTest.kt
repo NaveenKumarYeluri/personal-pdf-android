@@ -147,4 +147,26 @@ class DocumentAnnotationStateTest {
         assertEquals(0, empty.wordCount)
         assertEquals(0, empty.charCount)
     }
+
+    @Test
+    fun removeByPage_clearsOnlyTargetPageAndPreservesOthers() {
+        val state = DocumentAnnotationState(
+            notes = listOf(
+                StickyNoteItem(id = "n0", pageIndex = 0, x = 0.2f, y = 0.2f, text = "Keep"),
+                StickyNoteItem(id = "n1", pageIndex = 1, x = 0.5f, y = 0.5f, text = "Drop")
+            ),
+            strokes = listOf(
+                InkStrokeItem(id = "s1", pageIndex = 1, points = listOf(NormPoint(0.1f, 0.1f)), colorArgb = 0xFF000000)
+            )
+        )
+        assertTrue(state.hasAnnotationsOnPage(0))
+        assertTrue(state.hasAnnotationsOnPage(1))
+        assertFalse(state.hasAnnotationsOnPage(2))
+
+        val cleared = state.removeByPage(1)
+        assertTrue(cleared.hasAnnotationsOnPage(0))
+        assertFalse(cleared.hasAnnotationsOnPage(1))
+        assertEquals(1, cleared.totalCount)
+        assertEquals("n0", cleared.notes.single().id)
+    }
 }

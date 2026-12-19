@@ -173,12 +173,15 @@ fun AnnotateBottomSheet(
     canUndo: Boolean,
     canRedo: Boolean,
     hasAnnotations: Boolean,
+    currentPage1Based: Int = 1,
+    hasPageAnnotations: Boolean = false,
     onSelectTool: (ToolMode) -> Unit,
     onUpdateColor: (Long) -> Unit,
     onUpdateStrokeWidth: (Float) -> Unit,
     onUpdateOpacity: (Float) -> Unit,
     onUndo: () -> Unit,
     onRedo: () -> Unit,
+    onClearPage: () -> Unit = {},
     onClearAll: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -294,16 +297,25 @@ fun AnnotateBottomSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 8.dp),
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                OutlinedButton(
-                    enabled = hasAnnotations,
-                    onClick = { onClearAll(); onDismiss() },
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                ) {
-                    Icon(Icons.Filled.Delete, null, Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text("Clear All")
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedButton(
+                        enabled = hasPageAnnotations,
+                        onClick = { onClearPage(); onDismiss() }
+                    ) {
+                        Text("Clear P.$currentPage1Based")
+                    }
+                    OutlinedButton(
+                        enabled = hasAnnotations,
+                        onClick = { onClearAll(); onDismiss() },
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                    ) {
+                        Icon(Icons.Filled.Delete, null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("All")
+                    }
                 }
                 Button(onClick = onDismiss) { Text("Done") }
             }

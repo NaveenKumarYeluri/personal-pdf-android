@@ -711,6 +711,17 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         showMessage("Cleared pending annotations (Undo available)")
     }
 
+    fun clearCurrentPageAnnotations() {
+        val pageIdx = currentPageIndex
+        if (!annotations.hasAnnotationsOnPage(pageIdx)) return
+        pushState(annotations.removeByPage(pageIdx))
+        val sel = selectedOverlayId?.let { findOverlayById(it) }
+        if (sel == null) {
+            selectedOverlayId = null
+        }
+        showMessage("Cleared page ${pageIdx + 1} annotations (Undo available)")
+    }
+
     fun addInkStroke(pageIndex: Int, points: List<NormPoint>) {
         if (points.isEmpty()) return
         val isHi = toolOptions.activeTool == ToolMode.HIGHLIGHTER

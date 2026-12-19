@@ -290,6 +290,25 @@ data class DocumentAnnotationState(
         masks = masks.filterNot { it.id == id }
     )
 
+    fun hasAnnotationsOnPage(pageIndex: Int): Boolean =
+        strokes.any { it.pageIndex == pageIndex } ||
+            shapes.any { it.pageIndex == pageIndex } ||
+            markups.any { it.pageIndex == pageIndex } ||
+            notes.any { it.pageIndex == pageIndex } ||
+            textBoxes.any { it.pageIndex == pageIndex } ||
+            stamps.any { it.pageIndex == pageIndex } ||
+            masks.any { it.pageIndex == pageIndex }
+
+    fun removeByPage(pageIndex: Int): DocumentAnnotationState = copy(
+        strokes = strokes.filterNot { it.pageIndex == pageIndex },
+        shapes = shapes.filterNot { it.pageIndex == pageIndex },
+        markups = markups.filterNot { it.pageIndex == pageIndex },
+        notes = notes.filterNot { it.pageIndex == pageIndex },
+        textBoxes = textBoxes.filterNot { it.pageIndex == pageIndex },
+        stamps = stamps.filterNot { it.pageIndex == pageIndex },
+        masks = masks.filterNot { it.pageIndex == pageIndex }
+    )
+
     fun duplicateById(id: String, offset: Float = 0.03f): Pair<DocumentAnnotationState, String?> {
         shapes.firstOrNull { it.id == id }?.let { item ->
             val clone = item.copy(id = newItemId(), rect = item.rect.offsetClamped(offset, offset), locked = false)
