@@ -169,6 +169,12 @@ fun OrganizerDialog(
         }.toSet()
     }
 
+    fun invertSelection() {
+        selectedUids = items.mapNotNull { item ->
+            if (item.uid !in selectedUids) item.uid else null
+        }.toSet()
+    }
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
@@ -274,6 +280,11 @@ fun OrganizerDialog(
                             onClick = { selectByParity(odd1Based = false) },
                             enabled = items.size > 1,
                             label = { Text("Select Even") }
+                        )
+                        AssistChip(
+                            onClick = { invertSelection() },
+                            enabled = items.isNotEmpty(),
+                            label = { Text("Invert") }
                         )
                         AssistChip(
                             onClick = {
