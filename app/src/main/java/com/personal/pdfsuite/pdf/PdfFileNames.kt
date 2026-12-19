@@ -27,6 +27,7 @@ object PdfFileNames {
         val kb = bytes / 1024.0
         if (kb < 1024.0) return "${kb.toInt()} KB"
         val mb = kb / 1024.0
-        return String.format(Locale.US, "%.1f MB", mb)
+        if (mb < 1024.0) return String.format(Locale.US, "%.1f MB", mb)
+        return String.format(Locale.US, "%.2f GB", mb / 1024.0)
     }
 }

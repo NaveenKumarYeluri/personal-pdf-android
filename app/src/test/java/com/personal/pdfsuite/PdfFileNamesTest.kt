@@ -42,5 +42,6 @@ class PdfFileNamesTest {
         assertEquals("1 KB", PdfFileNames.formatFileSize(1024L))
         assertEquals("41 KB", PdfFileNames.formatFileSize(42_500L))
         assertEquals("2.5 MB", PdfFileNames.formatFileSize(2_621_440L))
+        assertEquals("1.50 GB", PdfFileNames.formatFileSize(1_610_612_736L))
     }
 }
