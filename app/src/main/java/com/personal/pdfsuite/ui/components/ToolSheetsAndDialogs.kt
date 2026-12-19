@@ -1441,6 +1441,18 @@ fun CustomStampDialog(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(top = 6.dp)
+                ) {
+                    listOf("REVIEWED", "APPROVED", "DRAFT", "CONFIDENTIAL", "PAID", "COPY").forEach { preset ->
+                        FilterChip(
+                            selected = text.trim().equals(preset, ignoreCase = true),
+                            onClick = { text = preset },
+                            label = { Text(preset) }
+                        )
+                    }
+                }
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ColorSwatches.forEach { c ->
