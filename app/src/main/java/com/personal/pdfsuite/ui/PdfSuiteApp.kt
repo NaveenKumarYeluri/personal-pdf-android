@@ -1292,6 +1292,12 @@ private fun HomeWelcomeView(
         }
 
         if (recentDocs.isNotEmpty()) {
+            var recentFilter by remember { mutableStateOf("") }
+            val filteredRecents = remember(recentDocs, recentFilter) {
+                val q = recentFilter.trim()
+                if (q.isEmpty()) recentDocs
+                else recentDocs.filter { it.displayName.contains(q, ignoreCase = true) }
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
@@ -1306,30 +1312,56 @@ private fun HomeWelcomeView(
                     Text("Clear")
                 }
             }
-            Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(16.dp)
-            ) {
-                Column {
-                    recentDocs.forEachIndexed { idx, entry ->
-                        ListItem(
-                            headlineContent = {
-                                Text(entry.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            },
-                            supportingContent = {
-                                Text("${com.personal.pdfsuite.pdf.PdfFileNames.formatFileSize(entry.fileSizeBytes)} • ${dateFmt.format(Date(entry.lastOpenedMs))}")
-                            },
-                            leadingContent = {
-                                Icon(Icons.Filled.Description, null, tint = MaterialTheme.colorScheme.primary)
-                            },
-                            trailingContent = {
-                                IconButton(onClick = { onRemoveRecent(entry) }) {
-                                    Icon(Icons.Filled.Close, contentDescription = "Remove recent", modifier = Modifier.size(18.dp))
-                                }
-                            },
-                            modifier = Modifier.clickable { onOpenRecent(entry) }
-                        )
-                        if (idx < recentDocs.lastIndex) HorizontalDivider()
+            if (recentDocs.size >= 4) {
+                OutlinedTextField(
+                    value = recentFilter,
+                    onValueChange = { recentFilter = it },
+                    placeholder = { Text("Filter recent PDFs...") },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    trailingIcon = if (recentFilter.isNotEmpty()) {
+                        {
+                            IconButton(onClick = { recentFilter = "" }) {
+                                Icon(Icons.Filled.Close, contentDescription = "Clear filter")
+                            }
+                        }
+                    } else null,
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+            if (filteredRecents.isEmpty()) {
+                Text(
+                    text = "No matching recent documents",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(vertical = 8.dp)
+                )
+            } else {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Column {
+                        filteredRecents.forEachIndexed { idx, entry ->
+                            ListItem(
+                                headlineContent = {
+                                    Text(entry.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                },
+                                supportingContent = {
+                                    Text("${com.personal.pdfsuite.pdf.PdfFileNames.formatFileSize(entry.fileSizeBytes)} • ${dateFmt.format(Date(entry.lastOpenedMs))}")
+                                },
+                                leadingContent = {
+                                    Icon(Icons.Filled.Description, null, tint = MaterialTheme.colorScheme.primary)
+                                },
+                                trailingContent = {
+                                    IconButton(onClick = { onRemoveRecent(entry) }) {
+                                        Icon(Icons.Filled.Close, contentDescription = "Remove recent", modifier = Modifier.size(18.dp))
+                                    }
+                                },
+                                modifier = Modifier.clickable { onOpenRecent(entry) }
+                            )
+                            if (idx < filteredRecents.lastIndex) HorizontalDivider()
+                        }
                     }
                 }
             }
