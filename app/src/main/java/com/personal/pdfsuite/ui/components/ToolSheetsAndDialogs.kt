@@ -1017,7 +1017,7 @@ fun MergeDialog(
         contract = ActivityResultContracts.OpenMultipleDocuments()
     ) { uris ->
         if (uris.isNotEmpty()) {
-            selectedUris = selectedUris + uris
+            selectedUris = (selectedUris + uris).distinct()
         }
     }
 
