@@ -1433,6 +1433,13 @@ private fun SearchTopPanel(
                         onClick = { showMatches = !showMatches },
                         label = { Text("Matches (${matches.size})") }
                     )
+                } else if (query.isNotBlank()) {
+                    Text(
+                        text = "No matches",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.align(Alignment.CenterVertically).padding(horizontal = 4.dp)
+                    )
                 }
             }
             if (showMatches && matches.isNotEmpty()) {
