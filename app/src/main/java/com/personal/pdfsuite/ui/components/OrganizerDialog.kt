@@ -255,6 +255,11 @@ fun OrganizerDialog(
                             leadingIcon = { Icon(Icons.AutoMirrored.Filled.RotateRight, null, Modifier.size(16.dp)) }
                         )
                         AssistChip(
+                            onClick = { rotateSelected(180) },
+                            enabled = selectedUids.isNotEmpty(),
+                            label = { Text("Rotate 180°") }
+                        )
+                        AssistChip(
                             onClick = { duplicateSelected() },
                             enabled = selectedUids.isNotEmpty(),
                             label = { Text("Duplicate") },
