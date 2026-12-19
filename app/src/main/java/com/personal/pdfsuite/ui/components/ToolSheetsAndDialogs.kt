@@ -1141,6 +1141,10 @@ fun ProtectPdfDialog(
                     onValueChange = { password = it },
                     label = { Text("Password") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Next
+                    ),
                     visualTransformation = if (showPasswords) VisualTransformation.None else PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1150,6 +1154,17 @@ fun ProtectPdfDialog(
                     onValueChange = { confirm = it },
                     label = { Text("Confirm Password") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = KeyboardType.Password,
+                        imeAction = ImeAction.Done
+                    ),
+                    keyboardActions = KeyboardActions(
+                        onDone = {
+                            if (passwordsMatch) {
+                                onProtect(password, allowPrint, allowCopy)
+                            }
+                        }
+                    ),
                     visualTransformation = if (showPasswords) VisualTransformation.None else PasswordVisualTransformation(),
                     isError = confirm.isNotEmpty() && !passwordsMatch,
                     supportingText = if (confirm.isNotEmpty()) {
