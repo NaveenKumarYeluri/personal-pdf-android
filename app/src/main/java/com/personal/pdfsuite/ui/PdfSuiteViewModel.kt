@@ -1880,6 +1880,22 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         pendingCreateDocTitle = split.suggestedName
     }
 
+    fun dismissSplitResults() {
+        val activePendingPath = pendingSaveFileForCreateDoc?.absolutePath
+        val dirs = pendingSplitOutputs.mapNotNull { it.file.parentFile }.distinct()
+        pendingSplitOutputs.forEach { split ->
+            if (split.file.absolutePath != activePendingPath) {
+                split.file.delete()
+            }
+        }
+        dirs.forEach { dir ->
+            if (dir.listFiles().isNullOrEmpty()) {
+                dir.delete()
+            }
+        }
+        pendingSplitOutputs = emptyList()
+    }
+
     private suspend fun bakePendingIfNeeded(currentFile: File): File {
         if (annotations.isEmpty && customBookmarks.isEmpty()) return currentFile
         val outFile = File(workDir, "baked_${System.nanoTime()}.pdf")
@@ -2006,11 +2022,15 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         val updated = recentDocuments.filterNot { it.uriString == uriStr }
         recentDocuments = updated
         persistRecentDocuments(updated)
+        removeSavedLastPage(uriStr)
     }
 
     fun clearRecentDocuments() {
         recentDocuments = emptyList()
-        prefs.edit().remove("recent_docs_json").apply()
+        prefs.edit()
+            .remove("recent_docs_json")
+            .remove("last_pages_json")
+            .apply()
     }
 
     private fun recordRecentDocument(uriStr: String, name: String, size: Long) {
@@ -2042,6 +2062,18 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             JSONObject(raw).optInt(uriStr, 0)
         } catch (_: Exception) {
             0
+        }
+    }
+
+    private fun removeSavedLastPage(uriStr: String) {
+        val raw = prefs.getString("last_pages_json", null) ?: return
+        try {
+            val obj = JSONObject(raw)
+            if (obj.has(uriStr)) {
+                obj.remove(uriStr)
+                prefs.edit().putString("last_pages_json", obj.toString()).apply()
+            }
+        } catch (_: Exception) {
         }
     }
 

@@ -1012,7 +1012,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 outputs = viewModel.pendingSplitOutputs,
                 onSaveOutput = { viewModel.triggerSaveSplitFile(it) },
                 onShareOutput = { viewModel.shareSingleFile(context, it.file, it.suggestedName) },
-                onDismiss = { viewModel.pendingSplitOutputs = emptyList() }
+                onDismiss = { viewModel.dismissSplitResults() }
             )
         }
 
