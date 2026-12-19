@@ -1661,9 +1661,16 @@ private fun FloatingPageZoomPill(
             IconButton(onClick = onZoomOut, modifier = Modifier.size(32.dp)) {
                 Icon(Icons.Filled.ZoomOut, "Zoom out", Modifier.size(18.dp))
             }
-            IconButton(onClick = onZoomReset, modifier = Modifier.size(32.dp)) {
-                Icon(Icons.Filled.FitScreen, "Fit width", Modifier.size(18.dp))
-            }
+            val zoomPct = kotlin.math.round(zoomScale * 100f).toInt().coerceAtLeast(10)
+            Text(
+                text = "$zoomPct%",
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .clickable(onClick = onZoomReset)
+                    .padding(horizontal = 4.dp, vertical = 4.dp)
+            )
             IconButton(onClick = onZoomIn, modifier = Modifier.size(32.dp)) {
                 Icon(Icons.Filled.ZoomIn, "Zoom in", Modifier.size(18.dp))
             }
