@@ -1759,6 +1759,9 @@ private fun AppNavigationDrawerContent(
                         }
                         HorizontalDivider()
                         val allNodes = viewModel.outline + viewModel.customBookmarks
+                        val activeNodeId = remember(allNodes, viewModel.currentPageIndex) {
+                            allNodes.lastOrNull { it.pageIndex <= viewModel.currentPageIndex }?.id
+                        }
                         if (allNodes.isEmpty()) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Text(
@@ -1770,16 +1773,24 @@ private fun AppNavigationDrawerContent(
                         } else {
                             LazyColumn(modifier = Modifier.fillMaxSize()) {
                                 items(allNodes, key = { it.id }) { node ->
+                                    val isActiveChapter = node.id == activeNodeId
                                     ListItem(
                                         headlineContent = {
                                             Text(
                                                 node.title,
                                                 maxLines = 2,
                                                 overflow = TextOverflow.Ellipsis,
+                                                fontWeight = if (isActiveChapter) FontWeight.Bold else FontWeight.Normal,
+                                                color = if (isActiveChapter) MaterialTheme.colorScheme.primary else Color.Unspecified,
                                                 modifier = Modifier.padding(start = ((node.level - 1) * 12).dp)
                                             )
                                         },
-                                        supportingContent = { Text("Page ${node.pageIndex + 1}") },
+                                        supportingContent = {
+                                            Text(
+                                                if (isActiveChapter) "Page ${node.pageIndex + 1} • Current"
+                                                else "Page ${node.pageIndex + 1}"
+                                            )
+                                        },
                                         leadingContent = {
                                             Icon(
                                                 Icons.Filled.Bookmark,
