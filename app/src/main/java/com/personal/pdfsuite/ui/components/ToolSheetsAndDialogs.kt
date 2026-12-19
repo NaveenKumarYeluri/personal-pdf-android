@@ -756,7 +756,7 @@ fun WatermarkDialog(
             Button(onClick = {
                 onApply(
                     WatermarkConfig(
-                        text = text,
+                        text = text.trim().ifBlank { "CONFIDENTIAL" },
                         angleDeg = angle.toInt(),
                         opacity = opacity,
                         fontSizePt = fontSize.toInt(),
@@ -1221,7 +1221,12 @@ fun MetadataDialog(
         },
         confirmButton = {
             Button(onClick = {
-                val updated = metadata.copy(title = title, author = author, subject = subject, keywords = keywords)
+                val updated = metadata.copy(
+                    title = title.trim(),
+                    author = author.trim(),
+                    subject = subject.trim(),
+                    keywords = keywords.trim()
+                )
                 if (updated != metadata) onSave(updated) else onDismiss()
             }) { Text("Save") }
         },
