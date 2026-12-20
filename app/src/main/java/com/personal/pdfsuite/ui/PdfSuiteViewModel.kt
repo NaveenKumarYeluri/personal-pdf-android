@@ -1167,7 +1167,9 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             )
             is MaskBoxItem -> annotations
         }
-        pushState(next)
+        if (next != annotations) {
+            pushState(next)
+        }
     }
 
     fun jumpToAndSelectAnnotation(pageIndex: Int, id: String, selectable: Boolean) {
