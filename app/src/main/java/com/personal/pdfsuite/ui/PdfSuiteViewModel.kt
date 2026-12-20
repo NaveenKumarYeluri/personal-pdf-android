@@ -1069,7 +1069,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         val id = selectedOverlayId ?: return
         val item = annotations.stamps.firstOrNull { it.id == id } ?: return
         if (item.locked) return
-        val newRot = ((item.rotationDeg + deltaDeg) % 360f)
+        val newRot = (((item.rotationDeg + deltaDeg) % 360f) + 360f) % 360f
         pushState(
             annotations.copy(
                 stamps = annotations.stamps.map { if (it.id == id) it.copy(rotationDeg = newRot) else it }
