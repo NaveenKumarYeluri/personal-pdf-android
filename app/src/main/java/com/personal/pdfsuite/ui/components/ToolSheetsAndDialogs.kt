@@ -904,6 +904,28 @@ fun SplitDialog(
                     Text("Split by page ranges (e.g. 1-3, 5)")
                 }
                 if (byRanges) {
+                    if (totalPages >= 2) {
+                        val firstRestSpec = "1-1, 2-$totalPages"
+                        val mid = (totalPages + 1) / 2
+                        val halvesSpec = "1-$mid, ${mid + 1}-$totalPages"
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(vertical = 4.dp)
+                        ) {
+                            FilterChip(
+                                selected = rangeSpec.trim() == firstRestSpec,
+                                onClick = { rangeSpec = firstRestSpec },
+                                label = { Text("First & Rest") }
+                            )
+                            if (totalPages >= 3) {
+                                FilterChip(
+                                    selected = rangeSpec.trim() == halvesSpec,
+                                    onClick = { rangeSpec = halvesSpec },
+                                    label = { Text("Halves") }
+                                )
+                            }
+                        }
+                    }
                     OutlinedTextField(
                         value = rangeSpec,
                         onValueChange = { rangeSpec = it },
