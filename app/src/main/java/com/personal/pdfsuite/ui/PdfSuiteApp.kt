@@ -48,6 +48,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.filled.NoteAdd
 import androidx.compose.material.icons.automirrored.filled.Redo
+import androidx.compose.material.icons.automirrored.filled.RotateLeft
 import androidx.compose.material.icons.automirrored.filled.RotateRight
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
@@ -635,6 +636,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                     SelectedOverlayBar(
                                         overlay = selectedOverlay,
                                         onEdit = { viewModel.editSelectedOverlay() },
+                                        onRotateLeft90 = { viewModel.rotateSelectedOverlay(-90f) },
                                         onRotate90 = { viewModel.rotateSelectedOverlay(90f) },
                                         onDuplicate = { viewModel.duplicateSelectedOverlay() },
                                         onOpenProperties = { showOverlayProperties = true },
@@ -1538,6 +1540,7 @@ private fun ActiveToolBanner(
 private fun SelectedOverlayBar(
     overlay: com.personal.pdfsuite.model.SelectableOverlay,
     onEdit: () -> Unit,
+    onRotateLeft90: () -> Unit,
     onRotate90: () -> Unit,
     onDuplicate: () -> Unit,
     onOpenProperties: () -> Unit,
@@ -1568,6 +1571,7 @@ private fun SelectedOverlayBar(
             Text("$label:", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
             if (overlay is StickyNoteItem || overlay is FloatingTextItem) {
                 AssistChip(
+                    enabled = !overlay.locked,
                     onClick = onEdit,
                     label = { Text("Edit") },
                     leadingIcon = { Icon(Icons.Filled.Edit, null, Modifier.size(16.dp)) }
@@ -1575,6 +1579,13 @@ private fun SelectedOverlayBar(
             }
             if (overlay is StampOverlayItem) {
                 AssistChip(
+                    enabled = !overlay.locked,
+                    onClick = onRotateLeft90,
+                    label = { Text("Rotate -90°") },
+                    leadingIcon = { Icon(Icons.AutoMirrored.Filled.RotateLeft, null, Modifier.size(16.dp)) }
+                )
+                AssistChip(
+                    enabled = !overlay.locked,
                     onClick = onRotate90,
                     label = { Text("Rotate 90°") },
                     leadingIcon = { Icon(Icons.AutoMirrored.Filled.RotateRight, null, Modifier.size(16.dp)) }
@@ -1598,10 +1609,21 @@ private fun SelectedOverlayBar(
                 }
             )
             AssistChip(
+                enabled = !overlay.locked,
                 onClick = onDelete,
-                label = { Text("Delete", color = MaterialTheme.colorScheme.error) },
+                label = {
+                    Text(
+                        "Delete",
+                        color = if (overlay.locked) Color.Unspecified else MaterialTheme.colorScheme.error
+                    )
+                },
                 leadingIcon = {
-                    Icon(Icons.Filled.Delete, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.error)
+                    Icon(
+                        Icons.Filled.Delete,
+                        null,
+                        Modifier.size(16.dp),
+                        tint = if (overlay.locked) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error
+                    )
                 }
             )
             IconButton(onClick = onDeselect, modifier = Modifier.size(28.dp)) {
