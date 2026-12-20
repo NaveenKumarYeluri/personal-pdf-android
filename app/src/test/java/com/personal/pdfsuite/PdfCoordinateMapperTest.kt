@@ -119,4 +119,17 @@ class PdfCoordinateMapperTest {
         assertEquals(0.10f, norm.top, 0.002f)
         assertEquals(0.30f, norm.bottom, 0.002f)
     }
+
+    @Test
+    fun parsePageRanges_rejectsOverflowAndFormatsSinglePageBoundsError() {
+        val overflow = assertThrows(IllegalArgumentException::class.java) {
+            PdfCoordinateMapper.parsePageRanges("99999999999999", 10)
+        }
+        assertEquals("Page number \"99999999999999\" is too large.", overflow.message)
+
+        val singleOut = assertThrows(IllegalArgumentException::class.java) {
+            PdfCoordinateMapper.parsePageRanges("15", 10)
+        }
+        assertEquals("Page 15 exceeds document total pages (10).", singleOut.message)
+    }
 }

@@ -148,15 +148,26 @@ object PdfCoordinateMapper {
             val start: Int
             val end: Int
             if (single != null) {
-                start = single.groupValues[1].toInt()
+                val parsed = single.groupValues[1].toIntOrNull()
+                require(parsed != null) { "Page number \"${single.groupValues[1]}\" is too large." }
+                start = parsed
                 end = start
             } else {
-                start = range!!.groupValues[1].toInt()
-                end = range.groupValues[2].toInt()
+                val parsedStart = range!!.groupValues[1].toIntOrNull()
+                val parsedEnd = range.groupValues[2].toIntOrNull()
+                require(parsedStart != null && parsedEnd != null) {
+                    "Invalid page range \"$seg\": page number is too large."
+                }
+                start = parsedStart
+                end = parsedEnd
             }
             require(start >= 1 && end >= 1) { "Page numbers must be 1 or greater." }
             require(start <= totalPages && end <= totalPages) {
-                "Range $start-$end exceeds document total pages ($totalPages)."
+                if (start == end) {
+                    "Page $start exceeds document total pages ($totalPages)."
+                } else {
+                    "Range $start-$end exceeds document total pages ($totalPages)."
+                }
             }
             require(start <= end) {
                 "Invalid range \"$seg\": start page ($start) cannot exceed end page ($end)."
