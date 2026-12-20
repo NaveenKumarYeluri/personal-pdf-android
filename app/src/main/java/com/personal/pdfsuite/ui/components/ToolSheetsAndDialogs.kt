@@ -1230,6 +1230,8 @@ fun MetadataDialog(
     var author by remember(metadata) { mutableStateOf(metadata.author) }
     var subject by remember(metadata) { mutableStateOf(metadata.subject) }
     var keywords by remember(metadata) { mutableStateOf(metadata.keywords) }
+    val context = LocalContext.current
+    var copiedInfo by remember(metadata) { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1246,7 +1248,31 @@ fun MetadataDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                Spacer(Modifier.height(8.dp))
+                TextButton(
+                    onClick = {
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        if (cm != null) {
+                            val summary = buildString {
+                                if (title.isNotBlank()) appendLine("Title: ${title.trim()}")
+                                if (author.isNotBlank()) appendLine("Author: ${author.trim()}")
+                                if (subject.isNotBlank()) appendLine("Subject: ${subject.trim()}")
+                                if (keywords.isNotBlank()) appendLine("Keywords: ${keywords.trim()}")
+                                appendLine("Pages: ${metadata.pageCount}")
+                                appendLine("Size: ${com.personal.pdfsuite.pdf.PdfFileNames.formatFileSize(metadata.fileSizeBytes)}")
+                                appendLine("Encrypted: ${if (metadata.isEncrypted) "Yes" else "No"}")
+                                append("Words: $wordCount | Characters: $charCount | Links: $linkCount")
+                            }
+                            cm.setPrimaryClip(ClipData.newPlainText("Document Properties", summary))
+                            copiedInfo = true
+                        }
+                    },
+                    modifier = Modifier.align(Alignment.Start)
+                ) {
+                    Icon(if (copiedInfo) Icons.Filled.Check else Icons.Filled.ContentCopy, null, Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (copiedInfo) "Copied Info" else "Copy Info")
+                }
+                Spacer(Modifier.height(4.dp))
                 OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") }, modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(6.dp))
                 OutlinedTextField(value = author, onValueChange = { author = it }, label = { Text("Author") }, modifier = Modifier.fillMaxWidth())
