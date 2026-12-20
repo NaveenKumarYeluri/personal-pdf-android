@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -308,6 +309,10 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
         isFullscreen = false
     }
 
+    BackHandler(enabled = drawerState.isOpen) {
+        scope.launch { drawerState.close() }
+    }
+
     DisposableEffect(view, viewModel.keepScreenOn, viewModel.hasDocument) {
         val shouldKeep = viewModel.keepScreenOn && viewModel.hasDocument
         view.keepScreenOn = shouldKeep
@@ -321,10 +326,15 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
 
         ModalNavigationDrawer(
             drawerState = drawerState,
-            gesturesEnabled = viewModel.hasDocument && !inFullscreenReader && !viewModel.toolOptions.activeTool.isDragDrawing,
+            gesturesEnabled = drawerState.isOpen || (
+                viewModel.hasDocument &&
+                    !inFullscreenReader &&
+                    !viewModel.toolOptions.activeTool.isDragDrawing
+                ),
             drawerContent = {
                 AppNavigationDrawerContent(
                     viewModel = viewModel,
+                    onClose = { scope.launch { drawerState.close() } },
                     onJumpToPage = { idx ->
                         viewModel.jumpToPage(idx)
                         scope.launch { drawerState.close() }
@@ -1713,6 +1723,7 @@ private fun FloatingPageZoomPill(
 @Composable
 private fun AppNavigationDrawerContent(
     viewModel: PdfSuiteViewModel,
+    onClose: () -> Unit,
     onJumpToPage: (Int) -> Unit,
     onOpenPdf: () -> Unit,
     onNewBlank: () -> Unit,
@@ -1725,10 +1736,14 @@ private fun AppNavigationDrawerContent(
     onOpenAbout: () -> Unit
 ) {
     var drawerTab by remember { mutableIntStateOf(0) }
-    ModalDrawerSheet(modifier = Modifier.width(310.dp)) {
+    ModalDrawerSheet(
+        modifier = Modifier
+            .fillMaxWidth(0.86f)
+            .widthIn(max = 310.dp)
+    ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Row(
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                modifier = Modifier.padding(start = 16.dp, end = 6.dp, top = 12.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 AppLogoBadge(size = 38.dp, cornerRadius = 11.dp)
@@ -1742,6 +1757,9 @@ private fun AppNavigationDrawerContent(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                }
+                IconButton(onClick = onClose) {
+                    Icon(Icons.Filled.Close, contentDescription = "Close sidebar")
                 }
             }
             PrimaryTabRow(selectedTabIndex = drawerTab) {
