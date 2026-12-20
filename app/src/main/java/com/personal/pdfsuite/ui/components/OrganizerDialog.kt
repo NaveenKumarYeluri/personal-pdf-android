@@ -225,6 +225,9 @@ fun OrganizerDialog(
                     tonalElevation = 1.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
+                    val selectedIdxSet = remember(items, selectedUids) { selectedIndices().toSet() }
+                    val canMoveLeft = selectedIdxSet.any { i -> i > 0 && (i - 1) !in selectedIdxSet }
+                    val canMoveRight = selectedIdxSet.any { i -> i < items.lastIndex && (i + 1) !in selectedIdxSet }
                     FlowRow(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -234,13 +237,13 @@ fun OrganizerDialog(
                     ) {
                         AssistChip(
                             onClick = { moveSelected(-1) },
-                            enabled = selectedUids.isNotEmpty(),
+                            enabled = canMoveLeft,
                             label = { Text("Move ◀") },
                             leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowBack, null, Modifier.size(16.dp)) }
                         )
                         AssistChip(
                             onClick = { moveSelected(1) },
-                            enabled = selectedUids.isNotEmpty(),
+                            enabled = canMoveRight,
                             label = { Text("Move ▶") },
                             leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(16.dp)) }
                         )
