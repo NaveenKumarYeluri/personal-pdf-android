@@ -650,12 +650,12 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
 
     fun addCustomBookmark(title: String, pageIndex: Int = currentPageIndex) {
         val clean = title.trim().ifEmpty { "Bookmark (Page ${pageIndex + 1})" }
-        customBookmarks = customBookmarks + OutlineNode(
+        customBookmarks = (customBookmarks + OutlineNode(
             title = clean,
             pageIndex = pageIndex.coerceIn(0, (pages.size - 1).coerceAtLeast(0)),
             level = 1,
             isCustomBookmark = true
-        )
+        )).sortedBy { it.pageIndex }
         showMessage("Bookmark added on page ${pageIndex + 1}")
     }
 
