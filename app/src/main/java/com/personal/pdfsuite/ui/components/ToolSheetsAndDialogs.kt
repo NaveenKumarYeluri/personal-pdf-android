@@ -1434,7 +1434,7 @@ fun StickyNoteDialog(
         },
         confirmButton = {
             Button(enabled = text.isNotBlank(), onClick = {
-                onSave(initial.copy(text = text, author = author, colorArgb = colorArgb))
+                onSave(initial.copy(text = text.trim(), author = author.trim(), colorArgb = colorArgb))
             }) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
