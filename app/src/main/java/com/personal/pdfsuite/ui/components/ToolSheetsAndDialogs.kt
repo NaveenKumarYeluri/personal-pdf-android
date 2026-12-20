@@ -862,10 +862,10 @@ fun BatesDialog(
             Button(onClick = {
                 onApply(
                     BatesConfig(
-                        format = format,
+                        format = safeFmt,
                         position = position,
                         startNumber = startNumber.toIntOrNull()?.coerceAtLeast(1) ?: 1,
-                        prefix = prefix,
+                        prefix = cleanPrefix,
                         fontSizePt = fontSize.toIntOrNull()?.coerceIn(7, 36) ?: 10
                     )
                 )
