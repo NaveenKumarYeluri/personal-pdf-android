@@ -1394,7 +1394,7 @@ fun FloatingTextDialog(
             Button(enabled = text.isNotBlank(), onClick = {
                 onSave(
                     initial.copy(
-                        text = text,
+                        text = text.trim(),
                         fontFamily = fontFamily,
                         fontSizePt = fontSize,
                         isBold = isBold,
