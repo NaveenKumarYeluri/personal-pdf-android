@@ -83,14 +83,16 @@ fun OrganizerDialog(
     onExtractSelected: (List<PageOperation>) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val originalOps = remember(pageCount) {
+        (0 until pageCount).map { PageOperation(originalIndex = it) }
+    }
     var items by remember(pageCount) {
         mutableStateOf(
-            (0 until pageCount).map { idx ->
-                OrganizerCardItem(op = PageOperation(originalIndex = idx))
-            }
+            originalOps.map { op -> OrganizerCardItem(op = op) }
         )
     }
     var selectedUids by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val hasChanges = remember(items, originalOps) { items.map { it.op } != originalOps }
 
     fun selectedIndices(): List<Int> =
         items.mapIndexedNotNull { index, item -> if (item.uid in selectedUids) index else null }
@@ -443,12 +445,25 @@ fun OrganizerDialog(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(12.dp),
-                        horizontalArrangement = Arrangement.End
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        TextButton(onClick = onDismiss) { Text("Cancel") }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Button(onClick = { onApply(items.map { it.op }) }) {
-                            Text("Apply Page Changes")
+                        TextButton(
+                            onClick = {
+                                items = originalOps.map { op -> OrganizerCardItem(op = op) }
+                                selectedUids = emptySet()
+                            },
+                            enabled = hasChanges
+                        ) { Text("Reset") }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(onClick = onDismiss) { Text("Cancel") }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Button(
+                                onClick = { onApply(items.map { it.op }) },
+                                enabled = hasChanges
+                            ) {
+                                Text("Apply Page Changes")
+                            }
                         }
                     }
                 }
