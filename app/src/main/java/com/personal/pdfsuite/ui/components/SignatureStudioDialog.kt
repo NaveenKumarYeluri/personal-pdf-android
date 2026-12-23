@@ -302,6 +302,14 @@ fun SignatureStudioDialog(
                                     }
                                 }
                             }
+                            if (drawStrokes.isEmpty() && currentStroke.isEmpty()) {
+                                Text(
+                                    text = "Sign here with finger or stylus",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = Color(0xFF94A3B8),
+                                    modifier = Modifier.align(Alignment.Center)
+                                )
+                            }
                         }
 
                         Spacer(modifier = Modifier.height(10.dp))
