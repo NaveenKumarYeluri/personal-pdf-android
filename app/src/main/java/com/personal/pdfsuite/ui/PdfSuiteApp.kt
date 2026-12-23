@@ -1316,7 +1316,7 @@ private fun HomeWelcomeView(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 Text(
-                    text = "Recent Documents",
+                    text = "Recent Documents (${recentDocs.size})",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
