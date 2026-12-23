@@ -318,51 +318,54 @@ fun SignatureStudioDialog(
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                OutlinedButton(
-                                    enabled = drawStrokes.isNotEmpty(),
-                                    onClick = {
-                                        redoStrokes = redoStrokes + listOf(drawStrokes.last())
-                                        drawStrokes = drawStrokes.dropLast(1)
-                                    }
-                                ) {
-                                    Text("Undo")
-                                }
-                                OutlinedButton(
-                                    enabled = redoStrokes.isNotEmpty(),
-                                    onClick = {
-                                        drawStrokes = drawStrokes + listOf(redoStrokes.last())
-                                        redoStrokes = redoStrokes.dropLast(1)
-                                    }
-                                ) {
-                                    Text("Redo")
-                                }
-                                OutlinedButton(
-                                    enabled = drawStrokes.isNotEmpty() || currentStroke.isNotEmpty() || redoStrokes.isNotEmpty(),
-                                    onClick = {
-                                        drawStrokes = emptyList()
-                                        redoStrokes = emptyList()
-                                        currentStroke = emptyList()
-                                    }
-                                ) {
-                                    Text("Clear")
-                                }
-                            }
-                            Button(
+                            OutlinedButton(
                                 enabled = drawStrokes.isNotEmpty(),
                                 onClick = {
-                                    val bmp = SignatureProcessor.renderDrawnSignature(
-                                        strokes = drawStrokes,
-                                        strokeWidthPx = strokeThickness * 1.4f,
-                                        colorArgb = inkColor.toInt()
-                                    )
-                                    onSaveAndPlaceSignature(bmp, "Drawn")
-                                }
+                                    redoStrokes = redoStrokes + listOf(drawStrokes.last())
+                                    drawStrokes = drawStrokes.dropLast(1)
+                                },
+                                modifier = Modifier.weight(1f)
                             ) {
-                                Text("Save & Place")
+                                Text("Undo")
                             }
+                            OutlinedButton(
+                                enabled = redoStrokes.isNotEmpty(),
+                                onClick = {
+                                    drawStrokes = drawStrokes + listOf(redoStrokes.last())
+                                    redoStrokes = redoStrokes.dropLast(1)
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Redo")
+                            }
+                            OutlinedButton(
+                                enabled = drawStrokes.isNotEmpty() || currentStroke.isNotEmpty() || redoStrokes.isNotEmpty(),
+                                onClick = {
+                                    drawStrokes = emptyList()
+                                    redoStrokes = emptyList()
+                                    currentStroke = emptyList()
+                                },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text("Clear")
+                            }
+                        }
+                        Spacer(modifier = Modifier.height(8.dp))
+                        Button(
+                            enabled = drawStrokes.isNotEmpty(),
+                            onClick = {
+                                val bmp = SignatureProcessor.renderDrawnSignature(
+                                    strokes = drawStrokes,
+                                    strokeWidthPx = strokeThickness * 1.4f,
+                                    colorArgb = inkColor.toInt()
+                                )
+                                onSaveAndPlaceSignature(bmp, "Drawn")
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text("Save & Place")
                         }
                     }
 
