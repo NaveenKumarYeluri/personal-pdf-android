@@ -2073,11 +2073,15 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun clearRecentDocuments() {
+        val count = recentDocuments.size
         recentDocuments = emptyList()
         prefs.edit()
             .remove("recent_docs_json")
             .remove("last_pages_json")
             .apply()
+        if (count > 0) {
+            showMessage("Cleared $count recent document${if (count == 1) "" else "s"}")
+        }
     }
 
     private fun recordRecentDocument(uriStr: String, name: String, size: Long) {
