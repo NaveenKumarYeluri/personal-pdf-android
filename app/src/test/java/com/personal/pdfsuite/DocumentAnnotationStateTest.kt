@@ -169,4 +169,12 @@ class DocumentAnnotationStateTest {
         assertEquals(1, cleared.totalCount)
         assertEquals("n0", cleared.notes.single().id)
     }
+
+    @Test
+    fun summaryItems_omitsEmptyParenthesesWhenAuthorBlank() {
+        val state = DocumentAnnotationState(
+            notes = listOf(StickyNoteItem(id = "n1", pageIndex = 0, x = 0.2f, y = 0.2f, text = "Memo", author = "   "))
+        )
+        assertEquals("Sticky Note", state.summaryItems().single().title)
+    }
 }

@@ -338,10 +338,11 @@ data class DocumentAnnotationState(
     fun summaryItems(): List<AnnotationSummaryItem> {
         val out = mutableListOf<AnnotationSummaryItem>()
         notes.forEach {
+            val authorLabel = it.author.trim()
             out += AnnotationSummaryItem(
                 id = it.id,
                 pageIndex = it.pageIndex,
-                title = "Sticky Note (${it.author})",
+                title = if (authorLabel.isNotEmpty()) "Sticky Note ($authorLabel)" else "Sticky Note",
                 subtitle = it.text.ifBlank { "Empty note" },
                 selectable = true
             )
