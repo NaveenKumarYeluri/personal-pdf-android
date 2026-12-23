@@ -1868,10 +1868,17 @@ private fun AppNavigationDrawerContent(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Text("Table of Contents", style = MaterialTheme.typography.labelLarge)
-                            TextButton(onClick = onAddBookmark, enabled = viewModel.hasDocument) {
-                                Icon(Icons.Filled.BookmarkAdd, null, Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("Add")
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                if (viewModel.customBookmarks.isNotEmpty()) {
+                                    TextButton(onClick = { viewModel.clearCustomBookmarks() }) {
+                                        Text("Clear", color = MaterialTheme.colorScheme.error)
+                                    }
+                                }
+                                TextButton(onClick = onAddBookmark, enabled = viewModel.hasDocument) {
+                                    Icon(Icons.Filled.BookmarkAdd, null, Modifier.size(16.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Add")
+                                }
                             }
                         }
                         HorizontalDivider()

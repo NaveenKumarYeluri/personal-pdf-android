@@ -667,6 +667,13 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         customBookmarks = customBookmarks.filterNot { it.id == id }
     }
 
+    fun clearCustomBookmarks() {
+        val count = customBookmarks.size
+        if (count == 0) return
+        customBookmarks = emptyList()
+        showMessage("Cleared $count bookmark${if (count == 1) "" else "s"}")
+    }
+
     fun renameCustomBookmark(id: String, newTitle: String) {
         val clean = newTitle.trim()
         if (clean.isEmpty()) return
