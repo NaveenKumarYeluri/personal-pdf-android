@@ -1991,8 +1991,10 @@ private fun AppNavigationDrawerContent(
                                             Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         },
                                         supportingContent = {
+                                            val pageLabel = "Page ${item.pageIndex + 1}"
+                                            val detail = item.subtitle.takeIf { it.isNotBlank() && it != pageLabel }
                                             Text(
-                                                "Page ${item.pageIndex + 1} • ${item.subtitle}",
+                                                if (detail != null) "$pageLabel • $detail" else pageLabel,
                                                 maxLines = 2,
                                                 overflow = TextOverflow.Ellipsis
                                             )
