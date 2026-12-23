@@ -1306,7 +1306,9 @@ fun FormFillerDialog(
     var editable by remember(fields) { mutableStateOf(fields) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Fill PDF Form Fields") },
+        title = {
+            Text(if (fields.isNotEmpty()) "Fill PDF Form Fields (${fields.size})" else "Fill PDF Form Fields")
+        },
         text = {
             LazyColumn(modifier = Modifier.heightIn(max = 340.dp)) {
                 itemsIndexed(editable) { idx, field ->
