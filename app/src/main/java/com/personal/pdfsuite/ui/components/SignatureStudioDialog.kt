@@ -138,10 +138,11 @@ fun SignatureStudioDialog(
     }
 
     LaunchedEffect(typedName, inkColor, typedStyle) {
-        if (typedName.isNotBlank()) {
+        val cleanName = typedName.trim()
+        if (cleanName.isNotEmpty()) {
             typedPreview = withContext(Dispatchers.Default) {
                 SignatureProcessor.renderTypedSignature(
-                    name = typedName,
+                    name = cleanName,
                     colorArgb = inkColor.toInt(),
                     style = typedStyle
                 )
