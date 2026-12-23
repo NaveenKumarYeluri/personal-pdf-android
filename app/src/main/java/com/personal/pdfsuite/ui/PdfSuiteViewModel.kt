@@ -701,6 +701,9 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         if (redoStack.isEmpty()) return
         undoStack += annotations
         annotations = redoStack.removeAt(redoStack.lastIndex)
+        if (selectedOverlayId != null && findOverlayById(selectedOverlayId!!) == null) {
+            selectedOverlayId = null
+        }
         syncUndoFlags()
     }
 
