@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -120,6 +121,7 @@ fun SignatureStudioDialog(
     // Upload state
     var rawUploadBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var processedUploadBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var isProcessingUpload by remember { mutableStateOf(false) }
     var removePaperBg by remember { mutableStateOf(true) }
     var inkThreshold by remember { mutableFloatStateOf(215f) }
 
@@ -155,17 +157,20 @@ fun SignatureStudioDialog(
 
     LaunchedEffect(rawUploadBitmap, removePaperBg, inkThreshold) {
         val src = rawUploadBitmap
-        processedUploadBitmap = if (src != null) {
-            withContext(Dispatchers.Default) {
-                SignatureProcessor.extractSignatureInk(
-                    source = src,
-                    removeBackground = removePaperBg,
-                    threshold = inkThreshold.toInt()
-                )
-            }
-        } else {
-            null
+        if (src == null) {
+            processedUploadBitmap = null
+            isProcessingUpload = false
+            return@LaunchedEffect
         }
+        isProcessingUpload = true
+        processedUploadBitmap = withContext(Dispatchers.Default) {
+            SignatureProcessor.extractSignatureInk(
+                source = src,
+                removeBackground = removePaperBg,
+                threshold = inkThreshold.toInt()
+            )
+        }
+        isProcessingUpload = false
     }
 
     Dialog(
@@ -486,7 +491,9 @@ fun SignatureStudioDialog(
                             contentAlignment = Alignment.Center
                         ) {
                             val bmp = processedUploadBitmap
-                            if (bmp != null) {
+                            if (isProcessingUpload) {
+                                CircularProgressIndicator(modifier = Modifier.size(28.dp))
+                            } else if (bmp != null) {
                                 Image(
                                     bitmap = bmp.asImageBitmap(),
                                     contentDescription = "Extracted signature",
@@ -508,7 +515,7 @@ fun SignatureStudioDialog(
                             horizontalArrangement = Arrangement.End
                         ) {
                             Button(
-                                enabled = processedUploadBitmap != null,
+                                enabled = processedUploadBitmap != null && !isProcessingUpload,
                                 onClick = {
                                     processedUploadBitmap?.let { bmp ->
                                         onSaveAndPlaceSignature(bmp, "Uploaded")
