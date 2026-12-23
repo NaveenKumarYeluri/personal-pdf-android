@@ -1308,7 +1308,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                     if (burned.absolutePath != currentFile.absolutePath) burned.delete()
                 }
                 annotations = DocumentAnnotationState()
-                customBookmarks = emptyList()
+                customBookmarks = PdfOutlineHelper.remapForOperations(customBookmarks, operations)
                 undoStack.clear()
                 redoStack.clear()
                 syncUndoFlags()
