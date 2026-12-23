@@ -480,6 +480,18 @@ fun SignatureStudioDialog(
                                 onValueChange = { inkThreshold = it },
                                 valueRange = 135f..248f
                             )
+                            Row(
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.padding(bottom = 6.dp)
+                            ) {
+                                listOf("Light" to 175f, "Balanced" to 215f, "Strong" to 238f).forEach { (label, value) ->
+                                    FilterChip(
+                                        selected = kotlin.math.abs(inkThreshold - value) < 4f,
+                                        onClick = { inkThreshold = value },
+                                        label = { Text(label) }
+                                    )
+                                }
+                            }
                         }
                         Box(
                             modifier = Modifier
