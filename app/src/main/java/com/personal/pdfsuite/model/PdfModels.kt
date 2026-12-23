@@ -290,6 +290,15 @@ data class DocumentAnnotationState(
         masks = masks.filterNot { it.id == id }
     )
 
+    fun countOnPage(pageIndex: Int): Int =
+        strokes.count { it.pageIndex == pageIndex } +
+            shapes.count { it.pageIndex == pageIndex } +
+            markups.count { it.pageIndex == pageIndex } +
+            notes.count { it.pageIndex == pageIndex } +
+            textBoxes.count { it.pageIndex == pageIndex } +
+            stamps.count { it.pageIndex == pageIndex } +
+            masks.count { it.pageIndex == pageIndex }
+
     fun hasAnnotationsOnPage(pageIndex: Int): Boolean =
         strokes.any { it.pageIndex == pageIndex } ||
             shapes.any { it.pageIndex == pageIndex } ||

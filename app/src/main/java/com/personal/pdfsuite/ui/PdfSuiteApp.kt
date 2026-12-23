@@ -1960,8 +1960,8 @@ private fun AppNavigationDrawerContent(
                         ) {
                             Text("Pending Annotations (${items.size})", style = MaterialTheme.typography.labelLarge)
                             if (items.isNotEmpty()) {
-                                val hasCurrentPageAnns = remember(viewModel.annotations, viewModel.currentPageIndex) {
-                                    viewModel.annotations.hasAnnotationsOnPage(viewModel.currentPageIndex)
+                                val currentPageAnnCount = remember(viewModel.annotations, viewModel.currentPageIndex) {
+                                    viewModel.annotations.countOnPage(viewModel.currentPageIndex)
                                 }
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     IconButton(
@@ -1970,9 +1970,9 @@ private fun AppNavigationDrawerContent(
                                     ) {
                                         Icon(Icons.Filled.Share, "Share annotations summary", Modifier.size(18.dp))
                                     }
-                                    if (hasCurrentPageAnns) {
+                                    if (currentPageAnnCount > 0) {
                                         TextButton(onClick = { viewModel.clearCurrentPageAnnotations() }) {
-                                            Text("Clear P.${viewModel.currentPageIndex + 1}")
+                                            Text("Clear P.${viewModel.currentPageIndex + 1} ($currentPageAnnCount)")
                                         }
                                     }
                                     TextButton(onClick = { viewModel.clearAllAnnotations() }) {

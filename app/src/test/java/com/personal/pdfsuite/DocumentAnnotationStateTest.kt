@@ -163,6 +163,9 @@ class DocumentAnnotationStateTest {
         assertTrue(state.hasAnnotationsOnPage(0))
         assertTrue(state.hasAnnotationsOnPage(1))
         assertFalse(state.hasAnnotationsOnPage(2))
+        assertEquals(1, state.countOnPage(0))
+        assertEquals(2, state.countOnPage(1))
+        assertEquals(0, state.countOnPage(2))
 
         val cleared = state.removeByPage(1)
         assertTrue(cleared.hasAnnotationsOnPage(0))
