@@ -87,6 +87,7 @@ class DocumentAnnotationStateTest {
         val report = state.formatSummaryReport("Contract.pdf").replace("\r\n", "\n")
         assertTrue(report.contains("Annotations Summary — Contract.pdf"))
         assertTrue(report.contains("Total items: 2"))
+        assertTrue(report.contains("Pages annotated: 2"))
         assertTrue(report.contains("Page 1:\n  - Redaction Box"))
         assertTrue(report.contains("Page 3:\n  - Sticky Note (Personal PDF Suite): Check clause"))
         assertTrue(DocumentAnnotationState().formatSummaryReport("").contains("No pending annotations."))

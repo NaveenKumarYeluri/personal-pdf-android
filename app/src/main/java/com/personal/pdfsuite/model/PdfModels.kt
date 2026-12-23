@@ -397,6 +397,7 @@ data class DocumentAnnotationState(
             return sb.toString().trimEnd()
         }
         val grouped = items.groupBy { it.pageIndex }
+        sb.appendLine("Pages annotated: ${grouped.size}")
         for ((pageIdx, pageItems) in grouped) {
             sb.appendLine()
             sb.appendLine("Page ${pageIdx + 1}:")
