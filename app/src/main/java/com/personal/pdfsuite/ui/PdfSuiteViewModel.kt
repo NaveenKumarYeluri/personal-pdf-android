@@ -2031,18 +2031,27 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
 
     private fun loadRecentDocuments(): List<RecentDocumentEntry> {
         val raw = prefs.getString("recent_docs_json", null) ?: return emptyList()
-        return runCatching {
+        return try {
             val arr = JSONArray(raw)
-            (0 until arr.length()).map { i ->
-                val obj = arr.getJSONObject(i)
-                RecentDocumentEntry(
-                    uriString = obj.getString("uri"),
-                    displayName = obj.getString("name"),
-                    lastOpenedMs = obj.optLong("ts", 0L),
-                    fileSizeBytes = obj.optLong("size", 0L)
-                )
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val uri = obj.optString("uri").trim()
+                    val name = obj.optString("name").trim()
+                    if (uri.isEmpty() || name.isEmpty()) continue
+                    add(
+                        RecentDocumentEntry(
+                            uriString = uri,
+                            displayName = name,
+                            lastOpenedMs = obj.optLong("ts", 0L),
+                            fileSizeBytes = obj.optLong("size", 0L)
+                        )
+                    )
+                }
             }
-        }.getOrDefault(emptyList())
+        } catch (_: Exception) {
+            emptyList()
+        }
     }
 
     fun removeRecentDocument(uriStr: String) {
