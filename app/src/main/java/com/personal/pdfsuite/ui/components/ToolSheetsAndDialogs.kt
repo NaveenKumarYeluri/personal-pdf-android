@@ -1955,7 +1955,9 @@ fun OverlayPropertiesDialog(
         mutableFloatStateOf(if (overlay is ShapeAnnotationItem) overlay.strokeWidthPt else 3f)
     }
     var rotation by remember(overlay.id) {
-        mutableFloatStateOf(if (overlay is StampOverlayItem) overlay.rotationDeg else 0f)
+        val raw = if (overlay is StampOverlayItem) overlay.rotationDeg else 0f
+        val normalized = (((raw + 180f) % 360f) + 360f) % 360f - 180f
+        mutableFloatStateOf(normalized)
     }
 
     val supportsColor = overlay is ShapeAnnotationItem ||
