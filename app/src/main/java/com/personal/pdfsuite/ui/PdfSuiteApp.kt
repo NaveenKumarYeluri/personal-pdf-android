@@ -1867,7 +1867,11 @@ private fun AppNavigationDrawerContent(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text("Table of Contents", style = MaterialTheme.typography.labelLarge)
+                            val tocCount = viewModel.outline.size + viewModel.customBookmarks.size
+                            Text(
+                                if (tocCount > 0) "Table of Contents ($tocCount)" else "Table of Contents",
+                                style = MaterialTheme.typography.labelLarge
+                            )
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (viewModel.customBookmarks.isNotEmpty()) {
                                     TextButton(onClick = { viewModel.clearCustomBookmarks() }) {
