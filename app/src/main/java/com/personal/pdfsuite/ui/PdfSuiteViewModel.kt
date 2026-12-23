@@ -61,6 +61,7 @@ import com.personal.pdfsuite.pdf.PdfTextExtractor
 import com.personal.pdfsuite.pdf.PdfTextSearch
 import com.personal.pdfsuite.pdf.SignatureProcessor
 import com.personal.pdfsuite.pdf.SplitOutputFile
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -1676,12 +1677,17 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             val base = PdfFileNames.stripPdfExtension(displayName, "document")
             val shareDir = File(workDir, "share_exports")
             val txtFile = File(shareDir, "${base}_text.txt")
-            val writeOk = runCatching {
+            val writeOk = try {
                 withContext(Dispatchers.IO) {
                     shareDir.mkdirs()
                     txtFile.writeText(text, Charsets.UTF_8)
                 }
-            }.isSuccess
+                true
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Throwable) {
+                false
+            }
             if (!writeOk) {
                 showMessage("Unable to prepare text file for sharing")
                 return@launch
@@ -1700,12 +1706,17 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             val base = PdfFileNames.stripPdfExtension(displayName, "document")
             val shareDir = File(workDir, "share_exports")
             val txtFile = File(shareDir, "${base}_annotations.txt")
-            val writeOk = runCatching {
+            val writeOk = try {
                 withContext(Dispatchers.IO) {
                     shareDir.mkdirs()
                     txtFile.writeText(report, Charsets.UTF_8)
                 }
-            }.isSuccess
+                true
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Throwable) {
+                false
+            }
             if (!writeOk) {
                 showMessage("Unable to prepare annotations summary")
                 return@launch
