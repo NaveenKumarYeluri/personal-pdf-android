@@ -1480,6 +1480,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 undoStack.clear()
                 redoStack.clear()
                 syncUndoFlags()
+                selectedOverlayId = null
                 reloadWorkingFile(outFile, markModified = true)
                 showMessage("Watermark applied across all pages.")
             }
@@ -1506,6 +1507,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 undoStack.clear()
                 redoStack.clear()
                 syncUndoFlags()
+                selectedOverlayId = null
                 reloadWorkingFile(outFile, markModified = true)
                 showMessage("Page numbering applied.")
             }
@@ -1755,6 +1757,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                     undoStack.clear()
                     redoStack.clear()
                     syncUndoFlags()
+                    selectedOverlayId = null
                     reloadWorkingFile(outFile, markModified = false)
                     showMessage("Saved changes to $displayName")
                 } else {
