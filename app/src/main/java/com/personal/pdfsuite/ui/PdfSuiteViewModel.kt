@@ -1519,8 +1519,13 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             runBusy("Updating document properties...") {
                 val outFile = File(workDir, "meta_${System.nanoTime()}.pdf")
-                withContext(Dispatchers.IO) {
-                    PdfDocumentProcessor.updateMetadata(currentFile, outFile, updated)
+                try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.updateMetadata(currentFile, outFile, updated)
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
                 }
                 reloadWorkingFile(outFile, markModified = true)
                 showMessage("Document properties updated.")
@@ -1533,8 +1538,13 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             runBusy("Updating form fields...") {
                 val outFile = File(workDir, "form_${System.nanoTime()}.pdf")
-                withContext(Dispatchers.IO) {
-                    PdfDocumentProcessor.updateFormFields(currentFile, outFile, updatedFields)
+                try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.updateFormFields(currentFile, outFile, updatedFields)
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
                 }
                 reloadWorkingFile(outFile, markModified = true)
                 showMessage("Form field values updated.")
