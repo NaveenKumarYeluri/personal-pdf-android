@@ -1778,13 +1778,33 @@ private fun AppNavigationDrawerContent(
 
             when (drawerTab) {
                 0 -> {
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(2),
-                        contentPadding = PaddingValues(12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                        modifier = Modifier.weight(1f)
-                    ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        if (viewModel.pages.size > 4) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 2.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                TextButton(
+                                    enabled = viewModel.currentPageIndex > 0,
+                                    onClick = { onJumpToPage(0) }
+                                ) { Text("First (1)") }
+                                TextButton(
+                                    enabled = viewModel.currentPageIndex < viewModel.pages.lastIndex,
+                                    onClick = { onJumpToPage(viewModel.pages.lastIndex) }
+                                ) { Text("Last (${viewModel.pages.size})") }
+                            }
+                            HorizontalDivider()
+                        }
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(2),
+                            contentPadding = PaddingValues(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
                         items(viewModel.pages, key = { "thumb_${viewModel.renderRevision}_${it.pageIndex}" }) { page ->
                             var thumb by remember(page.pageIndex, viewModel.renderRevision) {
                                 mutableStateOf<ImageBitmap?>(null)
@@ -1833,6 +1853,7 @@ private fun AppNavigationDrawerContent(
                                     )
                                 }
                             }
+                        }
                         }
                     }
                 }
