@@ -280,6 +280,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun selectStamp(label: String, colorArgb: Long) {
+        selectedOverlayId = null
         toolOptions = toolOptions.copy(
             activeTool = ToolMode.STAMP,
             activeStampText = label,
@@ -288,6 +289,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun selectSignatureForPlacement(entry: SavedSignatureEntry) {
+        selectedOverlayId = null
         toolOptions = toolOptions.copy(
             activeTool = ToolMode.SIGNATURE,
             activeSignaturePath = entry.filePath
