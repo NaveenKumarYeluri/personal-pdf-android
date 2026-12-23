@@ -372,6 +372,13 @@ fun SignatureStudioDialog(
                             onValueChange = { typedName = it },
                             label = { Text("Type your signature name") },
                             singleLine = true,
+                            trailingIcon = if (typedName.isNotEmpty()) {
+                                {
+                                    IconButton(onClick = { typedName = "" }) {
+                                        Icon(Icons.Filled.Close, contentDescription = "Clear name")
+                                    }
+                                }
+                            } else null,
                             modifier = Modifier.fillMaxWidth()
                         )
                         Spacer(modifier = Modifier.height(8.dp))
