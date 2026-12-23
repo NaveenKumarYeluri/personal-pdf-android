@@ -446,6 +446,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             selectedOverlayId = null
             hasBaseModifications = false
             wasEncrypted = false
+            searchQuery = ""
             searchMatches = emptyList()
             activeMatchIndex = -1
             isSearchOpen = false
