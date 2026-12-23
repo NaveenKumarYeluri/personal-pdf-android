@@ -2024,6 +2024,19 @@ fun OverlayPropertiesDialog(
                         enabled = !overlay.locked,
                         valueRange = -180f..180f
                     )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    ) {
+                        listOf(-90, 0, 90, 180).forEach { presetDeg ->
+                            FilterChip(
+                                selected = rotation.toInt() == presetDeg,
+                                enabled = !overlay.locked,
+                                onClick = { rotation = presetDeg.toFloat() },
+                                label = { Text("${presetDeg}°") }
+                            )
+                        }
+                    }
                 }
                 Spacer(Modifier.height(6.dp))
                 Text("Layer Order", style = MaterialTheme.typography.labelLarge)
