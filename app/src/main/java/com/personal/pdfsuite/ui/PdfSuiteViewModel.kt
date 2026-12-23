@@ -1477,7 +1477,6 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                     if (burned.absolutePath != currentFile.absolutePath) burned.delete()
                 }
                 annotations = DocumentAnnotationState()
-                customBookmarks = emptyList()
                 undoStack.clear()
                 redoStack.clear()
                 syncUndoFlags()
@@ -1504,7 +1503,6 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                     if (burned.absolutePath != currentFile.absolutePath) burned.delete()
                 }
                 annotations = DocumentAnnotationState()
-                customBookmarks = emptyList()
                 undoStack.clear()
                 redoStack.clear()
                 syncUndoFlags()
@@ -1754,7 +1752,6 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 }
                 if (wrote) {
                     annotations = DocumentAnnotationState()
-                    customBookmarks = emptyList()
                     undoStack.clear()
                     redoStack.clear()
                     syncUndoFlags()
