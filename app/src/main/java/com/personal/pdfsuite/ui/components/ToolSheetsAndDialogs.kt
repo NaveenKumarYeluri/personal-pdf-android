@@ -1552,12 +1552,23 @@ fun ExtractTextDialog(
 ) {
     val context = LocalContext.current
     var copied by remember { mutableStateOf(false) }
+    val stats = remember(extractedText) {
+        com.personal.pdfsuite.model.DocumentTextStats.fromPageTexts(listOf(extractedText))
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Extracted Document Text") },
         text = {
             Column {
+                if (extractedText.isNotBlank()) {
+                    Text(
+                        text = "${stats.wordCount} words • ${stats.charCount} characters",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 6.dp)
+                    )
+                }
                 Surface(
                     shape = RoundedCornerShape(10.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant,
