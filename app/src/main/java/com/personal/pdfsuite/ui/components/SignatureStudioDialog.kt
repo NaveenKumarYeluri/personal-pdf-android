@@ -107,6 +107,7 @@ fun SignatureStudioDialog(
 
     // Draw state
     var drawStrokes by remember { mutableStateOf<List<List<NormPoint>>>(emptyList()) }
+    var redoStrokes by remember { mutableStateOf<List<List<NormPoint>>>(emptyList()) }
     var currentStroke by remember { mutableStateOf<List<NormPoint>>(emptyList()) }
     var inkColor by remember { mutableLongStateOf(0xFF0F172AL) }
     var strokeThickness by remember { mutableFloatStateOf(7f) }
@@ -243,6 +244,7 @@ fun SignatureStudioDialog(
                                         onDragEnd = {
                                             if (currentStroke.isNotEmpty()) {
                                                 drawStrokes = drawStrokes + listOf(currentStroke)
+                                                redoStrokes = emptyList()
                                             }
                                             currentStroke = emptyList()
                                         },
@@ -318,19 +320,30 @@ fun SignatureStudioDialog(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 OutlinedButton(
                                     enabled = drawStrokes.isNotEmpty(),
                                     onClick = {
+                                        redoStrokes = redoStrokes + listOf(drawStrokes.last())
                                         drawStrokes = drawStrokes.dropLast(1)
                                     }
                                 ) {
                                     Text("Undo")
                                 }
                                 OutlinedButton(
-                                    enabled = drawStrokes.isNotEmpty() || currentStroke.isNotEmpty(),
+                                    enabled = redoStrokes.isNotEmpty(),
+                                    onClick = {
+                                        drawStrokes = drawStrokes + listOf(redoStrokes.last())
+                                        redoStrokes = redoStrokes.dropLast(1)
+                                    }
+                                ) {
+                                    Text("Redo")
+                                }
+                                OutlinedButton(
+                                    enabled = drawStrokes.isNotEmpty() || currentStroke.isNotEmpty() || redoStrokes.isNotEmpty(),
                                     onClick = {
                                         drawStrokes = emptyList()
+                                        redoStrokes = emptyList()
                                         currentStroke = emptyList()
                                     }
                                 ) {
