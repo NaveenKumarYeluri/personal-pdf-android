@@ -972,6 +972,9 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             newShapes.size != annotations.shapes.size
         ) {
             pushState(annotations.copy(strokes = newStrokes, markups = newMarkups, shapes = newShapes))
+            if (selectedOverlayId != null && findOverlayById(selectedOverlayId!!) == null) {
+                selectedOverlayId = null
+            }
         }
     }
 
