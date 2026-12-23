@@ -1762,10 +1762,17 @@ private fun AppNavigationDrawerContent(
                     Icon(Icons.Filled.Close, contentDescription = "Close sidebar")
                 }
             }
+            val pendingAnnotationCount = remember(viewModel.annotations) {
+                viewModel.annotations.summaryItems().size
+            }
             PrimaryTabRow(selectedTabIndex = drawerTab) {
                 Tab(selected = drawerTab == 0, onClick = { drawerTab = 0 }, text = { Text("Pages") })
                 Tab(selected = drawerTab == 1, onClick = { drawerTab = 1 }, text = { Text("Outline") })
-                Tab(selected = drawerTab == 2, onClick = { drawerTab = 2 }, text = { Text("Notes") })
+                Tab(
+                    selected = drawerTab == 2,
+                    onClick = { drawerTab = 2 },
+                    text = { Text(if (pendingAnnotationCount > 0) "Notes ($pendingAnnotationCount)" else "Notes") }
+                )
                 Tab(selected = drawerTab == 3, onClick = { drawerTab = 3 }, text = { Text("Theme") })
             }
 
