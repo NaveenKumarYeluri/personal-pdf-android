@@ -1015,11 +1015,19 @@ fun SplitResultsDialog(
                             modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Text(
-                                "${idx + 1}. ${item.suggestedName}",
-                                modifier = Modifier.weight(1f),
-                                style = MaterialTheme.typography.bodySmall
-                            )
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    "${idx + 1}. ${item.suggestedName}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    com.personal.pdfsuite.pdf.PdfFileNames.formatFileSize(item.file.length()),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                             IconButton(onClick = { onShareOutput(item) }) {
                                 Icon(Icons.Filled.Share, contentDescription = "Share")
                             }
