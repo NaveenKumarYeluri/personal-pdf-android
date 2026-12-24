@@ -125,7 +125,9 @@ object LigatureHealer {
                 '\u2026' -> sb.append("...")
                 '\u2022' -> sb.append('*')
                 '\u00A0' -> sb.append(' ')
-                in '\u0020'..'\u00FF' -> sb.append(ch)
+                in '\u0020'..'\u007E' -> sb.append(ch)
+                '\u00AD' -> Unit // drop soft hyphen
+                in '\u00A1'..'\u00FF' -> sb.append(ch)
                 '\n', '\r', '\t' -> sb.append(ch)
                 else -> sb.append(' ')
             }

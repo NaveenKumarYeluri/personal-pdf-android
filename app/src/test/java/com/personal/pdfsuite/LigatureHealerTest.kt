@@ -33,4 +33,10 @@ class LigatureHealerTest {
         assertEquals("Is it ok? a test", LigatureHealer.toWinAnsiSafe("Is it ok? a test"))
         assertEquals("official?", LigatureHealer.toWinAnsiSafe("o\uFB03cial?"))
     }
+
+    @Test
+    fun toWinAnsiSafe_sanitizesC1ControlsAndDropsSoftHyphen() {
+        val input = "soft\u00ADhyphen\u007F\u0081\u009Fend"
+        assertEquals("softhyphen   end", LigatureHealer.toWinAnsiSafe(input))
+    }
 }
