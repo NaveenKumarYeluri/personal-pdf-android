@@ -1830,7 +1830,10 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
 
     fun clearPendingCreateDoc() {
         pendingSaveUpdatesCurrentDoc = false
-        pendingSaveFileForCreateDoc?.delete()
+        val pending = pendingSaveFileForCreateDoc
+        if (pending != null && pendingSplitOutputs.none { it.file.absolutePath == pending.absolutePath }) {
+            pending.delete()
+        }
         pendingSaveFileForCreateDoc = null
     }
 
