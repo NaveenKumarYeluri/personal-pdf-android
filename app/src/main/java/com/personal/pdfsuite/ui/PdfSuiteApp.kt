@@ -2137,7 +2137,13 @@ private fun AppNavigationDrawerContent(
                                 onCheckedChange = { viewModel.toggleKeepScreenOn() }
                             )
                         }
+                        val hasCustomPrefs = viewModel.themeMode != ThemeMode.LIGHT ||
+                            viewModel.accentPreset != AccentPreset.CRIMSON ||
+                            viewModel.nightPaperMode ||
+                            viewModel.keepScreenOn ||
+                            viewModel.zoomScale != 1f
                         TextButton(
+                            enabled = hasCustomPrefs,
                             onClick = { viewModel.resetReadingPreferences() },
                             modifier = Modifier.padding(horizontal = 8.dp)
                         ) {
