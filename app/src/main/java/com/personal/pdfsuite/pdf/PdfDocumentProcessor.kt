@@ -906,7 +906,10 @@ object PdfDocumentProcessor {
                 val action = annot.action
                 when {
                     action is PDActionURI && !action.uri.isNullOrBlank() -> {
-                        out += PageLinkHotspot(pageIndex = pageIdx, rect = normRect, uri = action.uri)
+                        val cleaned = action.uri.trim()
+                        if (cleaned.isNotEmpty()) {
+                            out += PageLinkHotspot(pageIndex = pageIdx, rect = normRect, uri = cleaned)
+                        }
                     }
                     action is PDActionGoTo -> {
                         val target = resolveDestPage(action.destination)
