@@ -1168,6 +1168,13 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                         onValueChange = { bmTitle = it },
                         label = { Text("Bookmark Label") },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                viewModel.addCustomBookmark(bmTitle, viewModel.currentPageIndex)
+                                showBookmarkPrompt = false
+                            }
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     )
                 },
@@ -1194,6 +1201,15 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                         onValueChange = { bmTitle = it },
                         label = { Text("Bookmark Label") },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                if (bmTitle.isNotBlank()) {
+                                    viewModel.renameCustomBookmark(target.id, bmTitle)
+                                    renamingBookmark = null
+                                }
+                            }
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     )
                 },
