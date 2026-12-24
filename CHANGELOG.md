@@ -49,6 +49,11 @@ This document tracks implemented bug fixes, features, and already-audited code a
 ### Recents
 - `0a9ece8` — Parse `recent_docs_json` per entry with `optJSONObject`/`optString` so one malformed entry does not clear all recent documents.
 
+### Rendering & Printing
+- `d268d06` — Bump `docVersion` in `PdfRenderManager.close()` so concurrent stale render calls abort cleanly after close.
+- `e52ce9d` — Assign `currentFile`, `pfd`, and `renderer` in `PdfRenderManager.openDocument()` only after reading page metadata, closing both handles if metadata reading throws.
+- `9cc0025` — Pass `oldAttributes == null || oldAttributes != newAttributes` as `layoutChanged` in `PdfPrintAdapter.onLayout()` to avoid redundant PDF re-spooling.
+
 ## Features
 
 ### Sidebar & Drawer
@@ -89,6 +94,11 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `c732a37` — Display `Recent Documents (N)` in the home screen header.
 - `deeb01a` — Add **Copy Version** button in `AboutDialog`.
 
+### Intents, Single-Page Export & Drawer Filters
+- `c912dee` — Handle `Intent.ACTION_SEND_MULTIPLE` in `MainActivity` by opening the first shared PDF URI (falling back to `clipData`).
+- `20e58fc` — Add **All / Notes / Stamps / Shapes / Marks** filter chips in the drawer **Notes** tab (with non-overlapping category matching).
+- `d068446` — Add `exportCurrentPageAsPdf()` and **Export PDF** quick action chip in the Organize bottom sheet.
+
 ## Audited Code Areas (Up to `deeb01a`)
 - `ui/PdfSuiteApp.kt`: Navigation drawer close/Back/header/tabs, `SelectedOverlayBar`, `HomeWelcomeView` recents header, `SearchTopPanel`, `FloatingPageZoomPill`, Add/Rename Bookmark dialogs.
 - `ui/PdfSuiteViewModel.kt`: `selectTool`/`selectStamp`/`selectSignatureForPlacement`, `closeDocument`, `runSearch`, `undo`/`redo`, `eraseNear`, `rotateSelectedOverlay`, `deleteSelectedOverlay`, `updateSelectedOverlayProperties`, `addCustomBookmark`/`clearCustomBookmarks`, `applyPageOperations`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptAndExportPdf`, `exportCurrentPagePng`, `exportAllPagesPngZip`, `saveUnencryptedCopy`, `extractPagesAsNewPdf`, `splitDocument`, `extractAllTextPreview`, `saveExtractedTextAsTxt`, `shareExtractedText`, `shareAnnotationsSummary`, `prepareSaveToSourceOrPrompt`, `writePendingFileToUri`, `clearPendingCreateDoc`, `triggerSaveSplitFile`, `dismissSplitResults`, `loadRecentDocuments`, `clearRecentDocuments`.
@@ -97,37 +107,37 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `ui/components/ToolSheetsAndDialogs.kt`: `WatermarkDialog`, `BatesNumberingDialog`, `SplitDialog`, `SplitResultsDialog`, `MergeDialog`, `ProtectPdfDialog`, `MetadataDialog`, `FormFillerDialog`, `FloatingTextDialog`, `StickyNoteDialog`, `CustomStampDialog`, `ExtractTextDialog`, `PageJumpDialog`, `DocumentLinksDialog`, `AboutDialog`, `OverlayPropertiesDialog`.
 - `model/PdfModels.kt`: `DocumentAnnotationState` (`countOnPage`, `summaryItems`, `formatSummaryReport`).
 - `pdf/PdfCoordinateMapper.kt`, `pdf/PdfFileNames.kt`, `pdf/PdfOutlineHelper.kt`.
+- `pdf/PdfRenderManager.kt` (`openDocument`, `close`, LRU cache, OOM fallback).
+- `pdf/PdfPrintAdapter.kt` (`onLayout`, `onWrite`, `onFinish`, `startPrintJob`).
+- `MainActivity.kt` (`ACTION_NEW_BLANK`, `ACTION_OPEN_SAMPLE`, `ACTION_VIEW`, `ACTION_SEND`, `ACTION_SEND_MULTIPLE`).
 
 ## Not Yet Audited (Good Next Targets)
 - `pdf/PdfDocumentProcessor.kt` (burn/flatten, organize, split, merge, watermark, Bates, encrypt, PNG/ZIP export, sample PDF generation).
-- `pdf/PdfRenderManager.kt` (LRU cache eviction, concurrency, close lifecycle).
-- `pdf/PdfPrintAdapter.kt` (print cancellation, temp file cleanup on failure).
 - `pdf/SignatureProcessor.kt` (adaptive background removal edge cases, saved signature cleanup).
 - `pdf/PdfTextExtractor.kt` (text extraction word grouping / rotated pages) & `pdf/LigatureHealer.kt`.
 - `ui/components/PdfPageCanvas.kt` (touch/stylus gesture edge cases, pinch-zoom pan clamping, overlay drag/resize).
-- `MainActivity.kt` (intent handling edge cases, shortcut launch flows).
 - `ui/theme/PdfTheme.kt` (dynamic/dark contrast checks).
 
 ## Planned Bugs & Features (To Do)
 
 ### Candidate Bug Fixes & Hardening (To Verify in Unaudited Files)
 - [ ] `PdfDocumentProcessor.kt`: audit temp-file cleanup and stream closing on failure across burn/flatten, organize, split, merge, watermark, Bates, encrypt, and PNG/ZIP export.
-- [ ] `PdfRenderManager.kt`: verify LRU cache bitmap recycling/eviction and thread-safety when `close()` races with in-flight renders.
-- [ ] `PdfPrintAdapter.kt`: verify temp printable file deletion on print cancel, error, and layout failure.
 - [ ] `SignatureProcessor.kt`: check adaptive background removal edge cases (all-white/all-black/transparent images) and `saveSignature`/`deleteSignature` error handling.
 - [ ] `PdfTextExtractor.kt` / `LigatureHealer.kt`: check rotated page word bounding boxes, multi-column ordering, and uncommon ligature edge cases.
 - [ ] `PdfPageCanvas.kt`: check pinch-zoom pan clamping, rotated overlay hit-testing, and drag/resize gesture cancellation cleanly releasing snapshots.
-- [ ] `MainActivity.kt`: verify `ACTION_VIEW` / `ACTION_SEND` intent edge cases (missing URI, empty `ClipData`, repeated `onNewIntent`).
 - [ ] `PdfTheme.kt`: verify contrast ratios for light/dark themes and all 7 accent presets.
+- [x] `PdfRenderManager.kt`: audited and hardened `close()` `docVersion` bump (`d268d06`) and atomic `openDocument()` commit (`e52ce9d`).
+- [x] `PdfPrintAdapter.kt`: audited and fixed `layoutChanged` flag (`9cc0025`).
+- [x] `MainActivity.kt`: audited `ACTION_VIEW` / `ACTION_SEND` and added `ACTION_SEND_MULTIPLE` (`c912dee`).
 
 ### Planned Features (Not Yet Added)
 - [ ] **Page Rotation / Mirror Preview**: instant visual preview before committing rotation/reorganization changes.
 - [ ] **Text Search History**: remember recent search queries with quick-pick chips and clear action.
 - [ ] **Duplicate / Save Copy from Home Recents**: quick overflow menu on recent document cards (open, copy name, remove).
-- [ ] **Batch Annotation Filter**: filter the drawer **Notes** tab by annotation type (Notes, Highlights, Shapes, Stamps, Redactions).
+- [x] **Batch Annotation Filter**: filter chips added in drawer **Notes** tab (`20e58fc`).
 - [ ] **Custom Stamp Library**: persist user-created custom stamp labels so favorites stay available across sessions.
-- [ ] **Reading Progress Resume Toast**: subtle snackbar showing `"Resumed at page N"` with a quick `"Start from 1"` action when opening a previously read PDF.
-- [ ] **Print Page Range Option**: allow printing a specific page range instead of the full document.
-- [ ] **Export Single Page as PDF**: quick action to export the current page directly as a standalone PDF without opening the Organizer.
+- [ ] **Resume Toast "Start from 1" Action**: `"Resumed at page N"` snackbar already exists; optionally add a `"Start from 1"` snackbar action button.
+- [ ] **Print Page Range Option**: allow printing a specific page range instead of `PageRange.ALL_PAGES` in `PdfPrintAdapter`.
+- [x] **Export Single Page as PDF**: **Export PDF** quick action added in Organize sheet (`d068446`).
 - [ ] **Document Thumbnail Caching**: persist small cover thumbnails for Recent Documents cards on the home screen.
 - [ ] **Unit Tests for Unaudited Helpers**: expand tests covering `SignatureProcessor`, `PdfPrintAdapter`, and `PdfDocumentProcessor` edge cases where JVM-testable.
