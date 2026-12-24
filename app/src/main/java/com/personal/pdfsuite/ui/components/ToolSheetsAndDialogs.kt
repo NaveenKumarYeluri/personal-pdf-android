@@ -1002,21 +1002,33 @@ fun SplitResultsDialog(
         onDismissRequest = onDismiss,
         title = { Text("Split Ready (${outputs.size} files)") },
         text = {
-            LazyColumn(modifier = Modifier.heightIn(max = 300.dp)) {
-                itemsIndexed(outputs) { _, item ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(item.suggestedName, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                        IconButton(onClick = { onShareOutput(item) }) {
-                            Icon(Icons.Filled.Share, contentDescription = "Share")
+            Column {
+                Text(
+                    "Save or share each generated PDF below.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 6.dp)
+                )
+                LazyColumn(modifier = Modifier.heightIn(max = 300.dp)) {
+                    itemsIndexed(outputs) { idx, item ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                "${idx + 1}. ${item.suggestedName}",
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            IconButton(onClick = { onShareOutput(item) }) {
+                                Icon(Icons.Filled.Share, contentDescription = "Share")
+                            }
+                            TextButton(onClick = { onSaveOutput(item) }) {
+                                Text("Save")
+                            }
                         }
-                        TextButton(onClick = { onSaveOutput(item) }) {
-                            Text("Save")
-                        }
+                        HorizontalDivider()
                     }
-                    HorizontalDivider()
                 }
             }
         },
