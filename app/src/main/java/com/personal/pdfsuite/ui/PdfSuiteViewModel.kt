@@ -1569,6 +1569,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 } finally {
                     if (burned.absolutePath != currentFile.absolutePath) burned.delete()
                 }
+                clearPendingCreateDoc()
                 pendingSaveUpdatesCurrentDoc = false
                 pendingSaveFileForCreateDoc = encrypted
                 pendingCreateDocMime = "application/pdf"
@@ -1592,6 +1593,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                     png.delete()
                     throw t
                 }
+                clearPendingCreateDoc()
                 pendingSaveUpdatesCurrentDoc = false
                 pendingSaveFileForCreateDoc = png
                 pendingCreateDocMime = "image/png"
@@ -1933,6 +1935,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun triggerSaveSplitFile(split: SplitOutputFile) {
+        clearPendingCreateDoc()
         pendingSaveUpdatesCurrentDoc = false
         pendingSaveFileForCreateDoc = split.file
         pendingCreateDocMime = "application/pdf"
