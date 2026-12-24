@@ -60,6 +60,15 @@ class MainActivity : ComponentActivity() {
                 }
                 streamUri ?: clipUri
             }
+            Intent.ACTION_SEND_MULTIPLE -> {
+                val streamUris = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                } else {
+                    @Suppress("DEPRECATION")
+                    intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM)
+                }
+                streamUris?.firstOrNull() ?: clipUri
+            }
             else -> null
         }
         if (uri != null) {
