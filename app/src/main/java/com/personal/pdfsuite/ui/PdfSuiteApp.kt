@@ -1,5 +1,8 @@
 package com.personal.pdfsuite.ui
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.activity.compose.BackHandler
@@ -594,6 +597,13 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                             onOpenMerge = { showMergeDialog = true },
                             onOpenRecent = { entry ->
                                 viewModel.openPdfUri(Uri.parse(entry.uriString))
+                            },
+                            onCopyRecentName = { entry ->
+                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                if (cm != null) {
+                                    cm.setPrimaryClip(ClipData.newPlainText("PDF Filename", entry.displayName))
+                                    viewModel.showMessage("Copied \"${entry.displayName}\"")
+                                }
                             },
                             onRemoveRecent = { entry -> viewModel.removeRecentDocument(entry.uriString) },
                             onClearRecents = { viewModel.clearRecentDocuments() }
@@ -1276,6 +1286,7 @@ private fun HomeWelcomeView(
     onLoadSample: () -> Unit,
     onOpenMerge: () -> Unit,
     onOpenRecent: (com.personal.pdfsuite.model.RecentDocumentEntry) -> Unit,
+    onCopyRecentName: (com.personal.pdfsuite.model.RecentDocumentEntry) -> Unit,
     onRemoveRecent: (com.personal.pdfsuite.model.RecentDocumentEntry) -> Unit,
     onClearRecents: () -> Unit
 ) {
@@ -1398,8 +1409,13 @@ private fun HomeWelcomeView(
                                     Icon(Icons.Filled.Description, null, tint = MaterialTheme.colorScheme.primary)
                                 },
                                 trailingContent = {
-                                    IconButton(onClick = { onRemoveRecent(entry) }) {
-                                        Icon(Icons.Filled.Close, contentDescription = "Remove recent", modifier = Modifier.size(18.dp))
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        IconButton(onClick = { onCopyRecentName(entry) }) {
+                                            Icon(Icons.Filled.ContentCopy, contentDescription = "Copy filename", modifier = Modifier.size(18.dp))
+                                        }
+                                        IconButton(onClick = { onRemoveRecent(entry) }) {
+                                            Icon(Icons.Filled.Close, contentDescription = "Remove recent", modifier = Modifier.size(18.dp))
+                                        }
                                     }
                                 },
                                 modifier = Modifier.clickable { onOpenRecent(entry) }
