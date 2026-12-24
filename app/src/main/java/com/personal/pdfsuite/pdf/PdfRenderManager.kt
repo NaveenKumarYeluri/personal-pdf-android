@@ -46,21 +46,33 @@ class PdfRenderManager {
                 }
                 throw t
             }
+            val pages = try {
+                val list = ArrayList<PageInfo>(newRenderer.pageCount)
+                for (i in 0 until newRenderer.pageCount) {
+                    newRenderer.openPage(i).use { page ->
+                        list += PageInfo(
+                            pageIndex = i,
+                            visualWidthPt = page.width.toFloat().coerceAtLeast(72f),
+                            visualHeightPt = page.height.toFloat().coerceAtLeast(72f),
+                            rotation = 0
+                        )
+                    }
+                }
+                list
+            } catch (t: Throwable) {
+                try {
+                    newRenderer.close()
+                } catch (_: Exception) {
+                }
+                try {
+                    newPfd.close()
+                } catch (_: Exception) {
+                }
+                throw t
+            }
             currentFile = file
             pfd = newPfd
             renderer = newRenderer
-
-            val pages = ArrayList<PageInfo>(newRenderer.pageCount)
-            for (i in 0 until newRenderer.pageCount) {
-                newRenderer.openPage(i).use { page ->
-                    pages += PageInfo(
-                        pageIndex = i,
-                        visualWidthPt = page.width.toFloat().coerceAtLeast(72f),
-                        visualHeightPt = page.height.toFloat().coerceAtLeast(72f),
-                        rotation = 0
-                    )
-                }
-            }
             pages
         }
     }
