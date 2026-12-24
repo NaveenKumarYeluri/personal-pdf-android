@@ -1417,6 +1417,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 } finally {
                     if (burned.absolutePath != currentFile.absolutePath) burned.delete()
                 }
+                pendingSplitOutputs.forEach { it.file.delete() }
                 pendingSplitOutputs = outputs
             }
         }
