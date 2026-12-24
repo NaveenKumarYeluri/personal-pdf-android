@@ -167,6 +167,8 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         private set
     var activeMatchIndex by mutableIntStateOf(-1)
         private set
+    var searchHistory by mutableStateOf(loadSearchHistory())
+        private set
 
     // Async / Dialog / Feedback State
     var isBusy by mutableStateOf(false)
@@ -629,6 +631,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
 
     fun stepSearchMatch(delta: Int) {
         if (searchMatches.isEmpty()) return
+        recordSearchHistory(searchQuery)
         val next = ((activeMatchIndex + delta) % searchMatches.size + searchMatches.size) % searchMatches.size
         activeMatchIndex = next
         jumpToPage(searchMatches[next].pageIndex)
@@ -636,8 +639,51 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
 
     fun jumpToSearchMatch(index: Int) {
         if (index !in searchMatches.indices) return
+        recordSearchHistory(searchQuery)
         activeMatchIndex = index
         jumpToPage(searchMatches[index].pageIndex)
+    }
+
+    fun submitCurrentSearch() {
+        val q = searchQuery.trim()
+        if (q.isEmpty()) return
+        recordSearchHistory(q)
+        if (searchMatches.isNotEmpty()) {
+            stepSearchMatch(1)
+        } else {
+            runSearch(q)
+        }
+    }
+
+    fun recordSearchHistory(query: String) {
+        val clean = query.trim()
+        if (clean.length < 2) return
+        val updated = (listOf(clean) + searchHistory.filterNot { it.equals(clean, ignoreCase = true) }).take(6)
+        if (updated == searchHistory) return
+        searchHistory = updated
+        val arr = JSONArray()
+        updated.forEach { arr.put(it) }
+        prefs.edit().putString("search_history_json", arr.toString()).apply()
+    }
+
+    fun clearSearchHistory() {
+        searchHistory = emptyList()
+        prefs.edit().remove("search_history_json").apply()
+    }
+
+    private fun loadSearchHistory(): List<String> {
+        val raw = prefs.getString("search_history_json", null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val value = arr.optString(i).trim()
+                    if (value.isNotEmpty()) add(value)
+                }
+            }.take(6)
+        } catch (_: Exception) {
+            emptyList()
+        }
     }
 
     fun toggleCaseSensitive() {

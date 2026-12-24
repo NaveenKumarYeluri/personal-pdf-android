@@ -620,7 +620,10 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                     matchIndex = viewModel.activeMatchIndex,
                                     matchCount = viewModel.searchMatches.size,
                                     matches = viewModel.searchMatches,
+                                    history = viewModel.searchHistory,
                                     onQueryChange = { viewModel.runSearch(it) },
+                                    onSubmitSearch = { viewModel.submitCurrentSearch() },
+                                    onClearHistory = { viewModel.clearSearchHistory() },
                                     onToggleCase = { viewModel.toggleCaseSensitive() },
                                     onToggleWholeWord = { viewModel.toggleWholeWord() },
                                     onPrev = { viewModel.stepSearchMatch(-1) },
@@ -1415,7 +1418,10 @@ private fun SearchTopPanel(
     matchIndex: Int,
     matchCount: Int,
     matches: List<com.personal.pdfsuite.model.SearchMatch>,
+    history: List<String>,
     onQueryChange: (String) -> Unit,
+    onSubmitSearch: () -> Unit,
+    onClearHistory: () -> Unit,
     onToggleCase: () -> Unit,
     onToggleWholeWord: () -> Unit,
     onPrev: () -> Unit,
@@ -1434,7 +1440,7 @@ private fun SearchTopPanel(
                     placeholder = { Text("Search in PDF...") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { onNext() }),
+                    keyboardActions = KeyboardActions(onSearch = { onSubmitSearch() }),
                     trailingIcon = if (query.isNotEmpty()) {
                         {
                             IconButton(onClick = { onQueryChange("") }) {
@@ -1478,6 +1484,28 @@ private fun SearchTopPanel(
                         color = MaterialTheme.colorScheme.error,
                         modifier = Modifier.align(Alignment.CenterVertically).padding(horizontal = 4.dp)
                     )
+                }
+            }
+            if (query.isBlank() && history.isNotEmpty()) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.horizontalScroll(rememberScrollState())
+                ) {
+                    Text(
+                        text = "Recent:",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    history.forEach { term ->
+                        AssistChip(
+                            onClick = { onQueryChange(term) },
+                            label = { Text(term, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+                        )
+                    }
+                    TextButton(onClick = onClearHistory) {
+                        Text("Clear")
+                    }
                 }
             }
             if (showMatches && matches.isNotEmpty()) {
