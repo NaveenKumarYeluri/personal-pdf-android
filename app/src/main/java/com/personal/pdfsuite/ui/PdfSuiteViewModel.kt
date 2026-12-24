@@ -1814,6 +1814,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                     undoStack.clear()
                     redoStack.clear()
                     syncUndoFlags()
+                    selectedOverlayId = null
                     reloadWorkingFile(pending, markModified = false)
                     recordRecentDocument(destUri.toString(), resolved, pending.length())
                 } else {
