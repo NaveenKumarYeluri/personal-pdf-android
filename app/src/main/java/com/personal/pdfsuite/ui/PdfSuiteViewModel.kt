@@ -1349,6 +1349,11 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         applyPageOperations(ops, jumpToPageAfter = targetIdx)
     }
 
+    fun exportCurrentPageAsPdf() {
+        if (pages.isEmpty()) return
+        extractPagesAsNewPdf(listOf(PageOperation(originalIndex = currentPageIndex)))
+    }
+
     fun deleteCurrentPage() {
         if (pages.size <= 1) {
             showMessage("Cannot delete the last remaining page.")

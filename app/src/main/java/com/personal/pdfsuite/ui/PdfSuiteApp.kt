@@ -898,6 +898,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onRotateCurrentPage = { viewModel.rotateCurrentPage(90) },
                 onInsertBlankAfterCurrent = { viewModel.insertBlankPageAfterCurrent() },
                 onDuplicateCurrentPage = { viewModel.duplicateCurrentPage() },
+                onExportCurrentPagePdf = { viewModel.exportCurrentPageAsPdf() },
                 onDeleteCurrentPage = { showConfirmDeletePage = true },
                 onCopyCurrentPageText = { viewModel.copyCurrentPageText(context) },
                 onSaveUnencryptedCopy = { viewModel.saveUnencryptedCopy() },

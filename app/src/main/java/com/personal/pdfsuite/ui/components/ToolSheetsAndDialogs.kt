@@ -56,6 +56,7 @@ import androidx.compose.material.icons.filled.CropSquare
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Draw
 import androidx.compose.material.icons.filled.EditNote
+import androidx.compose.material.icons.filled.FileDownload
 import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.FormatAlignCenter
 import androidx.compose.material.icons.filled.FormatBold
@@ -473,6 +474,7 @@ fun ToolsHubBottomSheet(
     onRotateCurrentPage: () -> Unit,
     onInsertBlankAfterCurrent: () -> Unit,
     onDuplicateCurrentPage: () -> Unit = {},
+    onExportCurrentPagePdf: () -> Unit = {},
     onDeleteCurrentPage: () -> Unit,
     onCopyCurrentPageText: () -> Unit,
     onSaveUnencryptedCopy: () -> Unit,
@@ -531,6 +533,12 @@ fun ToolsHubBottomSheet(
                     onClick = { onDismiss(); onDuplicateCurrentPage() },
                     label = { Text("Duplicate") },
                     leadingIcon = { Icon(Icons.Filled.ContentCopy, null, Modifier.size(16.dp)) }
+                )
+                FilterChip(
+                    selected = false,
+                    onClick = { onDismiss(); onExportCurrentPagePdf() },
+                    label = { Text("Export PDF") },
+                    leadingIcon = { Icon(Icons.Filled.FileDownload, null, Modifier.size(16.dp)) }
                 )
                 FilterChip(
                     selected = false,
