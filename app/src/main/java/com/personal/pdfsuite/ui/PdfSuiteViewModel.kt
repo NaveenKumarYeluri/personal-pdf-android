@@ -1811,7 +1811,6 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                     displayName = resolved
                     wasEncrypted = false
                     annotations = DocumentAnnotationState()
-                    customBookmarks = emptyList()
                     undoStack.clear()
                     redoStack.clear()
                     syncUndoFlags()
