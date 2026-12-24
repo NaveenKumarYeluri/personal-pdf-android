@@ -42,14 +42,18 @@ object SignatureProcessor {
         val argb = if (scaled.config == Bitmap.Config.ARGB_8888 && scaled.isMutable) {
             scaled
         } else {
-            scaled.copy(Bitmap.Config.ARGB_8888, true)
+            scaled.copy(Bitmap.Config.ARGB_8888, true).also {
+                if (scaled !== source) scaled.recycle()
+            }
         }
         val w = argb.width
         val h = argb.height
         if (w <= 0 || h <= 0) return argb
 
         if (!removeBackground) {
-            return cropTransparentBounds(argb, pad = 10)
+            return cropTransparentBounds(argb, pad = 10).also {
+                if (argb !== source && argb !== it) argb.recycle()
+            }
         }
 
         val pixels = IntArray(w * h)
@@ -66,8 +70,11 @@ object SignatureProcessor {
             (transparentCount.toFloat() / pixels.size.toFloat()) > 0.15f &&
             opaqueCount > 0
         if (hasPreExistingTransparency) {
-            return cropTransparentBounds(argb, pad = 12)
+            return cropTransparentBounds(argb, pad = 12).also {
+                if (argb !== source && argb !== it) argb.recycle()
+            }
         }
+        if (argb !== source) argb.recycle()
 
         // Composite semi-transparent pixels over pure white paper before ink extraction
         if (transparentCount > 0) {
@@ -153,7 +160,9 @@ object SignatureProcessor {
 
         val outBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
         outBitmap.setPixels(pixels, 0, w, 0, 0, w, h)
-        return cropTransparentBounds(outBitmap, pad = 12)
+        return cropTransparentBounds(outBitmap, pad = 12).also {
+            if (it !== outBitmap) outBitmap.recycle()
+        }
     }
 
     fun renderTypedSignature(
