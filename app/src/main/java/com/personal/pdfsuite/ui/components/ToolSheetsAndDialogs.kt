@@ -1649,6 +1649,13 @@ fun PageJumpDialog(
         text = {
             Column {
                 if (totalPages > 1) {
+                    val previewPage = kotlin.math.round(sliderPage).toInt().coerceIn(1, totalPages)
+                    val pct = (previewPage * 100) / totalPages
+                    Text(
+                        text = "Page $previewPage of $totalPages ($pct%)",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                     Slider(
                         value = sliderPage,
                         onValueChange = { v ->
