@@ -417,8 +417,17 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                     fontWeight = FontWeight.SemiBold
                                 )
                                 if (viewModel.hasDocument && viewModel.pages.isNotEmpty()) {
+                                    val pageNum = viewModel.currentPageIndex + 1
+                                    val total = viewModel.pages.size
+                                    val zoomPct = (viewModel.zoomScale * 100).toInt()
+                                    val subtitle = if (total > 1) {
+                                        val readPct = (pageNum * 100) / total
+                                        "Page $pageNum of $total ($readPct%) • $zoomPct%"
+                                    } else {
+                                        "Page 1 of 1 • $zoomPct%"
+                                    }
                                     Text(
-                                        text = "Page ${viewModel.currentPageIndex + 1} of ${viewModel.pages.size} • ${(viewModel.zoomScale * 100).toInt()}%",
+                                        text = subtitle,
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
