@@ -107,3 +107,27 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `ui/components/PdfPageCanvas.kt` (touch/stylus gesture edge cases, pinch-zoom pan clamping, overlay drag/resize).
 - `MainActivity.kt` (intent handling edge cases, shortcut launch flows).
 - `ui/theme/PdfTheme.kt` (dynamic/dark contrast checks).
+
+## Planned Bugs & Features (To Do)
+
+### Candidate Bug Fixes & Hardening (To Verify in Unaudited Files)
+- [ ] `PdfDocumentProcessor.kt`: audit temp-file cleanup and stream closing on failure across burn/flatten, organize, split, merge, watermark, Bates, encrypt, and PNG/ZIP export.
+- [ ] `PdfRenderManager.kt`: verify LRU cache bitmap recycling/eviction and thread-safety when `close()` races with in-flight renders.
+- [ ] `PdfPrintAdapter.kt`: verify temp printable file deletion on print cancel, error, and layout failure.
+- [ ] `SignatureProcessor.kt`: check adaptive background removal edge cases (all-white/all-black/transparent images) and `saveSignature`/`deleteSignature` error handling.
+- [ ] `PdfTextExtractor.kt` / `LigatureHealer.kt`: check rotated page word bounding boxes, multi-column ordering, and uncommon ligature edge cases.
+- [ ] `PdfPageCanvas.kt`: check pinch-zoom pan clamping, rotated overlay hit-testing, and drag/resize gesture cancellation cleanly releasing snapshots.
+- [ ] `MainActivity.kt`: verify `ACTION_VIEW` / `ACTION_SEND` intent edge cases (missing URI, empty `ClipData`, repeated `onNewIntent`).
+- [ ] `PdfTheme.kt`: verify contrast ratios for light/dark themes and all 7 accent presets.
+
+### Planned Features (Not Yet Added)
+- [ ] **Page Rotation / Mirror Preview**: instant visual preview before committing rotation/reorganization changes.
+- [ ] **Text Search History**: remember recent search queries with quick-pick chips and clear action.
+- [ ] **Duplicate / Save Copy from Home Recents**: quick overflow menu on recent document cards (open, copy name, remove).
+- [ ] **Batch Annotation Filter**: filter the drawer **Notes** tab by annotation type (Notes, Highlights, Shapes, Stamps, Redactions).
+- [ ] **Custom Stamp Library**: persist user-created custom stamp labels so favorites stay available across sessions.
+- [ ] **Reading Progress Resume Toast**: subtle snackbar showing `"Resumed at page N"` with a quick `"Start from 1"` action when opening a previously read PDF.
+- [ ] **Print Page Range Option**: allow printing a specific page range instead of the full document.
+- [ ] **Export Single Page as PDF**: quick action to export the current page directly as a standalone PDF without opening the Organizer.
+- [ ] **Document Thumbnail Caching**: persist small cover thumbnails for Recent Documents cards on the home screen.
+- [ ] **Unit Tests for Unaudited Helpers**: expand tests covering `SignatureProcessor`, `PdfPrintAdapter`, and `PdfDocumentProcessor` edge cases where JVM-testable.
