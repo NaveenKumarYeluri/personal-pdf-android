@@ -41,7 +41,8 @@ class PdfPrintAdapter(
             .setContentType(PrintDocumentInfo.CONTENT_TYPE_DOCUMENT)
             .setPageCount(resolvedPageCount)
             .build()
-        callback.onLayoutFinished(info, true)
+        val layoutChanged = oldAttributes == null || oldAttributes != newAttributes
+        callback.onLayoutFinished(info, layoutChanged)
     }
 
     override fun onWrite(
