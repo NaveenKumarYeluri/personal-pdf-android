@@ -995,8 +995,11 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
 
         if (showCustomStampDialog) {
             CustomStampDialog(
+                savedLabels = viewModel.customStampLabels,
+                onRemoveSavedLabel = { viewModel.removeCustomStampLabel(it) },
                 onConfirm = { label, color ->
                     showCustomStampDialog = false
+                    viewModel.saveCustomStampLabel(label)
                     viewModel.selectStamp(label, color)
                 },
                 onDismiss = { showCustomStampDialog = false }

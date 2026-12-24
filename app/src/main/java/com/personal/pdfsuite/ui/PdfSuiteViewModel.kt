@@ -169,6 +169,8 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         private set
     var searchHistory by mutableStateOf(loadSearchHistory())
         private set
+    var customStampLabels by mutableStateOf(loadCustomStampLabels())
+        private set
 
     // Async / Dialog / Feedback State
     var isBusy by mutableStateOf(false)
@@ -669,6 +671,41 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     fun clearSearchHistory() {
         searchHistory = emptyList()
         prefs.edit().remove("search_history_json").apply()
+    }
+
+    fun saveCustomStampLabel(label: String) {
+        val clean = label.trim()
+        val builtIns = setOf("REVIEWED", "APPROVED", "DRAFT", "CONFIDENTIAL", "PAID", "COPY")
+        if (clean.isEmpty() || builtIns.contains(clean.uppercase())) return
+        val updated = (listOf(clean) + customStampLabels.filterNot { it.equals(clean, ignoreCase = true) }).take(6)
+        if (updated == customStampLabels) return
+        customStampLabels = updated
+        val arr = JSONArray()
+        updated.forEach { arr.put(it) }
+        prefs.edit().putString("custom_stamps_json", arr.toString()).apply()
+    }
+
+    fun removeCustomStampLabel(label: String) {
+        val updated = customStampLabels.filterNot { it.equals(label, ignoreCase = true) }
+        customStampLabels = updated
+        val arr = JSONArray()
+        updated.forEach { arr.put(it) }
+        prefs.edit().putString("custom_stamps_json", arr.toString()).apply()
+    }
+
+    private fun loadCustomStampLabels(): List<String> {
+        val raw = prefs.getString("custom_stamps_json", null) ?: return emptyList()
+        return try {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val value = arr.optString(i).trim()
+                    if (value.isNotEmpty()) add(value)
+                }
+            }.take(6)
+        } catch (_: Exception) {
+            emptyList()
+        }
     }
 
     private fun loadSearchHistory(): List<String> {

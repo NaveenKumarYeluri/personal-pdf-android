@@ -50,6 +50,7 @@ import androidx.compose.material.icons.filled.AutoFixOff
 import androidx.compose.material.icons.filled.BorderColor
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CleaningServices
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Comment
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.CropSquare
@@ -1521,6 +1522,8 @@ fun StickyNoteDialog(
 
 @Composable
 fun CustomStampDialog(
+    savedLabels: List<String> = emptyList(),
+    onRemoveSavedLabel: (String) -> Unit = {},
     onConfirm: (String, Long) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -1549,6 +1552,35 @@ fun CustomStampDialog(
                             onClick = { text = preset },
                             label = { Text(preset) }
                         )
+                    }
+                }
+                if (savedLabels.isNotEmpty()) {
+                    Text(
+                        text = "Saved Stamps",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 6.dp)
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(top = 2.dp)
+                    ) {
+                        savedLabels.forEach { saved ->
+                            FilterChip(
+                                selected = text.trim().equals(saved, ignoreCase = true),
+                                onClick = { text = saved },
+                                label = { Text(saved, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                trailingIcon = {
+                                    Icon(
+                                        Icons.Filled.Close,
+                                        contentDescription = "Remove $saved",
+                                        modifier = Modifier
+                                            .size(16.dp)
+                                            .clickable { onRemoveSavedLabel(saved) }
+                                    )
+                                }
+                            )
+                        }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
