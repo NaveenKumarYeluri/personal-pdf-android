@@ -1653,8 +1653,12 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
 
     fun extractAllTextPreview() {
         if (!hasDocument) return
-        val joined = pageTexts.joinToString("\n\n") {
-            "--- Page ${it.pageIndex + 1} ---\n${it.plainText}"
+        val joined = if (pageTexts.all { it.plainText.isBlank() }) {
+            ""
+        } else {
+            pageTexts.joinToString("\n\n") {
+                "--- Page ${it.pageIndex + 1} ---\n${it.plainText}"
+            }
         }
         extractedTextPreview = joined
     }
