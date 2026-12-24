@@ -113,6 +113,7 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
@@ -259,10 +260,18 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
 
     // Snackbar delivery
     val snackMsg = viewModel.snackbarMessage
-    LaunchedEffect(snackMsg) {
+    val snackActionLabel = viewModel.snackbarActionLabel
+    LaunchedEffect(snackMsg, snackActionLabel) {
         if (snackMsg != null) {
-            snackbarHostState.showSnackbar(snackMsg)
-            viewModel.consumeSnackbar()
+            val result = snackbarHostState.showSnackbar(
+                message = snackMsg,
+                actionLabel = snackActionLabel
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                viewModel.performSnackbarAction()
+            } else {
+                viewModel.consumeSnackbar()
+            }
         }
     }
 

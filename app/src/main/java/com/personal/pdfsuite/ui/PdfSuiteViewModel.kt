@@ -175,6 +175,9 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         private set
     var snackbarMessage by mutableStateOf<String?>(null)
         private set
+    var snackbarActionLabel by mutableStateOf<String?>(null)
+        private set
+    private var snackbarAction: (() -> Unit)? = null
 
     var pendingPasswordFile by mutableStateOf<File?>(null)
         private set
@@ -202,10 +205,20 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
 
     fun consumeSnackbar() {
         snackbarMessage = null
+        snackbarActionLabel = null
+        snackbarAction = null
     }
 
-    fun showMessage(msg: String) {
+    fun performSnackbarAction() {
+        val action = snackbarAction
+        consumeSnackbar()
+        action?.invoke()
+    }
+
+    fun showMessage(msg: String, actionLabel: String? = null, onAction: (() -> Unit)? = null) {
         snackbarMessage = msg
+        snackbarActionLabel = actionLabel
+        snackbarAction = onAction
     }
 
     fun setTheme(mode: ThemeMode) {
@@ -542,7 +555,9 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                     val savedPage = getSavedLastPage(originUri.toString())
                     if (savedPage in 1..mergedPages.lastIndex) {
                         jumpToPage(savedPage)
-                        showMessage("Resumed at page ${savedPage + 1}")
+                        showMessage("Resumed at page ${savedPage + 1}", actionLabel = "Start from 1") {
+                            jumpToPage(0)
+                        }
                     }
                 }
             }
