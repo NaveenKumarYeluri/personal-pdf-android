@@ -687,7 +687,9 @@ object PdfDocumentProcessor {
             val bmp = PdfRenderManager.renderSinglePageSync(tempPdf, pageIndex, targetWidthPx)
             try {
                 FileOutputStream(outputPngFile).use { out ->
-                    bmp.compress(Bitmap.CompressFormat.PNG, 100, out)
+                    check(bmp.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                        "Unable to encode page ${pageIndex + 1} to PNG."
+                    }
                 }
             } finally {
                 bmp.recycle()
@@ -726,7 +728,9 @@ object PdfDocumentProcessor {
                     val bmp = PdfRenderManager.renderSinglePageSync(tempPdf, pageIdx, targetWidthPx)
                     try {
                         pngBuf.reset()
-                        bmp.compress(Bitmap.CompressFormat.PNG, 100, pngBuf)
+                        check(bmp.compress(Bitmap.CompressFormat.PNG, 100, pngBuf)) {
+                            "Unable to encode page ${pageIdx + 1} to PNG."
+                        }
                         zos.putNextEntry(ZipEntry("${cleanBase}_page_${pageIdx + 1}.png"))
                         pngBuf.writeTo(zos)
                         zos.closeEntry()
