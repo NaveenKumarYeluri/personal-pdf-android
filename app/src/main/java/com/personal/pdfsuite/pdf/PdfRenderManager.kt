@@ -111,6 +111,7 @@ class PdfRenderManager {
 
     suspend fun close() = withContext(Dispatchers.IO) {
         renderMutex.withLock {
+            docVersion++
             closeInternal()
             bitmapCache.evictAll()
         }
