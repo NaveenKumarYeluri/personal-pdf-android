@@ -302,13 +302,13 @@ fun OrganizerDialog(
                                 if (selOps.isNotEmpty()) onExtractSelected(selOps)
                             },
                             enabled = selectedUids.isNotEmpty(),
-                            label = { Text("Extract") },
+                            label = { Text(if (selectedUids.isNotEmpty()) "Extract (${selectedUids.size})" else "Extract") },
                             leadingIcon = { Icon(Icons.Filled.FileDownload, null, Modifier.size(16.dp)) }
                         )
                         AssistChip(
                             onClick = { deleteSelected() },
                             enabled = selectedUids.isNotEmpty() && items.size - selectedUids.size >= 1,
-                            label = { Text("Delete") },
+                            label = { Text(if (selectedUids.isNotEmpty()) "Delete (${selectedUids.size})" else "Delete") },
                             leadingIcon = {
                                 Icon(
                                     Icons.Filled.Delete,
