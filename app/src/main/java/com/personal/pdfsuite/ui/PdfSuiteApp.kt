@@ -2071,7 +2071,7 @@ private fun AppNavigationDrawerContent(
                         }
                         Spacer(Modifier.height(10.dp))
                         Text(
-                            "Accent Color",
+                            "Accent Color • ${viewModel.accentPreset.label}",
                             style = MaterialTheme.typography.labelLarge,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                         )
