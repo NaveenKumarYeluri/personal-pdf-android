@@ -1700,6 +1700,8 @@ fun PageJumpDialog(
                     }
                     Spacer(Modifier.height(4.dp))
                 }
+                val targetInput = input.toIntOrNull()
+                val hasInvalidInput = input.isNotEmpty() && (targetInput == null || targetInput !in 1..totalPages)
                 OutlinedTextField(
                     value = input,
                     onValueChange = { raw ->
@@ -1710,6 +1712,10 @@ fun PageJumpDialog(
                         }
                     },
                     label = { Text("Page Number") },
+                    isError = hasInvalidInput,
+                    supportingText = if (hasInvalidInput) {
+                        { Text("Enter a page between 1 and $totalPages") }
+                    } else null,
                     keyboardOptions = KeyboardOptions(
                         keyboardType = KeyboardType.Number,
                         imeAction = ImeAction.Go
