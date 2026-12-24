@@ -1363,6 +1363,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             runBusy("Preparing unencrypted PDF copy...") {
                 val outFile = bakeFinalForSave(currentFile)
+                clearPendingCreateDoc()
                 pendingSaveUpdatesCurrentDoc = false
                 pendingSaveFileForCreateDoc = outFile
                 pendingCreateDocMime = "application/pdf"
@@ -1388,6 +1389,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 } finally {
                     if (burned.absolutePath != currentFile.absolutePath) burned.delete()
                 }
+                clearPendingCreateDoc()
                 pendingSaveUpdatesCurrentDoc = false
                 pendingSaveFileForCreateDoc = outFile
                 pendingCreateDocMime = "application/pdf"
@@ -1639,6 +1641,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                     zip.delete()
                     throw t
                 }
+                clearPendingCreateDoc()
                 pendingSaveUpdatesCurrentDoc = false
                 pendingSaveFileForCreateDoc = zip
                 pendingCreateDocMime = "application/zip"
@@ -1683,6 +1686,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                     txtFile.delete()
                     throw t
                 }
+                clearPendingCreateDoc()
                 pendingSaveUpdatesCurrentDoc = false
                 pendingSaveFileForCreateDoc = txtFile
                 pendingCreateDocMime = "text/plain"
