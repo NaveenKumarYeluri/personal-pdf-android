@@ -1970,6 +1970,22 @@ private fun AppNavigationDrawerContent(
 
                 2 -> {
                     val items = remember(viewModel.annotations) { viewModel.annotations.summaryItems() }
+                    var noteFilter by remember { mutableStateOf("All") }
+                    val filteredItems = remember(items, noteFilter) {
+                        when (noteFilter) {
+                            "Notes" -> items.filter { it.title.startsWith("Sticky Note") || it.title == "Text Box" }
+                            "Stamps" -> items.filter {
+                                it.title.startsWith("Stamp:") || it.title == "Signature" || it.title == "Inserted Image"
+                            }
+                            "Shapes" -> items.filter {
+                                it.title.startsWith("Shape") ||
+                                    it.title == "Redaction Box" ||
+                                    it.title == "Whiteout Box"
+                            }
+                            "Marks" -> items.filter { it.title.startsWith("Text ") || it.title.contains("Stroke") }
+                            else -> items
+                        }
+                    }
                     Column(modifier = Modifier.weight(1f)) {
                         Row(
                             modifier = Modifier
@@ -2001,6 +2017,23 @@ private fun AppNavigationDrawerContent(
                                 }
                             }
                         }
+                        if (items.size > 1) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
+                                    .padding(horizontal = 12.dp, vertical = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                listOf("All", "Notes", "Stamps", "Shapes", "Marks").forEach { category ->
+                                    FilterChip(
+                                        selected = noteFilter == category,
+                                        onClick = { noteFilter = category },
+                                        label = { Text(category) }
+                                    )
+                                }
+                            }
+                        }
                         HorizontalDivider()
                         if (items.isEmpty()) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -2010,9 +2043,17 @@ private fun AppNavigationDrawerContent(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
+                        } else if (filteredItems.isEmpty()) {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Text(
+                                    "No $noteFilter items on this document.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         } else {
                             LazyColumn(modifier = Modifier.fillMaxSize()) {
-                                items(items, key = { it.id }) { item ->
+                                items(filteredItems, key = { it.id }) { item ->
                                     ListItem(
                                         headlineContent = {
                                             Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
