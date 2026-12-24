@@ -1979,6 +1979,8 @@ fun DocumentLinksDialog(
 
 @Composable
 fun AboutDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    var copied by remember { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         icon = { AppLogoBadge(size = 56.dp, cornerRadius = 16.dp) },
@@ -1988,7 +1990,31 @@ fun AboutDialog(onDismiss: () -> Unit) {
                 "Native Android PDF Suite built with Kotlin, Jetpack Compose, Material 3, Android PdfRenderer, and Apache PDFBox.\n\n100% offline & private — all PDF viewing, annotating, signing, redacting, organizing, and AES-256 encryption happen directly on your device."
             )
         },
-        confirmButton = { Button(onClick = onDismiss) { Text("OK") } }
+        confirmButton = { Button(onClick = onDismiss) { Text("OK") } },
+        dismissButton = {
+            TextButton(
+                onClick = {
+                    val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                    if (cm != null) {
+                        cm.setPrimaryClip(
+                            ClipData.newPlainText(
+                                "App Info",
+                                "Personal PDF Suite v2.2.0 (Android, Kotlin + Jetpack Compose)"
+                            )
+                        )
+                        copied = true
+                    }
+                }
+            ) {
+                Icon(
+                    if (copied) Icons.Filled.Check else Icons.Filled.ContentCopy,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(if (copied) "Copied" else "Copy Version")
+            }
+        }
     )
 }
 
