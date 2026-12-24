@@ -244,15 +244,22 @@ object SignatureProcessor {
         val id = newItemId()
         val safeLabel = label.trim().ifEmpty { "Signature" }.replace(Regex("""[^a-zA-Z0-9 _-]"""), "")
         val file = File(signatureDir(context), "sig_${id}_${safeLabel.ifEmpty { "sig" }}.png")
-        FileOutputStream(file).use { out ->
-            bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+        try {
+            FileOutputStream(file).use { out ->
+                check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                    "Unable to encode signature PNG."
+                }
+            }
+        } catch (t: Throwable) {
+            file.delete()
+            throw t
         }
         return SavedSignatureEntry(id = id, label = safeLabel.ifEmpty { "Signature" }, filePath = file.absolutePath)
     }
 
     fun listSavedSignatures(context: Context): List<SavedSignatureEntry> {
         val dir = signatureDir(context)
-        val files = dir.listFiles { f -> f.isFile && f.extension.equals("png", ignoreCase = true) }
+        val files = dir.listFiles { f -> f.isFile && f.length() > 0L && f.extension.equals("png", ignoreCase = true) }
             ?: return emptyList()
         return files.sortedByDescending { it.lastModified() }.map { f ->
             val parts = f.nameWithoutExtension.split("_", limit = 3)
