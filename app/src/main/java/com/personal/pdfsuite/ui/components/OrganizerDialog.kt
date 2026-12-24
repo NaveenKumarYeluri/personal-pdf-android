@@ -206,7 +206,7 @@ fun OrganizerDialog(
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "${items.size} pages • ${selectedUids.size} selected (tap pages to select)",
+                                    text = "${items.size} pages • ${selectedUids.size} selected" + if (hasChanges) " • Modified" else " (tap pages to select)",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
