@@ -112,4 +112,11 @@ class PdfOutlineHelperTest {
         assertEquals("bm1", PdfOutlineHelper.findActiveNodeId(outlineAndBookmarks, currentPageIndex = 4))
         assertNull(PdfOutlineHelper.findActiveNodeId(emptyList(), currentPageIndex = 0))
     }
+
+    @Test
+    fun buildRotatePageOps_appliesDeltaOnlyToTargetPage() {
+        val ops = PdfOutlineHelper.buildRotatePageOps(pageCount = 3, targetPageIndex = 1, deltaDeg = -90)
+        assertEquals(listOf(0, -90, 0), ops.map { it.rotationDelta })
+        assertTrue(PdfOutlineHelper.buildRotatePageOps(pageCount = 0, targetPageIndex = 0, deltaDeg = 90).isEmpty())
+    }
 }

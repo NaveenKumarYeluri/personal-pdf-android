@@ -147,6 +147,11 @@ class DocumentAnnotationStateTest {
         val empty = DocumentTextStats.fromPageTexts(emptyList())
         assertEquals(0, empty.wordCount)
         assertEquals(0, empty.charCount)
+        assertEquals(0, empty.estimatedReadingMinutes)
+        assertEquals(1, DocumentTextStats(wordCount = 1, charCount = 4).estimatedReadingMinutes)
+        assertEquals(1, DocumentTextStats(wordCount = 200, charCount = 900).estimatedReadingMinutes)
+        assertEquals(2, DocumentTextStats(wordCount = 201, charCount = 905).estimatedReadingMinutes)
+        assertEquals(3, DocumentTextStats(wordCount = 450, charCount = 2100).estimatedReadingMinutes)
     }
 
     @Test
