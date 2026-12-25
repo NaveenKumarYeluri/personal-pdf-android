@@ -1973,6 +1973,46 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun printCurrentPage(activityContext: Context) {
+        val currentFile = workingFile ?: return
+        if (pages.isEmpty()) return
+        val pageIdx = currentPageIndex
+        viewModelScope.launch {
+            runBusy("Preparing page ${pageIdx + 1} for printing...") {
+                val burned = bakePendingIfNeeded(currentFile)
+                val singlePageFile = File(workDir, "print_p${pageIdx + 1}_${System.nanoTime()}.pdf")
+                try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.organizePages(
+                            burned,
+                            singlePageFile,
+                            listOf(PageOperation(originalIndex = pageIdx))
+                        )
+                    }
+                } catch (t: Throwable) {
+                    singlePageFile.delete()
+                    throw t
+                } finally {
+                    if (burned.absolutePath != currentFile.absolutePath) burned.delete()
+                }
+                val base = PdfFileNames.stripPdfExtension(displayName, "Document")
+                val started = withContext(Dispatchers.Main) {
+                    PdfPrintAdapter.startPrintJob(
+                        context = activityContext,
+                        pdfFile = singlePageFile,
+                        title = "${base}_page_${pageIdx + 1}.pdf",
+                        pageCount = 1,
+                        deleteOnFinish = true
+                    )
+                }
+                if (!started) {
+                    singlePageFile.delete()
+                    showMessage("Print service is unavailable on this device.")
+                }
+            }
+        }
+    }
+
     fun shareCurrentDocument(activityContext: Context) {
         val currentFile = workingFile ?: return
         viewModelScope.launch {

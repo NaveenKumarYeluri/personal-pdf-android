@@ -946,6 +946,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onExportAllPagesPng = { viewModel.exportAllPagesPngZip() },
                 onExtractText = { viewModel.extractAllTextPreview() },
                 onPrint = { viewModel.printCurrentDocument(context) },
+                onPrintCurrentPage = { viewModel.printCurrentPage(context) },
                 onShare = { viewModel.shareCurrentDocument(context) },
                 onSaveAs = { viewModel.prepareSaveAsPrompt() },
                 onDismiss = { showToolsSheet = false }

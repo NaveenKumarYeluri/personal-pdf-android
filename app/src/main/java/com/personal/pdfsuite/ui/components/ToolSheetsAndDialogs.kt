@@ -492,6 +492,7 @@ fun ToolsHubBottomSheet(
     onExportAllPagesPng: () -> Unit,
     onExtractText: () -> Unit,
     onPrint: () -> Unit,
+    onPrintCurrentPage: () -> Unit = {},
     onShare: () -> Unit,
     onSaveAs: () -> Unit,
     onDismiss: () -> Unit
@@ -610,6 +611,11 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.Print, "Print Document", "Native Android Print Spooler") {
                 onDismiss(); onPrint()
+            }
+            if (totalPages > 1) {
+                ToolTile(Icons.Filled.Print, "Print Current Page ($currentPage1Based)", "Send only page $currentPage1Based to Print Spooler") {
+                    onDismiss(); onPrintCurrentPage()
+                }
             }
             ToolTile(Icons.Filled.Share, "Share PDF", "Send current PDF via Android Share sheet") {
                 onDismiss(); onShare()
