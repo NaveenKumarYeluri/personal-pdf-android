@@ -114,7 +114,7 @@ class PdfOutlineHelperTest {
     }
 
     @Test
-    fun buildRotatePageOps_appliesDeltaOnlyToTargetPage() {
+    fun buildRotatePageOps_handlesNegativeDeltaAndEmptyPageCount() {
         val ops = PdfOutlineHelper.buildRotatePageOps(pageCount = 3, targetPageIndex = 1, deltaDeg = -90)
         assertEquals(listOf(0, -90, 0), ops.map { it.rotationDelta })
         assertTrue(PdfOutlineHelper.buildRotatePageOps(pageCount = 0, targetPageIndex = 0, deltaDeg = 90).isEmpty())
