@@ -1241,8 +1241,13 @@ object PdfDocumentProcessor {
                 .trim()
                 .ifEmpty { "APPROVED" }
             val font = PDType1Font.HELVETICA_BOLD
-            val fontSize = min(item.fontSizePt.coerceIn(8f, 64f), visH * 0.55f)
-            val tw = font.getStringWidth(label) / 1000f * fontSize
+            var fontSize = min(item.fontSizePt.coerceIn(8f, 64f), visH * 0.55f)
+            var tw = font.getStringWidth(label) / 1000f * fontSize
+            val maxTw = visW * 0.88f
+            if (tw > maxTw && tw > 0f) {
+                fontSize = (fontSize * (maxTw / tw)).coerceAtLeast(6f)
+                tw = font.getStringWidth(label) / 1000f * fontSize
+            }
             val (r, g, b) = argbToFloats(item.colorArgb)
             cs.setStrokingColor(r, g, b)
             cs.setNonStrokingColor(r, g, b)
