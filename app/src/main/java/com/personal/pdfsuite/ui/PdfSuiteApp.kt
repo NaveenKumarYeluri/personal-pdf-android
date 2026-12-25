@@ -521,6 +521,16 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                                 showBookmarkPrompt = true
                                             }
                                         )
+                                        if (kotlin.math.abs(viewModel.zoomScale - 1f) > 0.03f) {
+                                            DropdownMenuItem(
+                                                text = { Text("Reset Zoom (${(viewModel.zoomScale * 100).toInt()}%)") },
+                                                leadingIcon = { Icon(Icons.Filled.FitScreen, null) },
+                                                onClick = {
+                                                    showOverflowMenu = false
+                                                    viewModel.adjustZoom(1f)
+                                                }
+                                            )
+                                        }
                                         DropdownMenuItem(
                                             text = { Text("Fullscreen Reader") },
                                             leadingIcon = { Icon(Icons.Filled.Fullscreen, null) },
