@@ -777,6 +777,8 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     fun renameCustomBookmark(id: String, newTitle: String) {
         val clean = newTitle.trim()
         if (clean.isEmpty()) return
+        val existing = customBookmarks.firstOrNull { it.id == id } ?: return
+        if (existing.title == clean) return
         customBookmarks = customBookmarks.map {
             if (it.id == id) it.copy(title = clean) else it
         }
