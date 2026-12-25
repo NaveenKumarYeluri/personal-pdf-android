@@ -225,6 +225,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var renamingBookmark by remember { mutableStateOf<com.personal.pdfsuite.model.OutlineNode?>(null) }
     var showOverlayProperties by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
+    var showPrintRangeDialog by remember { mutableStateOf(false) }
     var isFullscreen by remember { mutableStateOf(false) }
 
     val openDocLauncher = rememberLauncherForActivityResult(
@@ -947,6 +948,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onExtractText = { viewModel.extractAllTextPreview() },
                 onPrint = { viewModel.printCurrentDocument(context) },
                 onPrintCurrentPage = { viewModel.printCurrentPage(context) },
+                onOpenPrintRange = { showPrintRangeDialog = true },
                 onShare = { viewModel.shareCurrentDocument(context) },
                 onSaveAs = { viewModel.prepareSaveAsPrompt() },
                 onDismiss = { showToolsSheet = false }
@@ -1087,6 +1089,18 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     viewModel.encryptAndExportPdf(pw, allowPrint, allowCopy)
                 },
                 onDismiss = { showProtectDialog = false }
+            )
+        }
+
+        if (showPrintRangeDialog) {
+            PrintPageRangeDialog(
+                totalPages = viewModel.pages.size.coerceAtLeast(1),
+                currentPage1Based = viewModel.currentPageIndex + 1,
+                onPrint = { rangeSpec ->
+                    showPrintRangeDialog = false
+                    viewModel.printPageRange(context, rangeSpec)
+                },
+                onDismiss = { showPrintRangeDialog = false }
             )
         }
 

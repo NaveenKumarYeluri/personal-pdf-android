@@ -2013,6 +2013,56 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun printPageRange(activityContext: Context, rangeSpec: String) {
+        val currentFile = workingFile ?: return
+        if (pages.isEmpty()) return
+        val ops = try {
+            val ranges = PdfCoordinateMapper.parsePageRanges(rangeSpec, pages.size)
+            val indices = LinkedHashSet<Int>()
+            for (r in ranges) {
+                for (p1 in r) indices += (p1 - 1)
+            }
+            indices.map { PageOperation(originalIndex = it) }
+        } catch (e: IllegalArgumentException) {
+            showMessage(e.message ?: "Invalid page range.")
+            return
+        }
+        if (ops.isEmpty()) {
+            showMessage("No pages matched that range.")
+            return
+        }
+        viewModelScope.launch {
+            runBusy("Preparing ${ops.size} page${if (ops.size == 1) "" else "s"} for printing...") {
+                val burned = bakePendingIfNeeded(currentFile)
+                val rangeFile = File(workDir, "print_range_${System.nanoTime()}.pdf")
+                try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.organizePages(burned, rangeFile, ops)
+                    }
+                } catch (t: Throwable) {
+                    rangeFile.delete()
+                    throw t
+                } finally {
+                    if (burned.absolutePath != currentFile.absolutePath) burned.delete()
+                }
+                val base = PdfFileNames.stripPdfExtension(displayName, "Document")
+                val started = withContext(Dispatchers.Main) {
+                    PdfPrintAdapter.startPrintJob(
+                        context = activityContext,
+                        pdfFile = rangeFile,
+                        title = "${base}_selected.pdf",
+                        pageCount = ops.size,
+                        deleteOnFinish = true
+                    )
+                }
+                if (!started) {
+                    rangeFile.delete()
+                    showMessage("Print service is unavailable on this device.")
+                }
+            }
+        }
+    }
+
     fun shareCurrentDocument(activityContext: Context) {
         val currentFile = workingFile ?: return
         viewModelScope.launch {

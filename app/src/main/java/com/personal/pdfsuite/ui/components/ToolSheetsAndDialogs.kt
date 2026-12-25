@@ -493,6 +493,7 @@ fun ToolsHubBottomSheet(
     onExtractText: () -> Unit,
     onPrint: () -> Unit,
     onPrintCurrentPage: () -> Unit = {},
+    onOpenPrintRange: () -> Unit = {},
     onShare: () -> Unit,
     onSaveAs: () -> Unit,
     onDismiss: () -> Unit
@@ -615,6 +616,9 @@ fun ToolsHubBottomSheet(
             if (totalPages > 1) {
                 ToolTile(Icons.Filled.Print, "Print Current Page ($currentPage1Based)", "Send only page $currentPage1Based to Print Spooler") {
                     onDismiss(); onPrintCurrentPage()
+                }
+                ToolTile(Icons.Filled.Print, "Print Page Range...", "Print specific pages (e.g. 1-3, 5)") {
+                    onDismiss(); onOpenPrintRange()
                 }
             }
             ToolTile(Icons.Filled.Share, "Share PDF", "Send current PDF via Android Share sheet") {
@@ -2083,6 +2087,85 @@ fun AboutDialog(onDismiss: () -> Unit) {
                 Text(if (copied) "Copied" else "Copy Version")
             }
         }
+    )
+}
+
+@Composable
+fun PrintPageRangeDialog(
+    totalPages: Int,
+    currentPage1Based: Int,
+    onPrint: (rangeSpec: String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var rangeSpec by remember { mutableStateOf(if (totalPages > 1) "1-$totalPages" else "1") }
+    val preview = remember(rangeSpec, totalPages) {
+        try {
+            val ranges = PdfCoordinateMapper.parsePageRanges(rangeSpec, totalPages)
+            val count = ranges.flatMap { it.toList() }.toSet().size
+            count to null
+        } catch (e: IllegalArgumentException) {
+            0 to (e.message ?: "Invalid page range.")
+        }
+    }
+    val pageCount = preview.first
+    val errorMsg = preview.second
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Print Page Range") },
+        text = {
+            Column {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(bottom = 6.dp)
+                ) {
+                    FilterChip(
+                        selected = rangeSpec.trim() == "$currentPage1Based",
+                        onClick = { rangeSpec = "$currentPage1Based" },
+                        label = { Text("Current ($currentPage1Based)") }
+                    )
+                    if (totalPages >= 2) {
+                        val mid = (totalPages + 1) / 2
+                        FilterChip(
+                            selected = rangeSpec.trim() == "1-$mid",
+                            onClick = { rangeSpec = "1-$mid" },
+                            label = { Text("First Half") }
+                        )
+                        FilterChip(
+                            selected = rangeSpec.trim() == "1-$totalPages",
+                            onClick = { rangeSpec = "1-$totalPages" },
+                            label = { Text("All (1-$totalPages)") }
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = rangeSpec,
+                    onValueChange = { rangeSpec = it },
+                    label = { Text("Pages (e.g. 1-3, 5)") },
+                    isError = errorMsg != null,
+                    supportingText = {
+                        Text(errorMsg ?: "Will print $pageCount unique page${if (pageCount == 1) "" else "s"}")
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(
+                        onDone = {
+                            if (errorMsg == null && pageCount > 0) {
+                                onPrint(rangeSpec)
+                            }
+                        }
+                    ),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = errorMsg == null && pageCount > 0,
+                onClick = { onPrint(rangeSpec) }
+            ) { Text("Print") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
 }
 
