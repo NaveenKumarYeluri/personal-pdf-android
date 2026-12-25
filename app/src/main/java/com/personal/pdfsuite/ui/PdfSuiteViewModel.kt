@@ -677,7 +677,10 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
 
     fun saveCustomStampLabel(label: String) {
         val clean = label.trim()
-        val builtIns = setOf("REVIEWED", "APPROVED", "DRAFT", "CONFIDENTIAL", "PAID", "COPY")
+        val builtIns = setOf(
+            "REVIEWED", "APPROVED", "REJECTED", "DRAFT",
+            "CONFIDENTIAL", "FINAL", "VOID", "PAID", "COPY"
+        )
         if (clean.isEmpty() || builtIns.contains(clean.uppercase())) return
         val updated = (listOf(clean) + customStampLabels.filterNot { it.equals(clean, ignoreCase = true) }).take(6)
         if (updated == customStampLabels) return
