@@ -476,6 +476,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             isSearchOpen = false
             zoomScale = 1f
             currentPageIndex = 0
+            scrollToPageEvent = null
             editingNote = null
             editingTextBox = null
             pendingNewTextBoxPosition = null
