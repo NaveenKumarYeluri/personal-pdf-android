@@ -181,4 +181,18 @@ class DocumentAnnotationStateTest {
         )
         assertEquals("Sticky Note", state.summaryItems().single().title)
     }
+
+    @Test
+    fun reorderZOrder_noOpsOnMissingIdOrSingleItem() {
+        val only = StampOverlayItem(
+            id = "only",
+            pageIndex = 0,
+            kind = StampKind.TEXT_STAMP,
+            rect = NormRect(0.1f, 0.1f, 0.3f, 0.2f),
+            text = "OK"
+        )
+        val singleState = DocumentAnnotationState(stamps = listOf(only))
+        assertEquals(listOf("only"), singleState.reorderZOrder("only", toFront = true).stamps.map { it.id })
+        assertEquals(listOf("only"), singleState.reorderZOrder("missing", toFront = false).stamps.map { it.id })
+    }
 }

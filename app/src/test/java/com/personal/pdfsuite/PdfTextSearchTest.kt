@@ -70,4 +70,16 @@ class PdfTextSearchTest {
         val priceMatches = PdfTextSearch.searchPages(punctPages, "\$100", wholeWord = true)
         assertEquals(1, priceMatches.size)
     }
+
+    @Test
+    fun searchPages_plainTextFallbackAddsEllipsisForLongContext() {
+        val longText = "Alpha beta gamma delta epsilon TARGET zeta eta theta iota kappa lambda mu"
+        val pages = listOf(ExtractedPageText(pageIndex = 2, plainText = longText, words = emptyList()))
+        val matches = PdfTextSearch.searchPages(pages, "TARGET")
+        assertEquals(1, matches.size)
+        assertEquals(2, matches.single().pageIndex)
+        assertTrue(matches.single().rects.isEmpty())
+        assertTrue(matches.single().snippet.startsWith("..."))
+        assertTrue(matches.single().snippet.endsWith("..."))
+    }
 }
