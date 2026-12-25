@@ -65,6 +65,13 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `2076285` — Fall back to page number in `PdfDocumentProcessor.applyBatesNumbering()` if WinAnsi sanitization leaves the label blank.
 - `267f039` — Add `PdfRenderManager.withPdfRenderer()` / `renderPageFromRenderer()` and reuse a single `PdfRenderer` handle in `exportAllPagesToPngZip()`.
 - `98f8fde` — Reuse a single `PdfRenderer` handle across all redacted pages in `PdfDocumentProcessor.flattenRedactedPages()`.
+- `e99b7ee` — Fall back to `"APPROVED"` in `PdfDocumentProcessor.drawStampOrSignature()` if WinAnsi sanitization leaves a text stamp blank.
+- `303b487` — Auto-fit long text stamp labels inside their border rectangle (`maxTw = visW * 0.88f`) when exporting PDFs.
+
+### Canvas & Touch Gestures
+- `db2e845` — Add `pad = 0.02f` touch padding for `shapes` in `PdfPageCanvas.hitTestOverlays()` so thin horizontal/vertical lines and arrows are easy to select on touchscreens.
+- `74020b3` — Include `boxWidthPx, boxHeightPx` in overlay drag/resize `pointerInput` keys so dragging/resizing stays accurate after zooming.
+- `b9f7726` — Use density-aware `iconSize.roundToPx()` instead of hardcoded `40` px when clamping sticky note icons inside page bounds.
 
 ## Features
 
@@ -126,12 +133,19 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `0aac964` — Add **Clear** button in `MetadataDialog` to strip document properties in one tap.
 - `e84b225` — Set explicit dark-mode `onError` (`#450A0A`) and dark `onPrimary` (`#0F172A`) for `AccentPreset.AMBER` in `PdfTheme.kt`.
 
-## Audited Code Areas (Up to `e84b225`)
-- `ui/PdfSuiteApp.kt`: Navigation drawer close/Back/header/tabs, `SelectedOverlayBar`, `HomeWelcomeView` recents header & actions, `SearchTopPanel` (with history), `FloatingPageZoomPill`, `TopAppBar` subtitle, snackbar action delivery, Add/Rename Bookmark dialogs, Clear All annotations confirmation.
-- `ui/PdfSuiteViewModel.kt`: `selectTool`/`selectStamp`/`selectSignatureForPlacement`, `closeDocument`, `runSearch`/`searchHistory`, `undo`/`redo`, `eraseNear`, `rotateSelectedOverlay`, `deleteSelectedOverlay`, `updateSelectedOverlayProperties`, `addCustomBookmark`/`clearCustomBookmarks`, `applyPageOperations`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptAndExportPdf`, `exportCurrentPagePng`, `exportAllPagesPngZip`, `saveUnencryptedCopy`, `extractPagesAsNewPdf`, `exportCurrentPageAsPdf`, `splitDocument`, `extractAllTextPreview`, `saveExtractedTextAsTxt`, `shareExtractedText`, `shareAnnotationsSummary`, `printCurrentDocument`, `printCurrentPage`, `prepareSaveToSourceOrPrompt`, `writePendingFileToUri`, `clearPendingCreateDoc`, `triggerSaveSplitFile`, `dismissSplitResults`, `loadRecentDocuments`, `clearRecentDocuments`, `customStampLabels`, snackbar actions.
+### Print Range, Forms Feedback, Recents Resume, Organizer & Tests
+- `ddf8306` — Add `PrintPageRangeDialog` (with **Current / First Half / All** presets, live unique-page validation, and `ImeAction.Done`) and `PdfSuiteViewModel.printPageRange()`.
+- `9d44160` — Return skipped field count from `PdfDocumentProcessor.updateFormFields()` and display `"Form fields updated (N skipped)."` when any field fails or is missing.
+- `c6526dc` — Show saved last-page indicator (`"• p. N"`) on `HomeWelcomeView` Recent Documents cards via `getSavedLastPageForUri()`.
+- `f25858e` — Add **Reset Rotations** chip in `OrganizerDialog` whenever any page has a non-zero rotation delta.
+- `26f4596` — Add unit tests for `PdfTextSearch` plain-text fallback ellipsis snippet and `DocumentAnnotationState.reorderZOrder` single-item / missing-ID no-ops.
+
+## Audited Code Areas (Up to `26f4596`)
+- `ui/PdfSuiteApp.kt`: Navigation drawer close/Back/header/tabs, `SelectedOverlayBar`, `HomeWelcomeView` recents header, actions & last-page indicator, `SearchTopPanel` (with history), `FloatingPageZoomPill`, `TopAppBar` subtitle, snackbar action delivery, Add/Rename Bookmark dialogs, Clear All annotations confirmation.
+- `ui/PdfSuiteViewModel.kt`: `selectTool`/`selectStamp`/`selectSignatureForPlacement`, `closeDocument`, `runSearch`/`searchHistory`, `undo`/`redo`, `eraseNear`, `rotateSelectedOverlay`, `deleteSelectedOverlay`, `updateSelectedOverlayProperties`, `addCustomBookmark`/`clearCustomBookmarks`, `applyPageOperations`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields` (with skipped count), `encryptAndExportPdf`, `exportCurrentPagePng`, `exportAllPagesPngZip`, `saveUnencryptedCopy`, `extractPagesAsNewPdf`, `exportCurrentPageAsPdf`, `splitDocument`, `extractAllTextPreview`, `saveExtractedTextAsTxt`, `shareExtractedText`, `shareAnnotationsSummary`, `printCurrentDocument`, `printCurrentPage`, `printPageRange`, `prepareSaveToSourceOrPrompt`, `writePendingFileToUri`, `clearPendingCreateDoc`, `triggerSaveSplitFile`, `dismissSplitResults`, `loadRecentDocuments`, `clearRecentDocuments`, `getSavedLastPageForUri`, `customStampLabels`, snackbar actions.
 - `ui/components/SignatureStudioDialog.kt`: Draw tab (Undo/Redo/Clear/Save/hint), Type tab (trim/clear), Upload tab (loading state/threshold presets).
-- `ui/components/OrganizerDialog.kt`: Header (`hasChanges`, `Modified`), Move edge guards, Rotate 180°, Extract/Delete counts, Reset/Apply guards.
-- `ui/components/ToolSheetsAndDialogs.kt`: `WatermarkDialog`, `BatesNumberingDialog`, `SplitDialog`, `SplitResultsDialog`, `MergeDialog`, `ProtectPdfDialog`, `MetadataDialog` (with Clear), `FormFillerDialog` (with Reset/guard), `FloatingTextDialog`, `StickyNoteDialog`, `CustomStampDialog` (with saved labels), `ExtractTextDialog`, `PageJumpDialog`, `DocumentLinksDialog`, `AboutDialog`, `OverlayPropertiesDialog`, Tools Hub sheet (with Export PDF & Print Current Page).
+- `ui/components/OrganizerDialog.kt`: Header (`hasChanges`, `Modified`), Move edge guards, Rotate 180°, Reset Rotations chip, Extract/Delete counts, Reset/Apply guards.
+- `ui/components/ToolSheetsAndDialogs.kt`: `WatermarkDialog`, `BatesNumberingDialog`, `SplitDialog`, `SplitResultsDialog`, `MergeDialog`, `ProtectPdfDialog`, `PrintPageRangeDialog`, `MetadataDialog` (with Clear), `FormFillerDialog` (with Reset/guard), `FloatingTextDialog`, `StickyNoteDialog`, `CustomStampDialog` (with saved labels), `ExtractTextDialog`, `PageJumpDialog`, `DocumentLinksDialog`, `AboutDialog`, `OverlayPropertiesDialog`, Tools Hub sheet (with Export PDF, Print Current Page, Print Page Range).
 - `model/PdfModels.kt`: `DocumentAnnotationState` (`countOnPage`, `summaryItems`, `formatSummaryReport`).
 - `pdf/PdfCoordinateMapper.kt`, `pdf/PdfFileNames.kt`, `pdf/PdfOutlineHelper.kt`.
 - `pdf/PdfRenderManager.kt` (`openDocument`, `close`, LRU cache, OOM fallback, `withPdfRenderer`, `renderPageFromRenderer`).
@@ -140,26 +154,26 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `pdf/SignatureProcessor.kt` (`extractSignatureInk`, `saveSignature`, `listSavedSignatures`, `renderTypedSignature`, `renderDrawnSignature`, `cropTransparentBounds`).
 - `pdf/LigatureHealer.kt` (`heal`, `toWinAnsiSafe`).
 - `ui/theme/PdfTheme.kt` (Light/Dark/System color schemes, 7 `AccentPreset`s, `AMBER` & dark `onError` contrast).
-- `pdf/PdfDocumentProcessor.kt`: `inspectAndPrepareWorkingFile`, `burnAnnotationsAndFlatten`, `flattenRedactedPages`, `organizePages`, `splitByRanges`, `splitEveryN`, `mergePdfFiles`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptPdfAes256`, `saveOutlineBookmarks`, `exportPageToPng`, `exportAllPagesToPngZip`, `extractPageLinks`.
-- Partially audited: `pdf/PdfTextExtractor.kt` (`searchPages`, `extractAllPages`, `extractOutline`), `ui/components/PdfPageCanvas.kt` (lines 1–530).
+- `pdf/PdfDocumentProcessor.kt`: **fully audited** (`inspectAndPrepareWorkingFile`, `burnAnnotationsAndFlatten`, `flattenRedactedPages`, `organizePages`, `splitByRanges`, `splitEveryN`, `mergePdfFiles`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptPdfAes256`, `saveOutlineBookmarks`, `exportPageToPng`, `exportAllPagesToPngZip`, `extractPageLinks`, `extractFormFields`, all `draw*` helpers, `addStickyNoteAnnotation`, `wrapTextLines`, `resolvePdfFont`).
+- `ui/components/PdfPageCanvas.kt`: **fully audited** (lines 1–946).
+- Partially audited: `pdf/PdfTextExtractor.kt` (`searchPages`, `extractAllPages`, `extractOutline`).
 
 ## Not Yet Audited (Good Next Targets)
-- `pdf/PdfDocumentProcessor.kt` drawing helpers: lines 940–1358 (`extractFormFields`, `drawMaskRect`, `drawTextMarkup`, `drawInkStroke`, `drawShape`, `drawFloatingText`, `drawStampOrSignature`, `addStickyNoteAnnotation`, `createSamplePdf`).
-- `ui/components/PdfPageCanvas.kt` lines 531–946 (overlay composition, drag/resize handles, hit-testing helper, `draw*` helpers).
 - `pdf/PdfTextExtractor.kt` lines 196–286 (`PageWordCollectorStripper` rotated page word boxes and multi-column ordering).
 
 ## Planned Bugs & Features (To Do)
 
-### Candidate Bug Fixes & Hardening (To Verify / Newly Found)
+### Candidate Bug Fixes & Hardening (To Verify / Remaining)
 - [x] `PdfDocumentProcessor.kt` (`exportAllPagesToPngZip`): refactored to reuse a single `PdfRenderer` handle (`267f039`).
 - [x] `PdfDocumentProcessor.kt` (`flattenRedactedPages`): refactored to reuse a single `PdfRenderer` handle (`98f8fde`).
 - [x] `PdfDocumentProcessor.kt` (`mergePdfFiles`): replaced internal temp filename in password-protected error (`4ffbcd6`).
 - [x] `PdfDocumentProcessor.kt` (`applyWatermark` / `applyBatesNumbering`): added non-blank WinAnsi fallbacks (`4f4d59d`, `2076285`).
+- [x] `PdfDocumentProcessor.kt` (`drawStampOrSignature`): added blank WinAnsi fallback (`e99b7ee`) and auto-fit text scaling inside stamp border (`303b487`).
+- [x] `PdfDocumentProcessor.kt` (`updateFormFields`): now returns skipped field count and reports it via snackbar (`9d44160`).
+- [x] `PdfPageCanvas.kt`: added shape hit-test touch padding (`db2e845`), rekeyed drag/resize `pointerInput` on `boxWidthPx`/`boxHeightPx` (`74020b3`), and fixed density-aware sticky note edge clamping (`b9f7726`).
 - [x] `PdfTheme.kt`: fixed `AMBER` `onPrimary` and dark-mode `onError` contrast (`e84b225`).
-- [ ] `PdfDocumentProcessor.kt` (lines 940–1358): audit drawing helpers (especially image/stamp recycling, `WinAnsiSafe` usage in `drawFloatingText`/`drawStampOrSignature`, sticky note bounds).
 - [ ] `PdfTextExtractor.kt` (`PageWordCollectorStripper`): verify rotated page word bounding boxes and multi-column ordering.
-- [ ] `PdfPageCanvas.kt` (lines 531–946): check rotated overlay hit-testing, resize handle bounds, and drag/resize gesture cancellation cleanly releasing snapshots.
-- [ ] `PdfDocumentProcessor.kt` (`updateFormFields`): note that non-WinAnsi form values might throw and get silently skipped — consider showing a count of skipped/failed fields if any occur.
+- [ ] `PdfPageCanvas.kt`: rotated `TEXT_STAMP` / `SIGNATURE_IMAGE` overlays still hit-test against their unrotated axis-aligned bounding box — consider rotated hit-testing if heavily rotated stamps become hard to select.
 - [x] `SignatureProcessor.kt`: deleted partial PNG on save failure / skipped 0-byte PNGs (`4d9b9c4`) and recycled intermediate bitmaps in `extractSignatureInk()` (`baac3ce`).
 - [x] `LigatureHealer.kt`: excluded C1 controls `0x7F..0x9F` and soft hyphen `0xAD` in `toWinAnsiSafe()` (`62a14f6`).
 - [x] `PdfDocumentProcessor.kt`: verified `bitmap.compress(...)` on PNG/ZIP exports (`5e7215f`) and trimmed extracted link URIs (`878f045`).
@@ -168,17 +182,17 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - [x] `MainActivity.kt`: audited `ACTION_VIEW` / `ACTION_SEND` and added `ACTION_SEND_MULTIPLE` (`c912dee`).
 
 ### Planned Features (Not Yet Added)
-- [ ] **Page Rotation / Mirror Preview**: instant visual preview before committing rotation/reorganization changes.
+- [ ] **Page Rotation / Mirror Preview**: `OrganizerDialog` already previews rotation; mirror/flip support not yet added.
 - [x] **Text Search History**: persisted up to 6 recent search queries with quick-pick chips and **Clear** button (`53b62e8`).
-- [x] **Copy Filename from Home Recents**: added **Copy Filename** button on recent document cards (`a56067e`).
+- [x] **Copy Filename & Last-Page Indicator on Home Recents**: added **Copy Filename** button (`a56067e`) and `"• p. N"` resume indicator (`c6526dc`).
 - [ ] **Home Recents "Open / Share / Remove" Overflow Menu**: optional menu if more per-card actions are needed.
 - [x] **Batch Annotation Filter**: filter chips added in drawer **Notes** tab (`20e58fc`).
 - [x] **Custom Stamp Library**: persisted up to 6 custom stamp labels with removable chips (`822fbd5`).
 - [x] **Resume Toast "Start from 1" Action**: added action callback support and **Start from 1** button on resume snackbar (`c8bd6ba`).
-- [x] **Print Current Page**: **Print Current Page** quick action added in Tools Hub (`e61c558`).
-- [ ] **Print Arbitrary Page Range**: extend printing with a custom page range dialog (e.g., `1-3, 5`).
+- [x] **Print Current Page & Arbitrary Page Range**: added **Print Current Page** (`e61c558`) and **Print Page Range** dialog (`ddf8306`).
 - [x] **Export Single Page as PDF**: **Export PDF** quick action added in Organize sheet (`d068446`).
 - [ ] **Document Thumbnail Caching**: persist small cover thumbnails for Recent Documents cards on the home screen.
 - [x] **Confirmation for Clear All Annotations**: confirmation dialog added when clearing 3+ pending annotations (`78f093f`).
 - [x] **Metadata Strip & Form Reset**: **Clear** in `MetadataDialog` (`0aac964`) and **Reset** / Apply guard in `FormFillerDialog` (`9da1d6a`).
-- [ ] **Unit Tests for Unaudited Helpers**: expand tests covering `SignatureProcessor` (pure math helpers), `PdfPrintAdapter`, and `PdfDocumentProcessor` edge cases where JVM-testable.
+- [x] **Reset Rotations in Organizer**: added **Reset Rotations** chip when any page has a non-zero rotation delta (`f25858e`).
+- [ ] **Unit Tests for Unaudited Helpers**: expand tests covering `SignatureProcessor` (pure math helpers), `PdfPrintAdapter`, and `PdfDocumentProcessor` edge cases where JVM-testable (`PdfTextSearch` & `DocumentAnnotationState` edge tests added in `26f4596`).
