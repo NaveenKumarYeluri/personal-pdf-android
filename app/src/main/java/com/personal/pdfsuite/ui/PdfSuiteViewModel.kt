@@ -338,6 +338,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun adjustZoom(newZoom: Float) {
+        if (!newZoom.isFinite()) return
         zoomScale = newZoom.coerceIn(0.6f, 3.5f)
     }
 
