@@ -601,6 +601,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     if (!viewModel.hasDocument) {
                         HomeWelcomeView(
                             recentDocs = viewModel.recentDocuments,
+                            getLastPage0 = { entry -> viewModel.getSavedLastPageForUri(entry.uriString) },
                             onOpenPdf = { openDocLauncher.launch(arrayOf("application/pdf")) },
                             onCreateBlank = { viewModel.createBlankDocument() },
                             onLoadSample = { viewModel.loadSampleDocument() },
@@ -1305,6 +1306,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
 @Composable
 private fun HomeWelcomeView(
     recentDocs: List<com.personal.pdfsuite.model.RecentDocumentEntry>,
+    getLastPage0: (com.personal.pdfsuite.model.RecentDocumentEntry) -> Int = { 0 },
     onOpenPdf: () -> Unit,
     onCreateBlank: () -> Unit,
     onLoadSample: () -> Unit,
@@ -1427,7 +1429,10 @@ private fun HomeWelcomeView(
                                     Text(entry.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 },
                                 supportingContent = {
-                                    Text("${com.personal.pdfsuite.pdf.PdfFileNames.formatFileSize(entry.fileSizeBytes)} • ${dateFmt.format(Date(entry.lastOpenedMs))}")
+                                    val sizeLabel = com.personal.pdfsuite.pdf.PdfFileNames.formatFileSize(entry.fileSizeBytes)
+                                    val savedPage0 = remember(entry.uriString) { getLastPage0(entry) }
+                                    val pagePart = if (savedPage0 > 0) " • p. ${savedPage0 + 1}" else ""
+                                    Text("$sizeLabel$pagePart • ${dateFmt.format(Date(entry.lastOpenedMs))}")
                                 },
                                 leadingContent = {
                                     Icon(Icons.Filled.Description, null, tint = MaterialTheme.colorScheme.primary)

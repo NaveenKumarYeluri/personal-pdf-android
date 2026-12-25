@@ -2336,6 +2336,8 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         prefs.edit().putString("recent_docs_json", arr.toString()).apply()
     }
 
+    fun getSavedLastPageForUri(uriStr: String): Int = getSavedLastPage(uriStr)
+
     private fun getSavedLastPage(uriStr: String): Int {
         val raw = prefs.getString("last_pages_json", null) ?: return 0
         return try {
