@@ -2190,6 +2190,18 @@ fun PrintPageRangeDialog(
                             onClick = { rangeSpec = "1-$mid" },
                             label = { Text("First Half") }
                         )
+                        if (totalPages >= 3) {
+                            FilterChip(
+                                selected = rangeSpec.trim() == "${mid + 1}-$totalPages",
+                                onClick = { rangeSpec = "${mid + 1}-$totalPages" },
+                                label = { Text("Second Half") }
+                            )
+                            FilterChip(
+                                selected = rangeSpec.trim() == "$totalPages",
+                                onClick = { rangeSpec = "$totalPages" },
+                                label = { Text("Last ($totalPages)") }
+                            )
+                        }
                         FilterChip(
                             selected = rangeSpec.trim() == "1-$totalPages",
                             onClick = { rangeSpec = "1-$totalPages" },
