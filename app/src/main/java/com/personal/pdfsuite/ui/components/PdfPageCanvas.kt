@@ -673,7 +673,7 @@ fun PdfPageCanvas(
                         .offset { IntOffset(xPx, yPx) }
                         .size(wDp, hDp)
                         .border(2.dp, accentColor, RoundedCornerShape(4.dp))
-                        .pointerInput(selected.id, selected.locked) {
+                        .pointerInput(selected.id, selected.locked, boxWidthPx, boxHeightPx) {
                             if (!selected.locked) {
                                 detectDragGestures(
                                     onDragStart = { onBeginOverlayTransform() },
@@ -720,7 +720,7 @@ fun PdfPageCanvas(
                             modifier = Modifier
                                 .offset { IntOffset(handleOffsetX - handleHalfPx, handleOffsetY - handleHalfPx) }
                                 .size(handleSize)
-                                .pointerInput(selected.id) {
+                                .pointerInput(selected.id, boxWidthPx, boxHeightPx) {
                                     detectDragGestures(
                                         onDragStart = { onBeginOverlayTransform() },
                                         onDrag = { change, dragAmount ->
