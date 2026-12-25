@@ -220,6 +220,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showCustomStampDialog by remember { mutableStateOf(false) }
     var showPageJumpDialog by remember { mutableStateOf(false) }
     var showConfirmRedactions by remember { mutableStateOf(false) }
+    var showConfirmClearAllAnns by remember { mutableStateOf(false) }
     var showConfirmDeletePage by remember { mutableStateOf(false) }
     var showConfirmCloseDoc by remember { mutableStateOf(false) }
     var showBookmarkPrompt by remember { mutableStateOf(false) }
@@ -904,7 +905,13 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onUndo = { viewModel.undo() },
                 onRedo = { viewModel.redo() },
                 onClearPage = { viewModel.clearCurrentPageAnnotations() },
-                onClearAll = { viewModel.clearAllAnnotations() },
+                onClearAll = {
+                    if (viewModel.annotations.totalCount >= 3) {
+                        showConfirmClearAllAnns = true
+                    } else {
+                        viewModel.clearAllAnnotations()
+                    }
+                },
                 onDismiss = { showAnnotateSheet = false }
             )
         }
@@ -1185,6 +1192,27 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     viewModel.applyRedactionsPermanently()
                 },
                 onDismiss = { showConfirmRedactions = false }
+            )
+        }
+
+        if (showConfirmClearAllAnns) {
+            AlertDialog(
+                onDismissRequest = { showConfirmClearAllAnns = false },
+                title = { Text("Clear All Annotations?") },
+                text = {
+                    Text("Remove all ${viewModel.annotations.totalCount} pending annotations? You can still restore them with Undo.")
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            showConfirmClearAllAnns = false
+                            viewModel.clearAllAnnotations()
+                        }
+                    ) { Text("Clear All") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showConfirmClearAllAnns = false }) { Text("Cancel") }
+                }
             )
         }
 
