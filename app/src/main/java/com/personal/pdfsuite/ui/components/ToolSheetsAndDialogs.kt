@@ -1282,8 +1282,9 @@ fun MetadataDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                val readTimeSuffix = if (wordCount > 0) " • ~${(wordCount + 199) / 200} min read" else ""
                 Text(
-                    text = "Words: $wordCount • Characters: $charCount • Links: $linkCount",
+                    text = "Words: $wordCount • Characters: $charCount • Links: $linkCount$readTimeSuffix",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

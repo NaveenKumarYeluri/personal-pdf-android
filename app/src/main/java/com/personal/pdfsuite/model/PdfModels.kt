@@ -497,6 +497,9 @@ data class DocumentTextStats(
     val wordCount: Int,
     val charCount: Int
 ) {
+    val estimatedReadingMinutes: Int
+        get() = if (wordCount <= 0) 0 else (wordCount + 199) / 200
+
     companion object {
         private val WHITESPACE = Regex("""\s+""")
 
