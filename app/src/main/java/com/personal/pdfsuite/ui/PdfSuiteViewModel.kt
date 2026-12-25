@@ -953,12 +953,15 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             return
         }
         val existingIdx = annotations.textBoxes.indexOfFirst { it.id == item.id }
-        val updated = if (existingIdx >= 0) {
+        val nextBoxes = if (existingIdx >= 0) {
             annotations.textBoxes.toMutableList().apply { set(existingIdx, item) }
         } else {
             annotations.textBoxes + item
         }
-        pushState(annotations.copy(textBoxes = updated))
+        val next = annotations.copy(textBoxes = nextBoxes)
+        if (next != annotations) {
+            pushState(next)
+        }
         selectedOverlayId = item.id
         editingTextBox = null
         pendingNewTextBoxPosition = null
