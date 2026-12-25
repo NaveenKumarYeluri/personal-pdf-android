@@ -824,16 +824,40 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                                     ) {
                                         Row(
-                                            modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 2.dp, bottom = 2.dp),
+                                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
                                             verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                            horizontalArrangement = Arrangement.spacedBy(2.dp)
                                         ) {
+                                            IconButton(
+                                                onClick = { viewModel.jumpToPage(viewModel.currentPageIndex - 1) },
+                                                enabled = viewModel.currentPageIndex > 0,
+                                                modifier = Modifier.size(30.dp)
+                                            ) {
+                                                Icon(
+                                                    Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                                                    contentDescription = "Previous page",
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
                                             Text(
                                                 text = "${viewModel.currentPageIndex + 1} / ${viewModel.pages.size.coerceAtLeast(1)}",
                                                 style = MaterialTheme.typography.labelMedium,
                                                 fontWeight = FontWeight.SemiBold,
-                                                modifier = Modifier.clickable { showPageJumpDialog = true }
+                                                modifier = Modifier
+                                                    .clickable { showPageJumpDialog = true }
+                                                    .padding(horizontal = 4.dp)
                                             )
+                                            IconButton(
+                                                onClick = { viewModel.jumpToPage(viewModel.currentPageIndex + 1) },
+                                                enabled = viewModel.currentPageIndex < viewModel.pages.lastIndex,
+                                                modifier = Modifier.size(30.dp)
+                                            ) {
+                                                Icon(
+                                                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                                                    contentDescription = "Next page",
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                            }
                                             if (kotlin.math.abs(viewModel.zoomScale - 1f) > 0.03f) {
                                                 Text(
                                                     text = "${(viewModel.zoomScale * 100).toInt()}%",
