@@ -1328,7 +1328,21 @@ fun MetadataDialog(
                 if (updated != metadata) onSave(updated) else onDismiss()
             }) { Text("Save") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (title.isNotEmpty() || author.isNotEmpty() || subject.isNotEmpty() || keywords.isNotEmpty()) {
+                    TextButton(
+                        onClick = {
+                            title = ""
+                            author = ""
+                            subject = ""
+                            keywords = ""
+                        }
+                    ) { Text("Clear") }
+                }
+                TextButton(onClick = onDismiss) { Text("Close") }
+            }
+        }
     )
 }
 
