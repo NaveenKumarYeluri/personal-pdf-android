@@ -1881,9 +1881,14 @@ private fun AppNavigationDrawerContent(
             val pendingAnnotationCount = remember(viewModel.annotations) {
                 viewModel.annotations.summaryItems().size
             }
+            val outlineItemCount = viewModel.outline.size + viewModel.customBookmarks.size
             PrimaryTabRow(selectedTabIndex = drawerTab) {
                 Tab(selected = drawerTab == 0, onClick = { drawerTab = 0 }, text = { Text("Pages") })
-                Tab(selected = drawerTab == 1, onClick = { drawerTab = 1 }, text = { Text("Outline") })
+                Tab(
+                    selected = drawerTab == 1,
+                    onClick = { drawerTab = 1 },
+                    text = { Text(if (outlineItemCount > 0) "Outline ($outlineItemCount)" else "Outline") }
+                )
                 Tab(
                     selected = drawerTab == 2,
                     onClick = { drawerTab = 2 },
