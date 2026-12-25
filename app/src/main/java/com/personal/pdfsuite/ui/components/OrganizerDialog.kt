@@ -264,6 +264,16 @@ fun OrganizerDialog(
                             enabled = selectedUids.isNotEmpty(),
                             label = { Text("Rotate 180°") }
                         )
+                        if (items.any { ((it.op.rotationDelta % 360) + 360) % 360 != 0 }) {
+                            AssistChip(
+                                onClick = {
+                                    items = items.map { card ->
+                                        if (card.op.rotationDelta != 0) card.copy(op = card.op.copy(rotationDelta = 0)) else card
+                                    }
+                                },
+                                label = { Text("Reset Rotations") }
+                            )
+                        }
                         AssistChip(
                             onClick = { duplicateSelected() },
                             enabled = selectedUids.isNotEmpty(),
