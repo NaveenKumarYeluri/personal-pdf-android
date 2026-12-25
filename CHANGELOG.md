@@ -19,6 +19,10 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `f9ee6c8` — Omit empty parentheses when a sticky note author is blank (`"Sticky Note"` instead of `"Sticky Note ()"`), covered by `DocumentAnnotationStateTest`.
 - `2a77663` — Clear `selectedOverlayId` after applying watermark, Bates numbering, or saving to source.
 - `2fdb960` — Clear `selectedOverlayId` on Save As (`writePendingFileToUri()`).
+- `65b1ba9` — Skip no-op undo snapshots on `bringSelectedToFront()` and `sendSelectedToBack()` when z-order does not change.
+- `1613c4c` — Respect `locked` state inside `deleteAnnotationById()` (matching `deleteSelectedOverlay()`).
+- `c7479fd` — Skip no-op undo snapshots in `saveStickyNote()` when the note is unchanged.
+- `b26e377` — Skip no-op undo snapshots in `saveFloatingTextBox()` when the text box is unchanged.
 
 ### Signature Studio
 - `3078e69` — Trim typed signature text before rendering preview.
@@ -32,6 +36,7 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `bd98171` — Remap `customBookmarks` via `PdfOutlineHelper.remapForOperations()` across page operations instead of wiping them.
 - `b831891` — Preserve `customBookmarks` when applying watermark, Bates numbering, or saving to source.
 - `396a6ea` — Preserve `customBookmarks` on Save As (`writePendingFileToUri()`).
+- `45441e1` — Skip no-op bookmark rename and toast in `renameCustomBookmark()` when title is unchanged.
 
 ### Navigation, Search, Text & Ranges
 - `68d91a8` — Guard integer overflow with `toIntOrNull()` and clarify single-page out-of-range error messages in `PdfCoordinateMapper.parsePageRanges()`, covered by `PdfCoordinateMapperTest`.
@@ -39,6 +44,12 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `ee5552f` — Return empty preview in `extractAllTextPreview()` when all pages are blank so header-only strings do not enable Copy/Save/Share.
 - `86bf380` — Show `isError` and `"Enter a page between 1 and N"` supporting text in `PageJumpDialog` for out-of-range inputs.
 - `62a14f6` — Exclude C1 control characters (`0x7F..0x9F`) and drop soft hyphens (`0xAD`) in `LigatureHealer.toWinAnsiSafe()`, covered by `LigatureHealerTest`.
+- `1bbe81a` — Initialize `maxX`/`maxY` to `-Float.MAX_VALUE` instead of positive `Float.MIN_VALUE` in `PageWordCollectorStripper.writeString()` so words with negative coordinates on offset/cropped PDFs are not dropped.
+- `3dc6d79` — Split words only on actual whitespace (`ch.isNotEmpty() && ch.all(Char::isWhitespace)`) in `PageWordCollectorStripper.writeString()` instead of `"".isBlank()`.
+- `d89317d` — Guard `adjustZoom()` against `NaN` and `Infinity` (`if (!newZoom.isFinite()) return`).
+- `03b988c` — Guard pinch-to-zoom `event.calculateZoom()` against `NaN`/`Infinity`/`<= 0f` when pointers overlap.
+- `fb36f29` — Rethrow `CancellationException` in `PdfSuiteViewModel.runBusy()` instead of swallowing cancellation as an error snackbar.
+- `ab0f5d4` — Add missing `PrintPageRangeDialog` (`PdfSuiteApp.kt`) and `PdfCoordinateMapper` (`PdfSuiteViewModel.kt`) imports to fix CI run `51700779982`.
 
 ### Export, Save, Share & Split
 - `8cd9d2e` — Rethrow `CancellationException` in `shareExtractedText()` and `shareAnnotationsSummary()` instead of swallowing cancellation via `runCatching`.
@@ -140,13 +151,25 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `f25858e` — Add **Reset Rotations** chip in `OrganizerDialog` whenever any page has a non-zero rotation delta.
 - `26f4596` — Add unit tests for `PdfTextSearch` plain-text fallback ellipsis snippet and `DocumentAnnotationState.reorderZOrder` single-item / missing-ID no-ops.
 
-## Audited Code Areas (Up to `26f4596`)
-- `ui/PdfSuiteApp.kt`: Navigation drawer close/Back/header/tabs, `SelectedOverlayBar`, `HomeWelcomeView` recents header, actions & last-page indicator, `SearchTopPanel` (with history), `FloatingPageZoomPill`, `TopAppBar` subtitle, snackbar action delivery, Add/Rename Bookmark dialogs, Clear All annotations confirmation.
-- `ui/PdfSuiteViewModel.kt`: `selectTool`/`selectStamp`/`selectSignatureForPlacement`, `closeDocument`, `runSearch`/`searchHistory`, `undo`/`redo`, `eraseNear`, `rotateSelectedOverlay`, `deleteSelectedOverlay`, `updateSelectedOverlayProperties`, `addCustomBookmark`/`clearCustomBookmarks`, `applyPageOperations`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields` (with skipped count), `encryptAndExportPdf`, `exportCurrentPagePng`, `exportAllPagesPngZip`, `saveUnencryptedCopy`, `extractPagesAsNewPdf`, `exportCurrentPageAsPdf`, `splitDocument`, `extractAllTextPreview`, `saveExtractedTextAsTxt`, `shareExtractedText`, `shareAnnotationsSummary`, `printCurrentDocument`, `printCurrentPage`, `printPageRange`, `prepareSaveToSourceOrPrompt`, `writePendingFileToUri`, `clearPendingCreateDoc`, `triggerSaveSplitFile`, `dismissSplitResults`, `loadRecentDocuments`, `clearRecentDocuments`, `getSavedLastPageForUri`, `customStampLabels`, snackbar actions.
+### Rotated Hit-Testing, Redo Button, Filters, Organizer, Reading Time & Tests
+- `203be68` — Support aspect-corrected rotated hit-testing for rotated stamps and signatures in `PdfPageCanvas.hitTestOverlays()`.
+- `f495c64` — Show **Redo** icon button directly in `TopAppBar` when `viewModel.canRedo` is true.
+- `fa5b30d` — Add **Clear Filter** button in the empty Recent Documents filter state.
+- `68b78cc` — Add **Show All** button in the empty drawer **Notes** filter state.
+- `328bccb` — Add a live search filter bar in the drawer **Outline** tab when 6+ outline/bookmark items exist.
+- `cacdabe` — Show Outline item count (`Outline (N)`) on the sidebar tab matching `Notes (N)`.
+- `51151aa` — Add a live search filter bar in `FormFillerDialog` when 6+ AcroForm fields exist (preserving backing field indices).
+- `0b62d42` — Add **Select Rotated** chip in `OrganizerDialog` whenever any page has a non-zero rotation delta.
+- `a407a3b` — Add `DocumentTextStats.estimatedReadingMinutes` (200 wpm) and display `"• ~N min read"` in `MetadataDialog`.
+- `69568e6` — Add unit tests for `DocumentTextStats.estimatedReadingMinutes` and `PdfOutlineHelper.buildRotatePageOps()`.
+
+## Audited Code Areas (Up to `69568e6`)
+- `ui/PdfSuiteApp.kt`: Navigation drawer close/Back/header/tabs (`Outline (N)`, `Notes (N)`), Outline search filter, Notes Show All button, `SelectedOverlayBar`, `HomeWelcomeView` recents header/actions/last-page/Clear Filter, `SearchTopPanel` (with history), `FloatingPageZoomPill`, `TopAppBar` subtitle & Redo button, pinch-zoom guard, snackbar action delivery, Add/Rename Bookmark dialogs, Clear All annotations confirmation.
+- `ui/PdfSuiteViewModel.kt`: **fully audited** core flows (`selectTool`/`selectStamp`/`selectSignatureForPlacement`, `adjustZoom`, `openLinkHotspot`, `closeDocument`, `runSearch`/`searchHistory`, `undo`/`redo`, `eraseNear`, `rotateSelectedOverlay`, `deleteSelectedOverlay`, `deleteAnnotationById`, `bringSelectedToFront`/`sendSelectedToBack`, `saveStickyNote`, `saveFloatingTextBox`, `updateSelectedOverlayProperties`, `addCustomBookmark`/`renameCustomBookmark`/`clearCustomBookmarks`, `applyPageOperations`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptAndExportPdf`, `exportCurrentPagePng`, `exportAllPagesPngZip`, `saveUnencryptedCopy`, `extractPagesAsNewPdf`, `exportCurrentPageAsPdf`, `splitDocument`, `extractAllTextPreview`, `saveExtractedTextAsTxt`, `shareExtractedText`, `shareAnnotationsSummary`, `printCurrentDocument`, `printCurrentPage`, `printPageRange`, `prepareSaveToSourceOrPrompt`, `writePendingFileToUri`, `clearPendingCreateDoc`, `triggerSaveSplitFile`, `dismissSplitResults`, `runBusy`, `loadRecentDocuments`, `clearRecentDocuments`, `getSavedLastPageForUri`, `customStampLabels`, snackbar actions).
 - `ui/components/SignatureStudioDialog.kt`: Draw tab (Undo/Redo/Clear/Save/hint), Type tab (trim/clear), Upload tab (loading state/threshold presets).
-- `ui/components/OrganizerDialog.kt`: Header (`hasChanges`, `Modified`), Move edge guards, Rotate 180°, Reset Rotations chip, Extract/Delete counts, Reset/Apply guards.
-- `ui/components/ToolSheetsAndDialogs.kt`: `WatermarkDialog`, `BatesNumberingDialog`, `SplitDialog`, `SplitResultsDialog`, `MergeDialog`, `ProtectPdfDialog`, `PrintPageRangeDialog`, `MetadataDialog` (with Clear), `FormFillerDialog` (with Reset/guard), `FloatingTextDialog`, `StickyNoteDialog`, `CustomStampDialog` (with saved labels), `ExtractTextDialog`, `PageJumpDialog`, `DocumentLinksDialog`, `AboutDialog`, `OverlayPropertiesDialog`, Tools Hub sheet (with Export PDF, Print Current Page, Print Page Range).
-- `model/PdfModels.kt`: `DocumentAnnotationState` (`countOnPage`, `summaryItems`, `formatSummaryReport`).
+- `ui/components/OrganizerDialog.kt`: Header (`hasChanges`, `Modified`), Move edge guards, Rotate 180°, Select Rotated / Reset Rotations chips, Extract/Delete counts, Reset/Apply guards.
+- `ui/components/ToolSheetsAndDialogs.kt`: `WatermarkDialog`, `BatesNumberingDialog`, `SplitDialog`, `SplitResultsDialog`, `MergeDialog`, `ProtectPdfDialog`, `PrintPageRangeDialog`, `MetadataDialog` (with Clear & reading time), `FormFillerDialog` (with search filter, Reset, Apply guard), `FloatingTextDialog`, `StickyNoteDialog`, `CustomStampDialog` (with saved labels), `ExtractTextDialog`, `PageJumpDialog`, `DocumentLinksDialog`, `AboutDialog`, `OverlayPropertiesDialog`, Tools Hub sheet.
+- `model/PdfModels.kt`: `NormRect`, `DocumentAnnotationState` (`countOnPage`, `summaryItems`, `formatSummaryReport`), `DocumentTextStats` (`estimatedReadingMinutes`), `PageOperation`.
 - `pdf/PdfCoordinateMapper.kt`, `pdf/PdfFileNames.kt`, `pdf/PdfOutlineHelper.kt`.
 - `pdf/PdfRenderManager.kt` (`openDocument`, `close`, LRU cache, OOM fallback, `withPdfRenderer`, `renderPageFromRenderer`).
 - `pdf/PdfPrintAdapter.kt` (`onLayout`, `onWrite`, `onFinish`, `startPrintJob`).
@@ -154,45 +177,32 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `pdf/SignatureProcessor.kt` (`extractSignatureInk`, `saveSignature`, `listSavedSignatures`, `renderTypedSignature`, `renderDrawnSignature`, `cropTransparentBounds`).
 - `pdf/LigatureHealer.kt` (`heal`, `toWinAnsiSafe`).
 - `ui/theme/PdfTheme.kt` (Light/Dark/System color schemes, 7 `AccentPreset`s, `AMBER` & dark `onError` contrast).
-- `pdf/PdfDocumentProcessor.kt`: **fully audited** (`inspectAndPrepareWorkingFile`, `burnAnnotationsAndFlatten`, `flattenRedactedPages`, `organizePages`, `splitByRanges`, `splitEveryN`, `mergePdfFiles`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptPdfAes256`, `saveOutlineBookmarks`, `exportPageToPng`, `exportAllPagesToPngZip`, `extractPageLinks`, `extractFormFields`, all `draw*` helpers, `addStickyNoteAnnotation`, `wrapTextLines`, `resolvePdfFont`).
-- `ui/components/PdfPageCanvas.kt`: **fully audited** (lines 1–946).
-- Partially audited: `pdf/PdfTextExtractor.kt` (`searchPages`, `extractAllPages`, `extractOutline`).
+- `pdf/PdfDocumentProcessor.kt`: **fully audited**.
+- `ui/components/PdfPageCanvas.kt`: **fully audited** (including rotated stamp/signature hit-testing).
+- `pdf/PdfTextExtractor.kt`: **fully audited** (including `PageWordCollectorStripper` bbox init & empty glyph fix).
 
 ## Not Yet Audited (Good Next Targets)
-- `pdf/PdfTextExtractor.kt` lines 196–286 (`PageWordCollectorStripper` rotated page word boxes and multi-column ordering).
+- Entire primary source tree under `app/src/main/java/com/personal/pdfsuite/` has now been audited. Future audits should focus on edge cases discovered during real-device testing and new feature additions.
 
 ## Planned Bugs & Features (To Do)
 
 ### Candidate Bug Fixes & Hardening (To Verify / Remaining)
-- [x] `PdfDocumentProcessor.kt` (`exportAllPagesToPngZip`): refactored to reuse a single `PdfRenderer` handle (`267f039`).
-- [x] `PdfDocumentProcessor.kt` (`flattenRedactedPages`): refactored to reuse a single `PdfRenderer` handle (`98f8fde`).
-- [x] `PdfDocumentProcessor.kt` (`mergePdfFiles`): replaced internal temp filename in password-protected error (`4ffbcd6`).
-- [x] `PdfDocumentProcessor.kt` (`applyWatermark` / `applyBatesNumbering`): added non-blank WinAnsi fallbacks (`4f4d59d`, `2076285`).
-- [x] `PdfDocumentProcessor.kt` (`drawStampOrSignature`): added blank WinAnsi fallback (`e99b7ee`) and auto-fit text scaling inside stamp border (`303b487`).
-- [x] `PdfDocumentProcessor.kt` (`updateFormFields`): now returns skipped field count and reports it via snackbar (`9d44160`).
-- [x] `PdfPageCanvas.kt`: added shape hit-test touch padding (`db2e845`), rekeyed drag/resize `pointerInput` on `boxWidthPx`/`boxHeightPx` (`74020b3`), and fixed density-aware sticky note edge clamping (`b9f7726`).
-- [x] `PdfTheme.kt`: fixed `AMBER` `onPrimary` and dark-mode `onError` contrast (`e84b225`).
-- [ ] `PdfTextExtractor.kt` (`PageWordCollectorStripper`): verify rotated page word bounding boxes and multi-column ordering.
-- [ ] `PdfPageCanvas.kt`: rotated `TEXT_STAMP` / `SIGNATURE_IMAGE` overlays still hit-test against their unrotated axis-aligned bounding box — consider rotated hit-testing if heavily rotated stamps become hard to select.
-- [x] `SignatureProcessor.kt`: deleted partial PNG on save failure / skipped 0-byte PNGs (`4d9b9c4`) and recycled intermediate bitmaps in `extractSignatureInk()` (`baac3ce`).
-- [x] `LigatureHealer.kt`: excluded C1 controls `0x7F..0x9F` and soft hyphen `0xAD` in `toWinAnsiSafe()` (`62a14f6`).
-- [x] `PdfDocumentProcessor.kt`: verified `bitmap.compress(...)` on PNG/ZIP exports (`5e7215f`) and trimmed extracted link URIs (`878f045`).
-- [x] `PdfRenderManager.kt`: audited and hardened `close()` `docVersion` bump (`d268d06`) and atomic `openDocument()` commit (`e52ce9d`).
-- [x] `PdfPrintAdapter.kt`: audited and fixed `layoutChanged` flag (`9cc0025`).
-- [x] `MainActivity.kt`: audited `ACTION_VIEW` / `ACTION_SEND` and added `ACTION_SEND_MULTIPLE` (`c912dee`).
+- [x] `PdfTextExtractor.kt` (`PageWordCollectorStripper`): fixed `maxX`/`maxY` init to `-Float.MAX_VALUE` (`1bbe81a`) and empty glyph word splitting (`3dc6d79`).
+- [x] `PdfPageCanvas.kt`: added aspect-corrected rotated hit-testing for rotated stamps/signatures (`203be68`).
+- [x] `PdfSuiteViewModel.kt` / `PdfSuiteApp.kt`: guarded `adjustZoom()` and `calculateZoom()` against `NaN`/`Infinity` (`d89317d`, `03b988c`), rethrew `CancellationException` in `runBusy()` (`fb36f29`), guarded lock state in `deleteAnnotationById()` (`1613c4c`), and eliminated no-op undo/rename snapshots (`65b1ba9`, `45441e1`, `c7479fd`, `b26e377`).
+- [x] Build fix: added missing `PrintPageRangeDialog` and `PdfCoordinateMapper` imports (`ab0f5d4`).
+- [ ] **Real-device testing**: verify rotated text extraction, multi-column reading order, rotated stamp dragging/resizing, and `PrintPageRangeDialog` output on physical Android devices across API 26–37.
+- [ ] **Performance**: consider caching thumbnail bitmaps across orientation changes or app restarts if large PDFs reopen slowly.
 
 ### Planned Features (Not Yet Added)
-- [ ] **Page Rotation / Mirror Preview**: `OrganizerDialog` already previews rotation; mirror/flip support not yet added.
-- [x] **Text Search History**: persisted up to 6 recent search queries with quick-pick chips and **Clear** button (`53b62e8`).
-- [x] **Copy Filename & Last-Page Indicator on Home Recents**: added **Copy Filename** button (`a56067e`) and `"• p. N"` resume indicator (`c6526dc`).
+- [ ] **Page Mirror / Flip Support**: `OrganizerDialog` previews rotation; mirror/flip support not yet added.
 - [ ] **Home Recents "Open / Share / Remove" Overflow Menu**: optional menu if more per-card actions are needed.
-- [x] **Batch Annotation Filter**: filter chips added in drawer **Notes** tab (`20e58fc`).
-- [x] **Custom Stamp Library**: persisted up to 6 custom stamp labels with removable chips (`822fbd5`).
-- [x] **Resume Toast "Start from 1" Action**: added action callback support and **Start from 1** button on resume snackbar (`c8bd6ba`).
-- [x] **Print Current Page & Arbitrary Page Range**: added **Print Current Page** (`e61c558`) and **Print Page Range** dialog (`ddf8306`).
-- [x] **Export Single Page as PDF**: **Export PDF** quick action added in Organize sheet (`d068446`).
 - [ ] **Document Thumbnail Caching**: persist small cover thumbnails for Recent Documents cards on the home screen.
-- [x] **Confirmation for Clear All Annotations**: confirmation dialog added when clearing 3+ pending annotations (`78f093f`).
-- [x] **Metadata Strip & Form Reset**: **Clear** in `MetadataDialog` (`0aac964`) and **Reset** / Apply guard in `FormFillerDialog` (`9da1d6a`).
-- [x] **Reset Rotations in Organizer**: added **Reset Rotations** chip when any page has a non-zero rotation delta (`f25858e`).
-- [ ] **Unit Tests for Unaudited Helpers**: expand tests covering `SignatureProcessor` (pure math helpers), `PdfPrintAdapter`, and `PdfDocumentProcessor` edge cases where JVM-testable (`PdfTextSearch` & `DocumentAnnotationState` edge tests added in `26f4596`).
+- [ ] **Backup / Export App Settings & Saved Stamps**: export/import preferences, custom stamp labels, and search history.
+- [ ] **Quick Annotation Undo/Redo Toast Feedback**: optional brief label describing which annotation was undone/redone.
+- [x] **Outline & Form Search Filters**: added live filter bars when 6+ items exist (`328bccb`, `51151aa`).
+- [x] **TopAppBar Redo Button**: shown when `canRedo` is true (`f495c64`).
+- [x] **Estimated Reading Time**: displayed in `MetadataDialog` via `DocumentTextStats.estimatedReadingMinutes` (`a407a3b`).
+- [x] **Select Rotated in Organizer**: added **Select Rotated** chip when pages have non-zero rotation delta (`0b62d42`).
+- [x] **Empty-State Reset Buttons**: added **Clear Filter** (Recents) and **Show All** (Notes) (`fa5b30d`, `68b78cc`).
+- [x] **Unit Tests**: added `DocumentTextStats.estimatedReadingMinutes` and `PdfOutlineHelper.buildRotatePageOps` edge tests (`69568e6`).
