@@ -665,6 +665,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                             AnimatedVisibility(visible = viewModel.toolOptions.activeTool != ToolMode.READ) {
                                 ActiveToolBanner(
                                     tool = viewModel.toolOptions.activeTool,
+                                    toolOptions = viewModel.toolOptions,
                                     hasRedactions = viewModel.annotations.hasRedactions,
                                     onApplyRedactions = { showConfirmRedactions = true },
                                     onDone = {
@@ -1657,10 +1658,18 @@ private fun SearchTopPanel(
 @Composable
 private fun ActiveToolBanner(
     tool: ToolMode,
+    toolOptions: com.personal.pdfsuite.model.ToolOptions,
     hasRedactions: Boolean,
     onApplyRedactions: () -> Unit,
     onDone: () -> Unit
 ) {
+    val activeColorArgb: Long? = when (tool) {
+        ToolMode.PEN, ToolMode.TEXT_BOX, ToolMode.RECTANGLE,
+        ToolMode.ELLIPSE, ToolMode.LINE, ToolMode.ARROW -> toolOptions.colorArgb
+        ToolMode.HIGHLIGHTER, ToolMode.HIGHLIGHT_TEXT -> toolOptions.highlighterColorArgb
+        ToolMode.STAMP -> toolOptions.activeStampColorArgb
+        else -> null
+    }
     Surface(
         color = MaterialTheme.colorScheme.primaryContainer,
         modifier = Modifier.fillMaxWidth()
@@ -1673,12 +1682,23 @@ private fun ActiveToolBanner(
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = "Active: ${tool.label}",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (activeColorArgb != null) {
+                        Surface(
+                            modifier = Modifier.size(12.dp),
+                            shape = CircleShape,
+                            color = Color(activeColorArgb),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.5f))
+                        ) {}
+                        Spacer(Modifier.width(6.dp))
+                    }
+                    Text(
+                        text = "Active: ${tool.label}",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
                 val hint = when {
                     tool.isDragDrawing -> "Drag on page to draw • Use ◀ ▶ below to switch pages"
                     tool.isTextMarkup -> "Drag across text on page to mark up"
