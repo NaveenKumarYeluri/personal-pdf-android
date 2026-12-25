@@ -60,6 +60,11 @@ This document tracks implemented bug fixes, features, and already-audited code a
 ### Export & Links
 - `5e7215f` — Check `bitmap.compress(...)` return values in `PdfDocumentProcessor.exportPageToPng()` and `exportAllPagesToPngZip()` instead of silently creating corrupt/empty outputs.
 - `878f045` — Trim whitespace and newlines from extracted `PDActionURI` links in `PdfDocumentProcessor.extractPageLinks()`.
+- `4ffbcd6` — Replace internal temp filename with `"Password-protected PDF (#N)"` in `PdfDocumentProcessor.mergePdfFiles()`.
+- `4f4d59d` — Fall back to `"CONFIDENTIAL"` in `PdfDocumentProcessor.applyWatermark()` if WinAnsi sanitization leaves the text blank (e.g., emoji/non-Latin-only input).
+- `2076285` — Fall back to page number in `PdfDocumentProcessor.applyBatesNumbering()` if WinAnsi sanitization leaves the label blank.
+- `267f039` — Add `PdfRenderManager.withPdfRenderer()` / `renderPageFromRenderer()` and reuse a single `PdfRenderer` handle in `exportAllPagesToPngZip()`.
+- `98f8fde` — Reuse a single `PdfRenderer` handle across all redacted pages in `PdfDocumentProcessor.flattenRedactedPages()`.
 
 ## Features
 
@@ -114,36 +119,47 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `dc04b12` — Show reading percentage in the `TopAppBar` subtitle (`Page X of Y (Z%) • W%`) for multi-page PDFs.
 - `1d684f6` — Add `AGENTS.md` for low-token AI onboarding (stack, versions, project map, critical invariants, PowerShell notes).
 
-## Audited Code Areas (Up to `1d684f6`)
-- `ui/PdfSuiteApp.kt`: Navigation drawer close/Back/header/tabs, `SelectedOverlayBar`, `HomeWelcomeView` recents header & actions, `SearchTopPanel` (with history), `FloatingPageZoomPill`, `TopAppBar` subtitle, snackbar action delivery, Add/Rename Bookmark dialogs.
-- `ui/PdfSuiteViewModel.kt`: `selectTool`/`selectStamp`/`selectSignatureForPlacement`, `closeDocument`, `runSearch`/`searchHistory`, `undo`/`redo`, `eraseNear`, `rotateSelectedOverlay`, `deleteSelectedOverlay`, `updateSelectedOverlayProperties`, `addCustomBookmark`/`clearCustomBookmarks`, `applyPageOperations`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptAndExportPdf`, `exportCurrentPagePng`, `exportAllPagesPngZip`, `saveUnencryptedCopy`, `extractPagesAsNewPdf`, `exportCurrentPageAsPdf`, `splitDocument`, `extractAllTextPreview`, `saveExtractedTextAsTxt`, `shareExtractedText`, `shareAnnotationsSummary`, `prepareSaveToSourceOrPrompt`, `writePendingFileToUri`, `clearPendingCreateDoc`, `triggerSaveSplitFile`, `dismissSplitResults`, `loadRecentDocuments`, `clearRecentDocuments`, `customStampLabels`, snackbar actions.
+### Print Current Page, Safety Guards & Contrast
+- `e61c558` — Add `printCurrentPage()` and **Print Current Page** option in the Tools Hub bottom sheet (renders a single-page PDF and deletes it on finish).
+- `78f093f` — Add a confirmation dialog before **Clear All** in the drawer **Notes** tab when 3 or more pending annotations exist.
+- `9da1d6a` — Add **Reset** button and unchanged **Apply Fields** guard in `FormFillerDialog`.
+- `0aac964` — Add **Clear** button in `MetadataDialog` to strip document properties in one tap.
+- `e84b225` — Set explicit dark-mode `onError` (`#450A0A`) and dark `onPrimary` (`#0F172A`) for `AccentPreset.AMBER` in `PdfTheme.kt`.
+
+## Audited Code Areas (Up to `e84b225`)
+- `ui/PdfSuiteApp.kt`: Navigation drawer close/Back/header/tabs, `SelectedOverlayBar`, `HomeWelcomeView` recents header & actions, `SearchTopPanel` (with history), `FloatingPageZoomPill`, `TopAppBar` subtitle, snackbar action delivery, Add/Rename Bookmark dialogs, Clear All annotations confirmation.
+- `ui/PdfSuiteViewModel.kt`: `selectTool`/`selectStamp`/`selectSignatureForPlacement`, `closeDocument`, `runSearch`/`searchHistory`, `undo`/`redo`, `eraseNear`, `rotateSelectedOverlay`, `deleteSelectedOverlay`, `updateSelectedOverlayProperties`, `addCustomBookmark`/`clearCustomBookmarks`, `applyPageOperations`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptAndExportPdf`, `exportCurrentPagePng`, `exportAllPagesPngZip`, `saveUnencryptedCopy`, `extractPagesAsNewPdf`, `exportCurrentPageAsPdf`, `splitDocument`, `extractAllTextPreview`, `saveExtractedTextAsTxt`, `shareExtractedText`, `shareAnnotationsSummary`, `printCurrentDocument`, `printCurrentPage`, `prepareSaveToSourceOrPrompt`, `writePendingFileToUri`, `clearPendingCreateDoc`, `triggerSaveSplitFile`, `dismissSplitResults`, `loadRecentDocuments`, `clearRecentDocuments`, `customStampLabels`, snackbar actions.
 - `ui/components/SignatureStudioDialog.kt`: Draw tab (Undo/Redo/Clear/Save/hint), Type tab (trim/clear), Upload tab (loading state/threshold presets).
 - `ui/components/OrganizerDialog.kt`: Header (`hasChanges`, `Modified`), Move edge guards, Rotate 180°, Extract/Delete counts, Reset/Apply guards.
-- `ui/components/ToolSheetsAndDialogs.kt`: `WatermarkDialog`, `BatesNumberingDialog`, `SplitDialog`, `SplitResultsDialog`, `MergeDialog`, `ProtectPdfDialog`, `MetadataDialog`, `FormFillerDialog`, `FloatingTextDialog`, `StickyNoteDialog`, `CustomStampDialog` (with saved labels), `ExtractTextDialog`, `PageJumpDialog`, `DocumentLinksDialog`, `AboutDialog`, `OverlayPropertiesDialog`, Organize sheet.
+- `ui/components/ToolSheetsAndDialogs.kt`: `WatermarkDialog`, `BatesNumberingDialog`, `SplitDialog`, `SplitResultsDialog`, `MergeDialog`, `ProtectPdfDialog`, `MetadataDialog` (with Clear), `FormFillerDialog` (with Reset/guard), `FloatingTextDialog`, `StickyNoteDialog`, `CustomStampDialog` (with saved labels), `ExtractTextDialog`, `PageJumpDialog`, `DocumentLinksDialog`, `AboutDialog`, `OverlayPropertiesDialog`, Tools Hub sheet (with Export PDF & Print Current Page).
 - `model/PdfModels.kt`: `DocumentAnnotationState` (`countOnPage`, `summaryItems`, `formatSummaryReport`).
 - `pdf/PdfCoordinateMapper.kt`, `pdf/PdfFileNames.kt`, `pdf/PdfOutlineHelper.kt`.
-- `pdf/PdfRenderManager.kt` (`openDocument`, `close`, LRU cache, OOM fallback).
+- `pdf/PdfRenderManager.kt` (`openDocument`, `close`, LRU cache, OOM fallback, `withPdfRenderer`, `renderPageFromRenderer`).
 - `pdf/PdfPrintAdapter.kt` (`onLayout`, `onWrite`, `onFinish`, `startPrintJob`).
 - `MainActivity.kt` (`ACTION_NEW_BLANK`, `ACTION_OPEN_SAMPLE`, `ACTION_VIEW`, `ACTION_SEND`, `ACTION_SEND_MULTIPLE`).
 - `pdf/SignatureProcessor.kt` (`extractSignatureInk`, `saveSignature`, `listSavedSignatures`, `renderTypedSignature`, `renderDrawnSignature`, `cropTransparentBounds`).
 - `pdf/LigatureHealer.kt` (`heal`, `toWinAnsiSafe`).
-- `ui/theme/PdfTheme.kt` (Light/Dark/System color schemes & 7 `AccentPreset`s).
-- Partially audited: `pdf/PdfDocumentProcessor.kt` (`splitByRanges`, `splitEveryN`, `mergePdfFiles`, `exportPageToPng`, `exportAllPagesToPngZip`, `extractPageLinks`), `pdf/PdfTextExtractor.kt` (`searchPages`, `extractAllPages`, `extractOutline`), `ui/components/PdfPageCanvas.kt` (lines 1–315).
+- `ui/theme/PdfTheme.kt` (Light/Dark/System color schemes, 7 `AccentPreset`s, `AMBER` & dark `onError` contrast).
+- `pdf/PdfDocumentProcessor.kt`: `inspectAndPrepareWorkingFile`, `burnAnnotationsAndFlatten`, `flattenRedactedPages`, `organizePages`, `splitByRanges`, `splitEveryN`, `mergePdfFiles`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptPdfAes256`, `saveOutlineBookmarks`, `exportPageToPng`, `exportAllPagesToPngZip`, `extractPageLinks`.
+- Partially audited: `pdf/PdfTextExtractor.kt` (`searchPages`, `extractAllPages`, `extractOutline`), `ui/components/PdfPageCanvas.kt` (lines 1–530).
 
 ## Not Yet Audited (Good Next Targets)
-- `pdf/PdfDocumentProcessor.kt` remaining sections: `inspectAndPrepareWorkingFile`, `burnAnnotationsAndFlatten`, `organizePages`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptPdfAes256`, `saveOutlineBookmarks`, `createSamplePdf`, `extractFormFields`.
-- `ui/components/PdfPageCanvas.kt` lines 316–946: `onDragCancel`, overlay hit-testing, rotated overlay dragging/resizing, tap-link hitbox handling.
-- `pdf/PdfTextExtractor.kt` lines 196–286: `PageWordCollectorStripper` rotated page word boxes and multi-column ordering.
+- `pdf/PdfDocumentProcessor.kt` drawing helpers: lines 940–1358 (`extractFormFields`, `drawMaskRect`, `drawTextMarkup`, `drawInkStroke`, `drawShape`, `drawFloatingText`, `drawStampOrSignature`, `addStickyNoteAnnotation`, `createSamplePdf`).
+- `ui/components/PdfPageCanvas.kt` lines 531–946 (overlay composition, drag/resize handles, hit-testing helper, `draw*` helpers).
+- `pdf/PdfTextExtractor.kt` lines 196–286 (`PageWordCollectorStripper` rotated page word boxes and multi-column ordering).
 
 ## Planned Bugs & Features (To Do)
 
 ### Candidate Bug Fixes & Hardening (To Verify / Newly Found)
-- [ ] `PdfDocumentProcessor.kt` (`exportAllPagesToPngZip`): reopens `ParcelFileDescriptor` + `PdfRenderer` from scratch for every page via `renderSinglePageSync()` — refactor to reuse a single `PdfRenderer` handle for large PDFs.
-- [ ] `PdfDocumentProcessor.kt` (`mergePdfFiles`): password-protected error message prints internal temp filename (`merge_in_0_<ts>.pdf`) instead of a user-facing index/display name.
-- [ ] `PdfDocumentProcessor.kt` (remaining methods): audit temp-file cleanup and stream closing in `burnAnnotationsAndFlatten`, `organizePages`, `applyWatermark`, `applyBatesNumbering`, `encryptPdfAes256`, and `saveOutlineBookmarks`.
-- [ ] `PdfTheme.kt`: check white-on-amber (`AMBER` `0xFFD97706`) contrast ratio in light/dark themes and explicit `onError` contrast in dark mode.
+- [x] `PdfDocumentProcessor.kt` (`exportAllPagesToPngZip`): refactored to reuse a single `PdfRenderer` handle (`267f039`).
+- [x] `PdfDocumentProcessor.kt` (`flattenRedactedPages`): refactored to reuse a single `PdfRenderer` handle (`98f8fde`).
+- [x] `PdfDocumentProcessor.kt` (`mergePdfFiles`): replaced internal temp filename in password-protected error (`4ffbcd6`).
+- [x] `PdfDocumentProcessor.kt` (`applyWatermark` / `applyBatesNumbering`): added non-blank WinAnsi fallbacks (`4f4d59d`, `2076285`).
+- [x] `PdfTheme.kt`: fixed `AMBER` `onPrimary` and dark-mode `onError` contrast (`e84b225`).
+- [ ] `PdfDocumentProcessor.kt` (lines 940–1358): audit drawing helpers (especially image/stamp recycling, `WinAnsiSafe` usage in `drawFloatingText`/`drawStampOrSignature`, sticky note bounds).
 - [ ] `PdfTextExtractor.kt` (`PageWordCollectorStripper`): verify rotated page word bounding boxes and multi-column ordering.
-- [ ] `PdfPageCanvas.kt` (lines 316–946): check `onDragCancel` cleanup, rotated overlay hit-testing, and drag/resize gesture cancellation cleanly releasing snapshots.
+- [ ] `PdfPageCanvas.kt` (lines 531–946): check rotated overlay hit-testing, resize handle bounds, and drag/resize gesture cancellation cleanly releasing snapshots.
+- [ ] `PdfDocumentProcessor.kt` (`updateFormFields`): note that non-WinAnsi form values might throw and get silently skipped — consider showing a count of skipped/failed fields if any occur.
 - [x] `SignatureProcessor.kt`: deleted partial PNG on save failure / skipped 0-byte PNGs (`4d9b9c4`) and recycled intermediate bitmaps in `extractSignatureInk()` (`baac3ce`).
 - [x] `LigatureHealer.kt`: excluded C1 controls `0x7F..0x9F` and soft hyphen `0xAD` in `toWinAnsiSafe()` (`62a14f6`).
 - [x] `PdfDocumentProcessor.kt`: verified `bitmap.compress(...)` on PNG/ZIP exports (`5e7215f`) and trimmed extracted link URIs (`878f045`).
@@ -159,8 +175,10 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - [x] **Batch Annotation Filter**: filter chips added in drawer **Notes** tab (`20e58fc`).
 - [x] **Custom Stamp Library**: persisted up to 6 custom stamp labels with removable chips (`822fbd5`).
 - [x] **Resume Toast "Start from 1" Action**: added action callback support and **Start from 1** button on resume snackbar (`c8bd6ba`).
-- [ ] **Print Page Range Option**: allow printing a specific page range instead of `PageRange.ALL_PAGES` in `PdfPrintAdapter`.
+- [x] **Print Current Page**: **Print Current Page** quick action added in Tools Hub (`e61c558`).
+- [ ] **Print Arbitrary Page Range**: extend printing with a custom page range dialog (e.g., `1-3, 5`).
 - [x] **Export Single Page as PDF**: **Export PDF** quick action added in Organize sheet (`d068446`).
 - [ ] **Document Thumbnail Caching**: persist small cover thumbnails for Recent Documents cards on the home screen.
-- [ ] **Duplicate / Delete Confirmation for Clear All Annotations**: optional undo-safe confirmation dialog when clearing many annotations at once.
+- [x] **Confirmation for Clear All Annotations**: confirmation dialog added when clearing 3+ pending annotations (`78f093f`).
+- [x] **Metadata Strip & Form Reset**: **Clear** in `MetadataDialog` (`0aac964`) and **Reset** / Apply guard in `FormFillerDialog` (`9da1d6a`).
 - [ ] **Unit Tests for Unaudited Helpers**: expand tests covering `SignatureProcessor` (pure math helpers), `PdfPrintAdapter`, and `PdfDocumentProcessor` edge cases where JVM-testable.
