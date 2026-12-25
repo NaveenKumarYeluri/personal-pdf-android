@@ -1421,7 +1421,11 @@ fun FormFillerDialog(
                                             }
                                         }
                                     )
-                                    Text(field.qualifiedName, style = MaterialTheme.typography.bodyMedium)
+                                    Text(
+                                        text = if (field.isReadOnly) "${field.qualifiedName} (Read-only)" else field.qualifiedName,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = if (field.isReadOnly) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified
+                                    )
                                 }
                             } else {
                                 OutlinedTextField(
