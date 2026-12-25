@@ -2038,6 +2038,25 @@ private fun AppNavigationDrawerContent(
                 2 -> {
                     val items = remember(viewModel.annotations) { viewModel.annotations.summaryItems() }
                     var noteFilter by remember { mutableStateOf("All") }
+                    var confirmClearAllAnnotations by remember { mutableStateOf(false) }
+                    if (confirmClearAllAnnotations) {
+                        AlertDialog(
+                            onDismissRequest = { confirmClearAllAnnotations = false },
+                            title = { Text("Clear All Annotations?") },
+                            text = { Text("Remove all ${items.size} pending annotations? You can still restore them with Undo.") },
+                            confirmButton = {
+                                Button(
+                                    onClick = {
+                                        confirmClearAllAnnotations = false
+                                        viewModel.clearAllAnnotations()
+                                    }
+                                ) { Text("Clear All") }
+                            },
+                            dismissButton = {
+                                TextButton(onClick = { confirmClearAllAnnotations = false }) { Text("Cancel") }
+                            }
+                        )
+                    }
                     val filteredItems = remember(items, noteFilter) {
                         when (noteFilter) {
                             "Notes" -> items.filter { it.title.startsWith("Sticky Note") || it.title == "Text Box" }
@@ -2078,7 +2097,15 @@ private fun AppNavigationDrawerContent(
                                             Text("Clear P.${viewModel.currentPageIndex + 1} ($currentPageAnnCount)")
                                         }
                                     }
-                                    TextButton(onClick = { viewModel.clearAllAnnotations() }) {
+                                    TextButton(
+                                        onClick = {
+                                            if (items.size >= 3) {
+                                                confirmClearAllAnnotations = true
+                                            } else {
+                                                viewModel.clearAllAnnotations()
+                                            }
+                                        }
+                                    ) {
                                         Text("Clear All", color = MaterialTheme.colorScheme.error)
                                     }
                                 }
