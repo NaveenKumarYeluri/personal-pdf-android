@@ -583,13 +583,17 @@ object PdfDocumentProcessor {
         sourceFile: File,
         outputFile: File,
         updatedFields: List<FormFieldItem>
-    ) {
+    ): Int {
+        var skipped = 0
         PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
             val acroForm = doc.documentCatalog?.acroForm
             if (acroForm != null) {
                 for (item in updatedFields) {
                     if (item.isReadOnly) continue
-                    val field = acroForm.getField(item.qualifiedName) ?: continue
+                    val field = acroForm.getField(item.qualifiedName) ?: run {
+                        skipped++
+                        continue
+                    }
                     try {
                         when (field) {
                             is PDCheckBox -> if (item.isChecked) field.check() else field.unCheck()
@@ -598,12 +602,13 @@ object PdfDocumentProcessor {
                             else -> field.setValue(item.value)
                         }
                     } catch (_: Exception) {
-                        // Skip individual malformed or incompatible AcroForm fields.
+                        skipped++
                     }
                 }
             }
             doc.save(outputFile)
         }
+        return skipped
     }
 
     fun encryptPdfAes256(

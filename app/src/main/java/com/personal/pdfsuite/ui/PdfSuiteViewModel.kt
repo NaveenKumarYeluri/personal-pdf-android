@@ -1644,7 +1644,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             runBusy("Updating form fields...") {
                 val outFile = File(workDir, "form_${System.nanoTime()}.pdf")
-                try {
+                val skipped = try {
                     withContext(Dispatchers.IO) {
                         PdfDocumentProcessor.updateFormFields(currentFile, outFile, updatedFields)
                     }
@@ -1653,7 +1653,11 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                     throw t
                 }
                 reloadWorkingFile(outFile, markModified = true)
-                showMessage("Form field values updated.")
+                if (skipped > 0) {
+                    showMessage("Form fields updated ($skipped skipped).")
+                } else {
+                    showMessage("Form field values updated.")
+                }
             }
         }
     }
