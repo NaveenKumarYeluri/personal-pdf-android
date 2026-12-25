@@ -2003,8 +2003,31 @@ private fun AppNavigationDrawerContent(
                         }
                         HorizontalDivider()
                         val allNodes = viewModel.outline + viewModel.customBookmarks
+                        var outlineFilter by remember { mutableStateOf("") }
+                        val filteredNodes = remember(allNodes, outlineFilter) {
+                            val q = outlineFilter.trim()
+                            if (q.isEmpty()) allNodes else allNodes.filter { it.title.contains(q, ignoreCase = true) }
+                        }
                         val activeNodeId = remember(allNodes, viewModel.currentPageIndex) {
                             com.personal.pdfsuite.pdf.PdfOutlineHelper.findActiveNodeId(allNodes, viewModel.currentPageIndex)
+                        }
+                        if (allNodes.size >= 6) {
+                            OutlinedTextField(
+                                value = outlineFilter,
+                                onValueChange = { outlineFilter = it },
+                                placeholder = { Text("Filter outline...") },
+                                singleLine = true,
+                                trailingIcon = if (outlineFilter.isNotEmpty()) {
+                                    {
+                                        IconButton(onClick = { outlineFilter = "" }) {
+                                            Icon(Icons.Filled.Close, contentDescription = "Clear outline filter")
+                                        }
+                                    }
+                                } else null,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                            )
                         }
                         if (allNodes.isEmpty()) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -2014,9 +2037,22 @@ private fun AppNavigationDrawerContent(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
+                        } else if (filteredNodes.isEmpty()) {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        "No matching chapters or bookmarks.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    TextButton(onClick = { outlineFilter = "" }) {
+                                        Text("Clear Filter")
+                                    }
+                                }
+                            }
                         } else {
                             LazyColumn(modifier = Modifier.fillMaxSize()) {
-                                items(allNodes, key = { it.id }) { node ->
+                                items(filteredNodes, key = { it.id }) { node ->
                                     val isActiveChapter = node.id == activeNodeId
                                     ListItem(
                                         headlineContent = {
