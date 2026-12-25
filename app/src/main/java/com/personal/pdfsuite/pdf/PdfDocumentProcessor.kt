@@ -524,7 +524,7 @@ object PdfDocumentProcessor {
                     .replace("{total}", lastNum.toString())
                 val fullLabel = LigatureHealer.toWinAnsiSafe(
                     if (prefix.isNotEmpty()) "$prefix $rawLabel" else rawLabel
-                )
+                ).trim().ifEmpty { currentNum.toString() }
                 val tw = font.getStringWidth(fullLabel) / 1000f * fontSize
                 val vw = bounds.visualWidthPt.coerceAtLeast(72f)
                 val vh = bounds.visualHeightPt.coerceAtLeast(72f)
