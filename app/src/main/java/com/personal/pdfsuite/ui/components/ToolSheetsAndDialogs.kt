@@ -283,16 +283,17 @@ fun AnnotateBottomSheet(
             }
 
             Spacer(modifier = Modifier.height(12.dp))
+            val widthRange = if (toolOptions.activeTool == ToolMode.HIGHLIGHTER) 8f..36f else 1f..20f
             Text("Stroke Thickness (${activeWidth.toInt()} pt)", style = MaterialTheme.typography.labelLarge)
             Slider(
-                value = activeWidth,
+                value = activeWidth.coerceIn(widthRange.start, widthRange.endInclusive),
                 onValueChange = onUpdateStrokeWidth,
-                valueRange = if (toolOptions.activeTool == ToolMode.HIGHLIGHTER) 8f..36f else 1f..20f
+                valueRange = widthRange
             )
 
             Text("Opacity (${(activeOpacity * 100).toInt()}%)", style = MaterialTheme.typography.labelLarge)
             Slider(
-                value = activeOpacity,
+                value = activeOpacity.coerceIn(0.1f, 1f),
                 onValueChange = onUpdateOpacity,
                 valueRange = 0.1f..1f
             )
