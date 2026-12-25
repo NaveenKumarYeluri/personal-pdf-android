@@ -210,36 +210,48 @@ class PdfRenderManager {
             return w to h
         }
 
+        fun <T> withPdfRenderer(pdfFile: File, block: (PdfRenderer) -> T): T {
+            ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
+                PdfRenderer(pfd).use { renderer ->
+                    return block(renderer)
+                }
+            }
+        }
+
+        fun renderPageFromRenderer(
+            renderer: PdfRenderer,
+            pageIndex: Int,
+            targetWidthPx: Int = 1800
+        ): Bitmap {
+            require(pageIndex in 0 until renderer.pageCount) {
+                "Invalid page index $pageIndex (total ${renderer.pageCount})"
+            }
+            renderer.openPage(pageIndex).use { page ->
+                val (w, h) = computeRenderDimensions(
+                    pageWidth = page.width.toFloat(),
+                    pageHeight = page.height.toFloat(),
+                    targetWidthPx = targetWidthPx,
+                    maxWidthPx = 3200,
+                    maxHeightPx = 4400
+                )
+                val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                try {
+                    Canvas(bmp).drawColor(Color.WHITE)
+                    page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+                    return bmp
+                } catch (t: Throwable) {
+                    bmp.recycle()
+                    throw t
+                }
+            }
+        }
+
         fun renderSinglePageSync(
             pdfFile: File,
             pageIndex: Int,
             targetWidthPx: Int = 1800
-        ): Bitmap {
-            ParcelFileDescriptor.open(pdfFile, ParcelFileDescriptor.MODE_READ_ONLY).use { pfd ->
-                PdfRenderer(pfd).use { r ->
-                    require(pageIndex in 0 until r.pageCount) {
-                        "Invalid page index $pageIndex (total ${r.pageCount})"
-                    }
-                    r.openPage(pageIndex).use { page ->
-                        val (w, h) = computeRenderDimensions(
-                            pageWidth = page.width.toFloat(),
-                            pageHeight = page.height.toFloat(),
-                            targetWidthPx = targetWidthPx,
-                            maxWidthPx = 3200,
-                            maxHeightPx = 4400
-                        )
-                        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                        try {
-                            Canvas(bmp).drawColor(Color.WHITE)
-                            page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
-                            return bmp
-                        } catch (t: Throwable) {
-                            bmp.recycle()
-                            throw t
-                        }
-                    }
-                }
-            }
+        ): Bitmap = withPdfRenderer(pdfFile) { r ->
+            renderPageFromRenderer(r, pageIndex, targetWidthPx)
         }
     }
 }

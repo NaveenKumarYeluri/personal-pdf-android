@@ -723,21 +723,24 @@ object PdfDocumentProcessor {
             } else {
                 workingPdfFile.copyTo(tempPdf, overwrite = true)
             }
-            val total = PDDocument.load(tempPdf, MemoryUsageSetting.setupTempFileOnly()).use { it.numberOfPages }
-            ZipOutputStream(BufferedOutputStream(FileOutputStream(outputZipFile))).use { zos ->
-                val pngBuf = ByteArrayOutputStream()
-                for (pageIdx in 0 until total) {
-                    val bmp = PdfRenderManager.renderSinglePageSync(tempPdf, pageIdx, targetWidthPx)
-                    try {
-                        pngBuf.reset()
-                        check(bmp.compress(Bitmap.CompressFormat.PNG, 100, pngBuf)) {
-                            "Unable to encode page ${pageIdx + 1} to PNG."
+            var total = 0
+            PdfRenderManager.withPdfRenderer(tempPdf) { renderer ->
+                total = renderer.pageCount
+                ZipOutputStream(BufferedOutputStream(FileOutputStream(outputZipFile))).use { zos ->
+                    val pngBuf = ByteArrayOutputStream()
+                    for (pageIdx in 0 until total) {
+                        val bmp = PdfRenderManager.renderPageFromRenderer(renderer, pageIdx, targetWidthPx)
+                        try {
+                            pngBuf.reset()
+                            check(bmp.compress(Bitmap.CompressFormat.PNG, 100, pngBuf)) {
+                                "Unable to encode page ${pageIdx + 1} to PNG."
+                            }
+                            zos.putNextEntry(ZipEntry("${cleanBase}_page_${pageIdx + 1}.png"))
+                            pngBuf.writeTo(zos)
+                            zos.closeEntry()
+                        } finally {
+                            bmp.recycle()
                         }
-                        zos.putNextEntry(ZipEntry("${cleanBase}_page_${pageIdx + 1}.png"))
-                        pngBuf.writeTo(zos)
-                        zos.closeEntry()
-                    } finally {
-                        bmp.recycle()
                     }
                 }
             }
