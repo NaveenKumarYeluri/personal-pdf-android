@@ -917,12 +917,15 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
 
     fun saveStickyNote(note: StickyNoteItem) {
         val existingIdx = annotations.notes.indexOfFirst { it.id == note.id }
-        val updated = if (existingIdx >= 0) {
+        val nextNotes = if (existingIdx >= 0) {
             annotations.notes.toMutableList().apply { set(existingIdx, note) }
         } else {
             annotations.notes + note
         }
-        pushState(annotations.copy(notes = updated))
+        val next = annotations.copy(notes = nextNotes)
+        if (next != annotations) {
+            pushState(next)
+        }
         editingNote = null
     }
 
