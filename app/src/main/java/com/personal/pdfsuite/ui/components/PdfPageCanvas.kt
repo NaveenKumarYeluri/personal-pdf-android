@@ -357,6 +357,7 @@ fun PdfPageCanvas(
                                     }
                                     val hitOverlay = hitTestOverlays(
                                         pt = pt,
+                                        pageAspect = pageInfo.aspectRatio,
                                         stamps = pageStamps,
                                         textBoxes = pageTextBoxes,
                                         shapes = pageShapes,
@@ -907,12 +908,29 @@ private fun DrawScope.drawShapeOverlay(
 
 private fun hitTestOverlays(
     pt: NormPoint,
+    pageAspect: Float,
     stamps: List<StampOverlayItem>,
     textBoxes: List<FloatingTextItem>,
     shapes: List<ShapeAnnotationItem>,
     masks: List<MaskBoxItem>
 ): SelectableOverlay? {
-    stamps.lastOrNull { it.rect.normalized().contains(pt.x, pt.y) }?.let { return it }
+    stamps.lastOrNull { stamp ->
+        val nr = stamp.rect.normalized()
+        if (kotlin.math.abs(stamp.rotationDeg % 360f) < 1f) {
+            nr.contains(pt.x, pt.y)
+        } else {
+            val cx = (nr.left + nr.right) * 0.5f
+            val cy = (nr.top + nr.bottom) * 0.5f
+            val dx = (pt.x - cx) * pageAspect
+            val dy = pt.y - cy
+            val rad = Math.toRadians(-stamp.rotationDeg.toDouble())
+            val cosR = cos(rad).toFloat()
+            val sinR = sin(rad).toFloat()
+            val localX = cx + (dx * cosR - dy * sinR) / pageAspect.coerceAtLeast(0.1f)
+            val localY = cy + (dx * sinR + dy * cosR)
+            nr.contains(localX, localY)
+        }
+    }?.let { return it }
     textBoxes.lastOrNull { it.rect.normalized().contains(pt.x, pt.y) }?.let { return it }
     masks.lastOrNull { it.rect.normalized().contains(pt.x, pt.y) }?.let { return it }
     shapes.lastOrNull { it.rect.normalized().contains(pt.x, pt.y, pad = 0.02f) }?.let { return it }
