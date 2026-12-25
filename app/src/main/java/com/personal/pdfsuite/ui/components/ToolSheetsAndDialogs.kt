@@ -1339,6 +1339,7 @@ fun FormFillerDialog(
     onDismiss: () -> Unit
 ) {
     var editable by remember(fields) { mutableStateOf(fields) }
+    val hasChanges = editable != fields
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
@@ -1388,9 +1389,16 @@ fun FormFillerDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onSaveFields(editable) }) { Text("Apply Fields") }
+            Button(enabled = hasChanges, onClick = { onSaveFields(editable) }) { Text("Apply Fields") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (hasChanges) {
+                    TextButton(onClick = { editable = fields }) { Text("Reset") }
+                }
+                TextButton(onClick = onDismiss) { Text("Cancel") }
+            }
+        }
     )
 }
 
