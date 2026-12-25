@@ -1357,51 +1357,85 @@ fun FormFillerDialog(
     onDismiss: () -> Unit
 ) {
     var editable by remember(fields) { mutableStateOf(fields) }
+    var filterQuery by remember(fields) { mutableStateOf("") }
     val hasChanges = editable != fields
+    val filteredEntries = remember(editable, filterQuery) {
+        val q = filterQuery.trim()
+        editable.mapIndexedNotNull { idx, field ->
+            if (q.isEmpty() || field.qualifiedName.contains(q, ignoreCase = true)) idx to field else null
+        }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(if (fields.isNotEmpty()) "Fill PDF Form Fields (${fields.size})" else "Fill PDF Form Fields")
         },
         text = {
-            LazyColumn(modifier = Modifier.heightIn(max = 340.dp)) {
-                itemsIndexed(editable) { idx, field ->
-                    if (field.isCheckBox) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable(enabled = !field.isReadOnly) {
-                                    editable = editable.toMutableList().apply {
-                                        set(idx, field.copy(isChecked = !field.isChecked))
-                                    }
+            Column {
+                if (fields.size >= 6) {
+                    OutlinedTextField(
+                        value = filterQuery,
+                        onValueChange = { filterQuery = it },
+                        placeholder = { Text("Filter fields...") },
+                        singleLine = true,
+                        trailingIcon = if (filterQuery.isNotEmpty()) {
+                            {
+                                IconButton(onClick = { filterQuery = "" }) {
+                                    Icon(Icons.Filled.Close, contentDescription = "Clear filter")
                                 }
-                                .padding(vertical = 4.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Checkbox(
-                                checked = field.isChecked,
-                                enabled = !field.isReadOnly,
-                                onCheckedChange = { chk ->
-                                    editable = editable.toMutableList().apply {
-                                        set(idx, field.copy(isChecked = chk))
-                                    }
+                            }
+                        } else null,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)
+                    )
+                }
+                if (filteredEntries.isEmpty()) {
+                    Text(
+                        "No matching form fields.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 12.dp)
+                    )
+                } else {
+                    LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
+                        itemsIndexed(filteredEntries) { _, (idx, field) ->
+                            if (field.isCheckBox) {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable(enabled = !field.isReadOnly) {
+                                            editable = editable.toMutableList().apply {
+                                                set(idx, field.copy(isChecked = !field.isChecked))
+                                            }
+                                        }
+                                        .padding(vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Checkbox(
+                                        checked = field.isChecked,
+                                        enabled = !field.isReadOnly,
+                                        onCheckedChange = { chk ->
+                                            editable = editable.toMutableList().apply {
+                                                set(idx, field.copy(isChecked = chk))
+                                            }
+                                        }
+                                    )
+                                    Text(field.qualifiedName, style = MaterialTheme.typography.bodyMedium)
                                 }
-                            )
-                            Text(field.qualifiedName, style = MaterialTheme.typography.bodyMedium)
+                            } else {
+                                OutlinedTextField(
+                                    value = field.value,
+                                    onValueChange = { v ->
+                                        editable = editable.toMutableList().apply {
+                                            set(idx, field.copy(value = v))
+                                        }
+                                    },
+                                    enabled = !field.isReadOnly,
+                                    label = { Text(field.qualifiedName) },
+                                    supportingText = if (field.isReadOnly) ({ Text("Read-only field") }) else null,
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
+                                )
+                            }
                         }
-                    } else {
-                        OutlinedTextField(
-                            value = field.value,
-                            onValueChange = { v ->
-                                editable = editable.toMutableList().apply {
-                                    set(idx, field.copy(value = v))
-                                }
-                            },
-                            enabled = !field.isReadOnly,
-                            label = { Text(field.qualifiedName) },
-                            supportingText = if (field.isReadOnly) ({ Text("Read-only field") }) else null,
-                            modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                        )
                     }
                 }
             }
