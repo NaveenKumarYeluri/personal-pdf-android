@@ -205,8 +205,10 @@ fun OrganizerDialog(
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold
                                 )
+                                val blankCount = remember(items) { items.count { it.op.originalIndex == null } }
+                                val blankPart = if (blankCount > 0) " • $blankCount blank" else ""
                                 Text(
-                                    text = "${items.size} pages • ${selectedUids.size} selected" + if (hasChanges) " • Modified" else " (tap pages to select)",
+                                    text = "${items.size} pages • ${selectedUids.size} selected$blankPart" + if (hasChanges) " • Modified" else " (tap pages to select)",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
