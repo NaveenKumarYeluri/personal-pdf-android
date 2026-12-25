@@ -2330,10 +2330,12 @@ fun OverlayPropertiesDialog(
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(
+                        enabled = !overlay.locked,
                         onClick = { onBringToFront(); onDismiss() },
                         modifier = Modifier.weight(1f)
                     ) { Text("Bring Front") }
                     OutlinedButton(
+                        enabled = !overlay.locked,
                         onClick = { onSendToBack(); onDismiss() },
                         modifier = Modifier.weight(1f)
                     ) { Text("Send Back") }
