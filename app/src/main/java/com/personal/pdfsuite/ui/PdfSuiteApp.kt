@@ -2172,11 +2172,16 @@ private fun AppNavigationDrawerContent(
                             }
                         } else if (filteredItems.isEmpty()) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                Text(
-                                    "No $noteFilter items on this document.",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
+                                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Text(
+                                        "No $noteFilter items on this document.",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    TextButton(onClick = { noteFilter = "All" }) {
+                                        Text("Show All")
+                                    }
+                                }
                             }
                         } else {
                             LazyColumn(modifier = Modifier.fillMaxSize()) {
