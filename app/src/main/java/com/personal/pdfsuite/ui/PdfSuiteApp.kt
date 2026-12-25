@@ -446,6 +446,11 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                         Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "Undo")
                                     }
                                 }
+                                if (viewModel.canRedo) {
+                                    IconButton(onClick = { viewModel.redo() }) {
+                                        Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = "Redo")
+                                    }
+                                }
                                 IconButton(onClick = { viewModel.prepareSaveToSourceOrPrompt() }) {
                                     Icon(Icons.Filled.Save, contentDescription = "Save")
                                 }
