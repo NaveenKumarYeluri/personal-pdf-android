@@ -287,7 +287,9 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun updateOpacity(opacity: Float) {
-        toolOptions = if (toolOptions.activeTool == ToolMode.HIGHLIGHTER) {
+        toolOptions = if (toolOptions.activeTool == ToolMode.HIGHLIGHTER ||
+            toolOptions.activeTool == ToolMode.HIGHLIGHT_TEXT
+        ) {
             toolOptions.copy(highlighterOpacity = opacity)
         } else {
             toolOptions.copy(opacity = opacity)

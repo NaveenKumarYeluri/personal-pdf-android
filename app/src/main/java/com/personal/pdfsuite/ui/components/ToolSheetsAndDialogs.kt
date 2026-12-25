@@ -194,7 +194,7 @@ fun AnnotateBottomSheet(
         toolOptions.activeTool == ToolMode.HIGHLIGHT_TEXT
     val activeColor = if (isHighlighter) toolOptions.highlighterColorArgb else toolOptions.colorArgb
     val activeWidth = if (toolOptions.activeTool == ToolMode.HIGHLIGHTER) toolOptions.highlighterWidthPt else toolOptions.strokeWidthPt
-    val activeOpacity = if (toolOptions.activeTool == ToolMode.HIGHLIGHTER) toolOptions.highlighterOpacity else toolOptions.opacity
+    val activeOpacity = if (isHighlighter) toolOptions.highlighterOpacity else toolOptions.opacity
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
         Column(
