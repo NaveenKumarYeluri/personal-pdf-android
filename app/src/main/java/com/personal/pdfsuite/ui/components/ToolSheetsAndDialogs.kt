@@ -1371,6 +1371,7 @@ fun FormFillerDialog(
     var editable by remember(fields) { mutableStateOf(fields) }
     var filterQuery by remember(fields) { mutableStateOf("") }
     val hasChanges = editable != fields
+    val readOnlyCount = remember(fields) { fields.count { it.isReadOnly } }
     val filteredEntries = remember(editable, filterQuery) {
         val q = filterQuery.trim()
         editable.mapIndexedNotNull { idx, field ->
@@ -1384,6 +1385,14 @@ fun FormFillerDialog(
         },
         text = {
             Column {
+                if (readOnlyCount > 0) {
+                    Text(
+                        text = "${fields.size - readOnlyCount} editable • $readOnlyCount read-only",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(bottom = 6.dp)
+                    )
+                }
                 if (fields.size >= 6) {
                     OutlinedTextField(
                         value = filterQuery,
