@@ -1236,12 +1236,14 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
 
     fun bringSelectedToFront() {
         val id = selectedOverlayId ?: return
-        pushState(annotations.reorderZOrder(id, toFront = true))
+        val next = annotations.reorderZOrder(id, toFront = true)
+        if (next != annotations) pushState(next)
     }
 
     fun sendSelectedToBack() {
         val id = selectedOverlayId ?: return
-        pushState(annotations.reorderZOrder(id, toFront = false))
+        val next = annotations.reorderZOrder(id, toFront = false)
+        if (next != annotations) pushState(next)
     }
 
     fun updateSelectedOverlayProperties(
