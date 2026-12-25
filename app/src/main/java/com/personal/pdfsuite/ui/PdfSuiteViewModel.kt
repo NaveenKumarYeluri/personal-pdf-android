@@ -52,6 +52,7 @@ import com.personal.pdfsuite.model.newItemId
 import com.personal.pdfsuite.pdf.ExtractedPageText
 import com.personal.pdfsuite.pdf.InspectResult
 import com.personal.pdfsuite.pdf.PdfBoxBootstrap
+import com.personal.pdfsuite.pdf.PdfCoordinateMapper
 import com.personal.pdfsuite.pdf.PdfDocumentProcessor
 import com.personal.pdfsuite.pdf.PdfFileNames
 import com.personal.pdfsuite.pdf.PdfOutlineHelper

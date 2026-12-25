@@ -178,6 +178,7 @@ import com.personal.pdfsuite.ui.components.OverlayPropertiesDialog
 import com.personal.pdfsuite.ui.components.PageJumpDialog
 import com.personal.pdfsuite.ui.components.PasswordUnlockDialog
 import com.personal.pdfsuite.ui.components.PdfPageCanvas
+import com.personal.pdfsuite.ui.components.PrintPageRangeDialog
 import com.personal.pdfsuite.ui.components.ProtectPdfDialog
 import com.personal.pdfsuite.ui.components.SignEditBottomSheet
 import com.personal.pdfsuite.ui.components.SignatureStudioDialog
