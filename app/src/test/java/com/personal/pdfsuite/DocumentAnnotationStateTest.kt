@@ -200,4 +200,18 @@ class DocumentAnnotationStateTest {
         assertEquals(listOf("only"), singleState.reorderZOrder("only", toFront = true).stamps.map { it.id })
         assertEquals(listOf("only"), singleState.reorderZOrder("missing", toFront = false).stamps.map { it.id })
     }
+
+    @Test
+    fun pageOperationDisplayLabel_formatsBlankCopyAndNormalizedRotation() {
+        assertEquals("Page 2", PageOperation(originalIndex = 1).displayLabel())
+        assertEquals("Blank A4", PageOperation(originalIndex = null).displayLabel())
+        assertEquals("Page 3 (Copy) (270°)", PageOperation(originalIndex = 2, rotationDelta = -90, isCopy = true).displayLabel())
+    }
+
+    @Test
+    fun pageInfoAspectRatio_clampsExtremesAndZeroHeight() {
+        assertEquals(0.75f, PageInfo(0, 600f, 800f, 0).aspectRatio, 0.001f)
+        assertEquals(5f, PageInfo(1, 1000f, 0f, 0).aspectRatio, 0.001f)
+        assertEquals(0.2f, PageInfo(2, 50f, 1000f, 0).aspectRatio, 0.001f)
+    }
 }
