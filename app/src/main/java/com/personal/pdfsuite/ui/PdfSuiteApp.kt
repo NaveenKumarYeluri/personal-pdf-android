@@ -707,7 +707,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                                     val pressedCount = event.changes.count { it.pressed }
                                                     if (pressedCount >= 2) {
                                                         val zoomChange = event.calculateZoom()
-                                                        if (zoomChange != 1f) {
+                                                        if (zoomChange.isFinite() && zoomChange > 0f && zoomChange != 1f) {
                                                             viewModel.adjustZoom(viewModel.zoomScale * zoomChange)
                                                             event.changes.forEach { it.consume() }
                                                         }
