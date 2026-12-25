@@ -430,7 +430,8 @@ fun SignEditBottomSheet(
             ) {
                 StampPresets.forEach { (label, color) ->
                     FilterChip(
-                        selected = toolOptions.activeTool == ToolMode.STAMP && toolOptions.activeStampText == label,
+                        selected = toolOptions.activeTool == ToolMode.STAMP &&
+                            toolOptions.activeStampText.equals(label, ignoreCase = true),
                         onClick = { onSelectStamp(label, color); onDismiss() },
                         label = { Text(label, color = Color(color), fontWeight = FontWeight.Bold) }
                     )
