@@ -2289,7 +2289,7 @@ fun OverlayPropertiesDialog(
                 if (supportsOpacity) {
                     Text("Opacity (${(opacity * 100).toInt()}%)", style = MaterialTheme.typography.labelMedium)
                     Slider(
-                        value = opacity,
+                        value = opacity.coerceIn(0.1f, 1f),
                         onValueChange = { if (!overlay.locked) opacity = it },
                         enabled = !overlay.locked,
                         valueRange = 0.1f..1f
@@ -2298,7 +2298,7 @@ fun OverlayPropertiesDialog(
                 if (supportsStroke) {
                     Text("Stroke Width (${strokeWidth.toInt()} pt)", style = MaterialTheme.typography.labelMedium)
                     Slider(
-                        value = strokeWidth,
+                        value = strokeWidth.coerceIn(1f, 16f),
                         onValueChange = { if (!overlay.locked) strokeWidth = it },
                         enabled = !overlay.locked,
                         valueRange = 1f..16f
