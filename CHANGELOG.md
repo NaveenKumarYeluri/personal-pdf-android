@@ -23,11 +23,18 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `1613c4c` — Respect `locked` state inside `deleteAnnotationById()` (matching `deleteSelectedOverlay()`).
 - `c7479fd` — Skip no-op undo snapshots in `saveStickyNote()` when the note is unchanged.
 - `b26e377` — Skip no-op undo snapshots in `saveFloatingTextBox()` when the text box is unchanged.
+- `d949e7f` — Sync `HIGHLIGHT_TEXT` opacity with `highlighterOpacity` in `PdfSuiteViewModel.updateOpacity()` and `AnnotateBottomSheet` (matching `highlighterColorArgb`).
+- `1700d61` — Confirm **Clear All** from `AnnotateBottomSheet` when 3+ pending annotations exist (matching the drawer **Notes** tab).
+- `4ada154` — Block z-order changes (`bringSelectedToFront`/`sendSelectedToBack`) when an overlay is locked and disable **Bring Front** / **Send Back** in `OverlayPropertiesDialog`.
+- `5e08753` — Coerce `AnnotateBottomSheet` stroke width and opacity sliders into their valid `valueRange`s.
+- `fcf7155` — Coerce `OverlayPropertiesDialog` opacity and stroke width sliders into their valid `valueRange`s.
 
 ### Signature Studio
 - `3078e69` — Trim typed signature text before rendering preview.
 - `af66bc9` — Separate Draw tab **Undo / Redo / Clear** row from a full-width **Save & Place** button to avoid crowding on narrow phones.
 - `7685ced` — Show a loading indicator (`CircularProgressIndicator`) and disable **Save & Place** while extracting uploaded signature ink.
+- `1f87270` — Include `REJECTED`, `FINAL`, and `VOID` in `saveCustomStampLabel()` built-in deduplication so built-in stamps aren't saved as custom stamps.
+- `25e4a97` — Match active stamp presets case-insensitively in `SignEditBottomSheet`.
 - `4d9b9c4` — Delete partial file when `SignatureProcessor.saveSignature()` fails or `compress()` returns `false`, and skip 0-byte PNGs in `listSavedSignatures()`.
 - `baac3ce` — Recycle intermediate `scaled`, `argb`, and `outBitmap` bitmaps safely (`!== source && !== returned`) in `SignatureProcessor.extractSignatureInk()`.
 
@@ -50,6 +57,10 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `03b988c` — Guard pinch-to-zoom `event.calculateZoom()` against `NaN`/`Infinity`/`<= 0f` when pointers overlap.
 - `fb36f29` — Rethrow `CancellationException` in `PdfSuiteViewModel.runBusy()` instead of swallowing cancellation as an error snackbar.
 - `ab0f5d4` — Add missing `PrintPageRangeDialog` (`PdfSuiteApp.kt`) and `PdfCoordinateMapper` (`PdfSuiteViewModel.kt`) imports to fix CI run `51700779982`.
+- `85d9018` — Clear `scrollToPageEvent` in `closeDocument()` so a pending scroll cannot fire on a newly opened PDF.
+- `ef10fad` — Restore **Read** bottom tab highlight when dismissing Annotate/Sign/Tools sheets while still in `READ` mode.
+- `89446a5` — Show `(Read-only)` label and muted text color on disabled checkboxes in `FormFillerDialog`.
+- `79aaf23` — Rename duplicate `buildRotatePageOps_appliesDeltaOnlyToTargetPage()` test method in `PdfOutlineHelperTest.kt` (fixes CI run `51865376692`).
 
 ### Export, Save, Share & Split
 - `8cd9d2e` — Rethrow `CancellationException` in `shareExtractedText()` and `shareAnnotationsSummary()` instead of swallowing cancellation via `runCatching`.
@@ -163,7 +174,19 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `a407a3b` — Add `DocumentTextStats.estimatedReadingMinutes` (200 wpm) and display `"• ~N min read"` in `MetadataDialog`.
 - `69568e6` — Add unit tests for `DocumentTextStats.estimatedReadingMinutes` and `PdfOutlineHelper.buildRotatePageOps()`.
 
-## Audited Code Areas (Up to `69568e6`)
+### Stamp Access, Active Color Dot, Fullscreen Paging, Overflow Actions, Presets & Tests
+- `de74398` — Show saved custom stamp labels directly inside `SignEditBottomSheet`.
+- `e1056a3` — Show active ink/highlight/stamp color dot inside `ActiveToolBanner`.
+- `148e9ac` — Add **Prev / Next** page buttons inside the Fullscreen Reader pill.
+- `bbc07b5` — Add **Bookmark This Page** action inside the `TopAppBar` overflow menu.
+- `0f6cee6` — Add **Reset Zoom** action inside the `TopAppBar` overflow menu when zoomed.
+- `1192714` — Show editable and read-only field counts in `FormFillerDialog` when read-only fields exist.
+- `22c8313` — Add **Second Half** and **Last (N)** quick range presets to `PrintPageRangeDialog` for 3+ page PDFs.
+- `b353a94` — Add confirmation dialog before clearing 4+ recent documents and saved reading positions.
+- `4fe6c5c` — Show blank page count (`• N blank`) in the `OrganizerDialog` header when blank pages are inserted.
+- `134b0bc` — Add unit tests for `PageOperation.displayLabel()` and `PageInfo.aspectRatio` clamping in `DocumentAnnotationStateTest.kt`.
+
+## Audited Code Areas (Up to `134b0bc`)
 - `ui/PdfSuiteApp.kt`: Navigation drawer close/Back/header/tabs (`Outline (N)`, `Notes (N)`), Outline search filter, Notes Show All button, `SelectedOverlayBar`, `HomeWelcomeView` recents header/actions/last-page/Clear Filter, `SearchTopPanel` (with history), `FloatingPageZoomPill`, `TopAppBar` subtitle & Redo button, pinch-zoom guard, snackbar action delivery, Add/Rename Bookmark dialogs, Clear All annotations confirmation.
 - `ui/PdfSuiteViewModel.kt`: **fully audited** core flows (`selectTool`/`selectStamp`/`selectSignatureForPlacement`, `adjustZoom`, `openLinkHotspot`, `closeDocument`, `runSearch`/`searchHistory`, `undo`/`redo`, `eraseNear`, `rotateSelectedOverlay`, `deleteSelectedOverlay`, `deleteAnnotationById`, `bringSelectedToFront`/`sendSelectedToBack`, `saveStickyNote`, `saveFloatingTextBox`, `updateSelectedOverlayProperties`, `addCustomBookmark`/`renameCustomBookmark`/`clearCustomBookmarks`, `applyPageOperations`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptAndExportPdf`, `exportCurrentPagePng`, `exportAllPagesPngZip`, `saveUnencryptedCopy`, `extractPagesAsNewPdf`, `exportCurrentPageAsPdf`, `splitDocument`, `extractAllTextPreview`, `saveExtractedTextAsTxt`, `shareExtractedText`, `shareAnnotationsSummary`, `printCurrentDocument`, `printCurrentPage`, `printPageRange`, `prepareSaveToSourceOrPrompt`, `writePendingFileToUri`, `clearPendingCreateDoc`, `triggerSaveSplitFile`, `dismissSplitResults`, `runBusy`, `loadRecentDocuments`, `clearRecentDocuments`, `getSavedLastPageForUri`, `customStampLabels`, snackbar actions).
 - `ui/components/SignatureStudioDialog.kt`: Draw tab (Undo/Redo/Clear/Save/hint), Type tab (trim/clear), Upload tab (loading state/threshold presets).
@@ -192,6 +215,7 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - [x] `PdfSuiteViewModel.kt` / `PdfSuiteApp.kt`: guarded `adjustZoom()` and `calculateZoom()` against `NaN`/`Infinity` (`d89317d`, `03b988c`), rethrew `CancellationException` in `runBusy()` (`fb36f29`), guarded lock state in `deleteAnnotationById()` (`1613c4c`), and eliminated no-op undo/rename snapshots (`65b1ba9`, `45441e1`, `c7479fd`, `b26e377`).
 - [x] Build fix: added missing `PrintPageRangeDialog` and `PdfCoordinateMapper` imports (`ab0f5d4`).
 - [ ] **Real-device testing**: verify rotated text extraction, multi-column reading order, rotated stamp dragging/resizing, and `PrintPageRangeDialog` output on physical Android devices across API 26–37.
+- [ ] **Deprecation cleanup (from CI run `51865376692` warnings)**: migrate `PDDocument.setCanPrintDegraded`, Compose Material 3 `ListItem` trailing-`content` overload, and `PasswordVisualTransformation`/`VisualTransformation` (`BasicSecureTextField`).
 - [ ] **Performance**: consider caching thumbnail bitmaps across orientation changes or app restarts if large PDFs reopen slowly.
 
 ### Planned Features (Not Yet Added)
