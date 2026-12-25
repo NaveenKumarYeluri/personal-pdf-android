@@ -923,6 +923,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
             SignEditBottomSheet(
                 toolOptions = viewModel.toolOptions,
                 savedSignatures = viewModel.savedSignatures,
+                savedStampLabels = viewModel.customStampLabels,
                 hasRedactions = viewModel.annotations.hasRedactions,
                 formFieldCount = viewModel.formFields.size,
                 onOpenSignatureStudio = { showSignatureStudio = true },

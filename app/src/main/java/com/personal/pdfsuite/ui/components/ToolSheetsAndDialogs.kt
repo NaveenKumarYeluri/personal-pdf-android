@@ -334,6 +334,7 @@ fun AnnotateBottomSheet(
 fun SignEditBottomSheet(
     toolOptions: ToolOptions,
     savedSignatures: List<SavedSignatureEntry>,
+    savedStampLabels: List<String> = emptyList(),
     hasRedactions: Boolean,
     formFieldCount: Int,
     onOpenSignatureStudio: () -> Unit,
@@ -435,6 +436,14 @@ fun SignEditBottomSheet(
                             toolOptions.activeStampText.equals(label, ignoreCase = true),
                         onClick = { onSelectStamp(label, color); onDismiss() },
                         label = { Text(label, color = Color(color), fontWeight = FontWeight.Bold) }
+                    )
+                }
+                savedStampLabels.forEach { label ->
+                    FilterChip(
+                        selected = toolOptions.activeTool == ToolMode.STAMP &&
+                            toolOptions.activeStampText.equals(label, ignoreCase = true),
+                        onClick = { onSelectStamp(label, 0xFF2563EBL); onDismiss() },
+                        label = { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                     )
                 }
                 FilterChip(
