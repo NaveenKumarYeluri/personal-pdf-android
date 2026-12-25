@@ -623,9 +623,10 @@ fun PdfPageCanvas(
         // 5. Sticky Notes
         for (note in pageNotes) {
             val iconSize = 28.dp
-            val halfPx = with(density) { (iconSize / 2).toPx() }
-            val xPx = (note.x * boxWidthPx - halfPx).roundToInt().coerceIn(0, (boxWidthPx - 40).coerceAtLeast(0))
-            val yPx = (note.y * boxHeightPx - halfPx).roundToInt().coerceIn(0, (boxHeightPx - 40).coerceAtLeast(0))
+            val iconPx = with(density) { iconSize.roundToPx() }
+            val halfPx = iconPx / 2f
+            val xPx = (note.x * boxWidthPx - halfPx).roundToInt().coerceIn(0, (boxWidthPx - iconPx).coerceAtLeast(0))
+            val yPx = (note.y * boxHeightPx - halfPx).roundToInt().coerceIn(0, (boxHeightPx - iconPx).coerceAtLeast(0))
             val isSelected = selectedOverlayId == note.id
 
             Surface(
