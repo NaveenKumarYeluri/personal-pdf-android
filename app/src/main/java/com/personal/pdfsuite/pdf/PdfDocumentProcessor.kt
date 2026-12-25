@@ -443,12 +443,12 @@ object PdfDocumentProcessor {
         require(sourceFiles.isNotEmpty()) { "Select at least one PDF file to merge." }
         val merger = PDFMergerUtility()
         merger.destinationFileName = outputFile.absolutePath
-        for (file in sourceFiles) {
+        for ((idx, file) in sourceFiles.withIndex()) {
             // Verify each input is unlocked before merging
             try {
                 PDDocument.load(file, MemoryUsageSetting.setupTempFileOnly()).close()
             } catch (_: InvalidPasswordException) {
-                throw IllegalStateException("Password-protected PDFs (${file.name}) must be unlocked before merging.")
+                throw IllegalStateException("Password-protected PDF (#${idx + 1}) must be unlocked before merging.")
             }
             merger.addSource(file)
         }
