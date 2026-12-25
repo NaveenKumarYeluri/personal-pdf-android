@@ -914,7 +914,7 @@ private fun hitTestOverlays(
     stamps.lastOrNull { it.rect.normalized().contains(pt.x, pt.y) }?.let { return it }
     textBoxes.lastOrNull { it.rect.normalized().contains(pt.x, pt.y) }?.let { return it }
     masks.lastOrNull { it.rect.normalized().contains(pt.x, pt.y) }?.let { return it }
-    shapes.lastOrNull { it.rect.normalized().contains(pt.x, pt.y) }?.let { return it }
+    shapes.lastOrNull { it.rect.normalized().contains(pt.x, pt.y, pad = 0.02f) }?.let { return it }
     return null
 }
 
