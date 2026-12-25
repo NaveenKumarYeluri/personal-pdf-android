@@ -912,7 +912,10 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                         viewModel.clearAllAnnotations()
                     }
                 },
-                onDismiss = { showAnnotateSheet = false }
+                onDismiss = {
+                    showAnnotateSheet = false
+                    if (viewModel.toolOptions.activeTool == ToolMode.READ) viewModel.activeTab = BottomNavTab.READ
+                }
             )
         }
 
@@ -931,7 +934,10 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onApplyRedactions = { showConfirmRedactions = true },
                 onOpenFormFiller = { showFormFillerDialog = true },
                 onFlattenAll = { viewModel.flattenFormsAndAnnotations() },
-                onDismiss = { showSignEditSheet = false }
+                onDismiss = {
+                    showSignEditSheet = false
+                    if (viewModel.toolOptions.activeTool == ToolMode.READ) viewModel.activeTab = BottomNavTab.READ
+                }
             )
         }
 
@@ -965,7 +971,10 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenPrintRange = { showPrintRangeDialog = true },
                 onShare = { viewModel.shareCurrentDocument(context) },
                 onSaveAs = { viewModel.prepareSaveAsPrompt() },
-                onDismiss = { showToolsSheet = false }
+                onDismiss = {
+                    showToolsSheet = false
+                    if (viewModel.toolOptions.activeTool == ToolMode.READ) viewModel.activeTab = BottomNavTab.READ
+                }
             )
         }
 
