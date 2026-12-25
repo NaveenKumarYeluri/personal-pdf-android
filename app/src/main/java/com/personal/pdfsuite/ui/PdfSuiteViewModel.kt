@@ -1230,7 +1230,15 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun deleteAnnotationById(id: String) {
-        pushState(annotations.removeById(id))
+        val target = findOverlayById(id)
+        if (target?.locked == true) {
+            showMessage("Unlock this item to delete it")
+            return
+        }
+        val next = annotations.removeById(id)
+        if (next != annotations) {
+            pushState(next)
+        }
         if (selectedOverlayId == id) selectedOverlayId = null
     }
 
