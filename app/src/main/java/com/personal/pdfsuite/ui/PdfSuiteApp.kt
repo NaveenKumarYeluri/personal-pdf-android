@@ -1461,6 +1461,23 @@ private fun HomeWelcomeView(
 
         if (recentDocs.isNotEmpty()) {
             var recentFilter by remember { mutableStateOf("") }
+            var confirmClearRecents by remember { mutableStateOf(false) }
+            if (confirmClearRecents) {
+                AlertDialog(
+                    onDismissRequest = { confirmClearRecents = false },
+                    title = { Text("Clear Recent Documents?") },
+                    text = { Text("Remove all ${recentDocs.size} recent documents and saved reading positions?") },
+                    confirmButton = {
+                        Button(onClick = {
+                            confirmClearRecents = false
+                            onClearRecents()
+                        }) { Text("Clear") }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { confirmClearRecents = false }) { Text("Cancel") }
+                    }
+                )
+            }
             val filteredRecents = remember(recentDocs, recentFilter) {
                 val q = recentFilter.trim()
                 if (q.isEmpty()) recentDocs
@@ -1476,7 +1493,13 @@ private fun HomeWelcomeView(
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold
                 )
-                TextButton(onClick = onClearRecents) {
+                TextButton(onClick = {
+                    if (recentDocs.size >= 4) {
+                        confirmClearRecents = true
+                    } else {
+                        onClearRecents()
+                    }
+                }) {
                     Text("Clear")
                 }
             }
