@@ -2242,6 +2242,8 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 PdfBoxBootstrap.ensureInitialized(appContext)
             }
             block()
+        } catch (ce: CancellationException) {
+            throw ce
         } catch (t: Throwable) {
             showMessage(t.message ?: "Operation failed")
         } finally {
