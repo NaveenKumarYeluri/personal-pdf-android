@@ -514,6 +514,14 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                             }
                                         )
                                         DropdownMenuItem(
+                                            text = { Text("Bookmark This Page") },
+                                            leadingIcon = { Icon(Icons.Filled.BookmarkAdd, null) },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                showBookmarkPrompt = true
+                                            }
+                                        )
+                                        DropdownMenuItem(
                                             text = { Text("Fullscreen Reader") },
                                             leadingIcon = { Icon(Icons.Filled.Fullscreen, null) },
                                             onClick = {
