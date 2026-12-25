@@ -1238,6 +1238,8 @@ object PdfDocumentProcessor {
             }
         } else {
             val label = LigatureHealer.toWinAnsiSafe(item.text.trim().ifEmpty { "APPROVED" }.uppercase())
+                .trim()
+                .ifEmpty { "APPROVED" }
             val font = PDType1Font.HELVETICA_BOLD
             val fontSize = min(item.fontSizePt.coerceIn(8f, 64f), visH * 0.55f)
             val tw = font.getStringWidth(label) / 1000f * fontSize
