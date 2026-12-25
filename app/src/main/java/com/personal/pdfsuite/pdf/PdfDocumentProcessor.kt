@@ -457,6 +457,8 @@ object PdfDocumentProcessor {
 
     fun applyWatermark(sourceFile: File, outputFile: File, config: WatermarkConfig) {
         val label = LigatureHealer.toWinAnsiSafe(config.text.trim().ifEmpty { "CONFIDENTIAL" })
+            .trim()
+            .ifEmpty { "CONFIDENTIAL" }
         val fontSize = config.fontSizePt.coerceIn(10, 160).toFloat()
         val opacity = config.opacity.coerceIn(0.05f, 1f)
         val (r, g, b) = argbToFloats(config.colorArgb)
