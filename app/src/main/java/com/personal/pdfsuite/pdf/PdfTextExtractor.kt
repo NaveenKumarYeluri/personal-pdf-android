@@ -235,8 +235,8 @@ object PdfTextExtractor {
                 val wordChars = StringBuilder()
                 var minX = Float.MAX_VALUE
                 var minY = Float.MAX_VALUE
-                var maxX = Float.MIN_VALUE
-                var maxY = Float.MIN_VALUE
+                var maxX = -Float.MAX_VALUE
+                var maxY = -Float.MAX_VALUE
 
                 fun flushWord() {
                     if (wordChars.isNotEmpty()) {
@@ -256,8 +256,8 @@ object PdfTextExtractor {
                     wordChars.clear()
                     minX = Float.MAX_VALUE
                     minY = Float.MAX_VALUE
-                    maxX = Float.MIN_VALUE
-                    maxY = Float.MIN_VALUE
+                    maxX = -Float.MAX_VALUE
+                    maxY = -Float.MAX_VALUE
                 }
 
                 for (pos in textPositions) {
