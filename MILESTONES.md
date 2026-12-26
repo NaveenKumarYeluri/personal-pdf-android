@@ -1,0 +1,143 @@
+# Personal PDF Suite (Android) — Feature Milestones
+
+Reference sibling repository: `C:\Users\Naveen\Videos\personal-pdf-windows` (Python 3.13 + PySide6 + PyMuPDF, whose milestones are derived from [storytold/pdfcraft](https://github.com/storytold/pdfcraft)).
+
+> **Workflow Rule (AI & contributors):** Pull new `feat(...)` tasks from the open **`MS-XXX`** items in this document. When completing an item:
+> 1. Change `[ ]` to `[x]` and append the exact local commit hash (e.g. ``(`abc1234`)``).
+> 2. Mirror the completed commit in [CHANGELOG.md](CHANGELOG.md).
+> 3. Keep bug fixes, hardening items, and audited-area notes tracked in [CHANGELOG.md](CHANGELOG.md).
+
+---
+
+## Parity Baseline (Already Implemented on Android)
+
+Do **not** re-implement these capabilities; they already exist in `personal-pdf-android`:
+- **Viewing & Reading**: Continuous high-DPI `PdfRenderer` scrolling with bounded LRU bitmap cache, pinch-to-zoom & double-tap zoom, live zoom % pill, `TopAppBar` reading % subtitle, Fullscreen Reader (with Prev/Next & zoom reset), Keep Screen On, Light/Dark/System themes, 7 Accent Presets (WCAG-safe `AMBER` & dark `onError`), **Night / Inverted Reading Paper Mode** (matches Windows `MS-003`), per-document last-page resume with `"Start from 1"` snackbar action, responsive `ModalNavigationDrawer` (`Pages` thumbnails with First/Last, `Outline (N)` with active chapter highlight & live filter, `Notes (N)` with category filter & Clear P.N / Clear All, `Theme` tab).
+- **Search & Navigation**: Full-text search (case-sensitive, whole-word, ligature healing, expandable match snippet list, bounding-box highlights, persisted search history chips), `PageJumpDialog` (slider, First/Mid/Last, `%`, keyboard `Go`, out-of-range error feedback), clickable PDF URI & page-jump links + `DocumentLinksDialog` (All/Web/Pages filter, copy URL, **Copy All URLs**).
+- **Annotations & Markup**: Freehand Pen, Highlighter, Eraser, text Highlight/Underline/Strikethrough, Sticky Notes (author/color), Geometric Shapes (Rectangle/Ellipse/Line/Arrow), Floating Text Boxes (font/size/bold/italic/align/color), rotated stamp/signature hit-testing, overlay drag/resize/duplicate/lock/z-order/properties (with rotation presets), `SelectedOverlayBar` (Rotate ±90°, lock guards), undo/redo (with `TopAppBar` Redo button), Clear Current Page & guarded Clear All, plain-text annotations summary sharing.
+- **Fill & Sign**: Signature Studio (`Draw` with Undo/Redo & hint, `Type` with clear & trimmed preview, `Upload` with adaptive paper removal, loading state & threshold presets), saved signature library, Image Overlays, built-in + persisted **Custom Stamp Library** (with quick presets), AcroForm filling (with filter, Reset, read-only labels/counts, skipped-field reporting), form/annotation flattening.
+- **Organize, Security & Output**: Visual Page Organizer (reorder, move edge guards, reverse, Odd/Even/Invert/Select Rotated, Rotate 90°/180°, Reset Rotations, Duplicate, Insert Blank A4, blank count, Extract, Delete, Reset & unchanged-Apply guard), single-page quick actions (Rotate 90°, + Blank After, Duplicate, **Export PDF**, Copy Text, Delete), Split (ranges with First & Rest / Halves presets, every N with presets, outline preservation, numbered results with file sizes), Merge (duplicate URI dedup), Watermarks (presets, WinAnsi fallback), Page/Bates numbering (presets, live preview, WinAnsi fallback), Whiteout & permanent Redaction (single `PdfRenderer` reuse), AES-256 encryption, Save Unencrypted Copy export, Metadata editor (stats, reading time, Copy Info, Clear), single-page PNG export/share, all-page PNG ZIP export (single `PdfRenderer` reuse), `.txt` extraction/save/share, native Android printing (full doc, **Current Page**, **Print Page Range** dialog).
+- **Android Integration**: Adaptive + monochrome launcher icons, Android 12+ splash screen, launcher shortcuts (`Blank A4`, `Sample PDF`), SAF (`OpenDocument`/`CreateDocument`), `ACTION_VIEW`/`ACTION_SEND`/`ACTION_SEND_MULTIPLE` intents, `FileProvider` sharing, Recent Documents (search filter, count, Copy Name, last-page indicator, guarded Clear).
+
+## Out of Scope on Android (Desktop- or Cloud-Only)
+
+- Cloud accounts, telemetry, analytics, online sync, or cloud e-signature servers
+- Desktop-only **Headless CLI** (`python -m app.cli`) and **stdio MCP server** (`app/mcp_server.py`) from Windows `MS-030`..`MS-032`
+- Desktop-only interactions (`middle-click close tab`, `Open Containing Folder`, raw filesystem path assumptions — Android uses SAF URIs and touch gestures)
+
+---
+
+## M1 — Navigation, Reading Modes & Quick Commands
+
+- [ ] **MS-001** **Quick Action / Command Palette Sheet** *(Windows `MS-001`)* — `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
+  Mobile-friendly searchable bottom sheet / dialog to fuzzy-search and launch any tool, mode, dialog, or navigation action without hunting through tabs.
+- [ ] **MS-002** **Two-Up / Spread View Mode** *(Windows `MS-002`)* — `ui/PdfSuiteViewModel.kt`, `ui/PdfSuiteApp.kt`
+  Side-by-side two-page spread viewing (ideal for tablets, foldables, and landscape) with optional Cover Page offset toggle persisted in `SharedPreferences`.
+- [ ] **MS-003** **Logical PDF Page Labels Support** *(Windows `MS-004`)* — `pdf/PdfDocumentProcessor.kt`, `ui/PdfSuiteApp.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+  Parse `PDPageLabels` (e.g., `i, ii, 1, 2, A-1`) and display logical labels alongside physical page numbers in `TopAppBar`, `FloatingPageZoomPill`, `PageJumpDialog`, and drawer `Pages` thumbnails.
+- [ ] **MS-004** **Page Fit Mode Persistence** *(Windows `MS-005`)* — `ui/PdfSuiteViewModel.kt`, `ui/PdfSuiteApp.kt`
+  One-tap `Fit Width`, `Fit Page`, and `Actual Size (100%)` modes persisted in `SharedPreferences` and synced across orientation changes.
+- [ ] **MS-005** **Reload from Source URI** *(Windows reload-from-disk)* — `ui/PdfSuiteViewModel.kt`, `ui/PdfSuiteApp.kt`
+  Re-read the active `sourceUri` from SAF storage (prompting if unsaved changes exist) and restore clamped page position.
+
+## M2 — Layers, Attachments, Optimization & Safe Saving
+
+- [ ] **MS-006** **Layers (Optional Content / OCG) Drawer Tab** *(Windows `MS-006`)* — `pdf/PdfDocumentProcessor.kt`, `ui/PdfSuiteApp.kt`
+  List PDF Optional Content Groups (`PDOptionalContentProperties`), toggle visibility on/off, write updated temp copy, and re-render via `PdfRenderer`.
+- [ ] **MS-007** **Embedded File Attachments Manager** *(Windows `MS-007`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
+  Inspect `EmbeddedFiles` name tree inside a PDF, extract/save via SAF `CreateDocument`, attach new files via SAF `OpenDocument`, and delete attachments.
+- [ ] **MS-008** **Sanitize Document Dialog** *(Windows `MS-008`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
+  Selectively strip document metadata, JavaScript/open actions, embedded attachments, and optional annotations with a clean rewrite.
+- [ ] **MS-009** **Incremental Save Mode** *(Windows `MS-009`)* — `pdf/PdfDocumentProcessor.kt`, `ui/PdfSuiteViewModel.kt`
+  Support `PDDocument.saveIncremental()` where safe so original raw bytes remain untouched, falling back cleanly to full rewrite when structural edits require it.
+- [ ] **MS-010** **Optimize / Compress PDF Dialog** *(Windows `MS-010`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
+  Downsample oversized embedded raster images to configurable target DPI/JPEG quality and display before/after byte size preview before saving via SAF.
+
+## M3 — Review, Threaded Comments, Outlines & Appearance Streams
+
+- [ ] **MS-011** **Threaded Comment Replies** *(Windows `MS-011`)* — `model/PdfModels.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
+  Add reply threads (`author`, `timestamp`, `text`) to `StickyNoteItem`, displayed nested inside `StickyNoteDialog` and the drawer **Notes** tab.
+- [ ] **MS-012** **Annotation Review Status & Author/Status Filter** *(Windows `MS-012`)* — `model/PdfModels.kt`, `ui/PdfSuiteApp.kt`
+  Assign review states (`None`, `Accepted`, `Rejected`, `Cancelled`, `Completed`) to annotations and extend the drawer **Notes** tab filter beyond type chips (type filter already landed in `20e58fc`).
+- [ ] **MS-013** **Explicit Annotation Appearance Streams (`/AP`)** *(Windows `MS-013`)* — `pdf/PdfDocumentProcessor.kt`
+  Write explicit `/AP` appearance streams for exported sticky notes/annotations so they render faithfully in Acrobat, Chrome, and Apple Preview.
+- [ ] **MS-014** **Full Bookmark / Outline Tree Editor** *(Windows `MS-014`)* — `pdf/PdfOutlineHelper.kt`, `pdf/PdfDocumentProcessor.kt`, `ui/PdfSuiteApp.kt`
+  Create nested child bookmarks, indent/outdent hierarchy, reorder items, and edit target page numbers.
+
+## M4 — Page Geometry, Mirror & Print Production
+
+- [ ] **MS-015** **Crop Pages Tool** *(Windows `MS-015`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/components/PdfPageCanvas.kt`
+  Interactive crop marquee and numeric margin inputs with Apply to Current / Range / All and Reset CropBox.
+- [ ] **MS-016** **Page Boxes Inspector & Editor** *(Windows `MS-016`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+  Inspect and edit `MediaBox`, `CropBox`, `BleedBox`, `TrimBox`, and `ArtBox` dimensions per page or range.
+- [ ] **MS-017** **Resize / Scale Pages** *(Windows `MS-017`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+  Normalize mixed-size PDFs to standard sizes (A4, Letter, Legal, custom pt/mm/in) with aspect-fit scaling.
+- [ ] **MS-018** **Booklet & N-Up Imposition** *(Windows `MS-018`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+  Support 2-up, 4-up, and folded booklet imposition when exporting or printing PDFs.
+- [ ] **MS-019** **Page Mirror / Flip Support** *(Android backlog)* — `model/PdfModels.kt`, `ui/components/OrganizerDialog.kt`, `pdf/PdfDocumentProcessor.kt`
+  Optional horizontal/vertical flip preview and PDF content transform alongside existing rotation controls.
+
+## M5 — Interactive Form Authoring & Data Exchange
+
+- [ ] **MS-020** **Form Data Import / Export (JSON / FDF / XFDF)** *(Windows `MS-019`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteViewModel.kt`
+  Export AcroForm values to JSON/FDF/XFDF via SAF and import them back into matching fields.
+- [ ] **MS-021** **Form Field Properties Inspector** *(Windows `MS-020`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+  Inspect and edit field name, tooltip, default value, required/read-only flags, max length, and combo/list options.
+- [ ] **MS-022** **Interactive Form Authoring** *(Windows `MS-021`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/PdfPageCanvas.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+  Place new text fields, checkboxes, radio groups, dropdowns, and signature fields directly on pages.
+- [ ] **MS-023** **Reset Form & Required-Field Validation** *(Windows `MS-022`)* — `model/PdfModels.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+  One-click reset of AcroForm fields to their PDF defaults and visual highlight for empty required fields.
+
+## M6 — Deep Security, Redaction, Find & Replace & Digital Signatures
+
+- [ ] **MS-024** **Search-and-Redact (Pattern Finder)** *(Windows `MS-023`)* — `pdf/PdfTextExtractor.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteViewModel.kt`
+  Find all text/regex hits (e.g., emails, phone numbers, SSNs, custom regex) across pages, preview hits, mark redactions, and burn permanently.
+- [ ] **MS-025** **Find & Replace Text** *(Windows baseline `Ctrl+H`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+  Android adaptation for replacing matched words/phrases (via overlay whiteout+text placement or PDFBox content-stream edit where supported; note font subset limits).
+- [ ] **MS-026** **Digital Signature Inspector & Verification** *(Windows `MS-024`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+  Detect `/Sig` fields, display signer subject, timestamp, byte-range coverage, and modification status since signing.
+- [ ] **MS-027** **Local PKCS#12 (`.pfx`) Digital Signing** *(Windows `MS-025`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+  Sign PDFs offline using a user-supplied `.pfx`/`.p12` certificate via SAF with visible or invisible signature field (requires BouncyCastle/PDFBox signing dependency check).
+- [ ] **MS-028** **Security & Permissions Inspector** *(Windows `MS-026`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+  Display encryption scheme, key length, owner/user protection state, and permission flags (complementing existing **Save Unencrypted Copy** export).
+
+## M7 — Compare, Local OCR & Calibrated Measurements
+
+- [ ] **MS-029** **Compare Two PDFs Dialog** *(Windows `MS-027`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+  Pick a second PDF via SAF, compute text diffs and rasterized page-pair diffs, and show summary counts with jump-to-change navigation.
+- [ ] **MS-030** **Local Offline OCR** *(Windows `MS-028`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+  Detect scanned/image-only pages and run opt-in offline OCR (e.g., bundled Tesseract / on-device model, zero network upload) to embed a searchable invisible text layer.
+- [ ] **MS-031** **Calibrated 2D Measurement Tools & CSV Export** *(Windows `MS-029`)* — `model/PdfModels.kt`, `ui/components/PdfPageCanvas.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+  Distance, perimeter, and area overlays with user-calibrated scale ratio (e.g., `1 in = 10 ft`) and CSV export via SAF.
+
+## M8 — Android Mobile UX, Caching & Backup
+
+- [ ] **MS-032** **Persisted Cover Thumbnail Caching** *(Android backlog)* — `pdf/PdfRenderManager.kt`, `ui/PdfSuiteApp.kt`
+  Cache small cover thumbnails in `filesDir` for instant Recent Documents card previews on the home screen.
+- [ ] **MS-033** **Home Recents Overflow Menu** *(Android backlog)* — `ui/PdfSuiteApp.kt`
+  Per-card menu on Recent Documents (`Open`, `Share` if readable, `Copy Name`, `Remove`).
+- [ ] **MS-034** **Backup / Export & Restore App Settings** *(Android backlog)* — `ui/PdfSuiteViewModel.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+  Export/import preferences, custom stamp labels, and search history as a local JSON file via SAF.
+- [ ] **MS-035** **Undo / Redo Action Label Feedback** *(Android backlog)* — `ui/PdfSuiteViewModel.kt`
+  Include a brief label in snackbar feedback describing which annotation was undone or redone.
+- [ ] **MS-036** **In-Place Vector Text Editing & Word-Flow Mode** *(Windows signature feature — long-term)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/PdfPageCanvas.kt`
+  Evaluate block-level text editing and continuous document authoring on Android; note that Windows relies on PyMuPDF `Story`/`insert_htmlbox` while Android uses PDFBox-Android (requires separate design for font metrics, subsetting, and mobile ergonomics).
+
+---
+
+## Windows-to-Android Cross-Reference
+
+| Windows ID | Status on Windows | Android Mapping | Notes |
+| --- | --- | --- | --- |
+| `MS-001` | Done (`f5f89f7`) | `MS-001` | Adapt keyboard `Ctrl+K` to mobile searchable action sheet |
+| `MS-002` | Done (`ade280b`) | `MS-002` | Best for tablets, foldables, and landscape |
+| `MS-003` | Done (`6305d1c`) | **Done (Baseline)** | Night / Inverted Paper Mode already ships on Android |
+| `MS-004` | Done (`017e6dc`) | `MS-003` | Parse via PDFBox `PDPageLabels` |
+| `MS-005` | Done (`0197609`) | `MS-004` | Persist Fit Width / Fit Page / 100% |
+| `MS-006` | Done (`40282c5`) | `MS-006` | OCG visibility toggle via PDFBox + re-render |
+| `MS-007` | Done (`dde44e1`) | `MS-007` | SAF extract/attach for `EmbeddedFiles` |
+| `MS-008` | Done (`c6605e4`) | `MS-008` | Strip metadata, JS, attachments, annotations |
+| `MS-009` | Done (`2746f34`) | `MS-009` | `PDDocument.saveIncremental()` where safe |
+| `MS-010` | Done (`ee96aad`) | `MS-010` | Image downsampling + before/after size preview |
+| `MS-011`..`MS-029` | Planned on Windows | `MS-011`..`MS-031` | Shared feature roadmap adapted to PDFBox-Android & SAF |
+| `MS-030`..`MS-032` | Planned on Windows | Out of Scope | Desktop CLI / automation registry / stdio MCP server |
