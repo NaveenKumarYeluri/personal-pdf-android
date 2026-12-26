@@ -1,6 +1,6 @@
 # AGENTS.md — Personal PDF Suite Quick Start for AI Agents
 
-Read this file and [CHANGELOG.md](CHANGELOG.md) first to orient yourself in one turn and minimize token usage.
+Read this file, [MILESTONES.md](MILESTONES.md), and [CHANGELOG.md](CHANGELOG.md) first to orient yourself in one turn and minimize token usage.
 
 ## What this repo is
 **Personal PDF Suite** (`com.personal.pdfsuite`) is a 100% offline, private native Android PDF suite built with **Kotlin**, **Jetpack Compose (Material 3)**, **Android `PdfRenderer`**, and **Apache PDFBox-Android**.
@@ -64,7 +64,8 @@ app/src/test/java/com/personal/pdfsuite/
    - Pass user text through `LigatureHealer.toWinAnsiSafe()` (strips C1 controls `0x7F..0x9F` and soft hyphen `0xAD`).
    - Always check `bitmap.compress(...)` return values and recycle intermediate bitmaps only when `!== source` and `!== returned`.
 7. **Token-saving workflow**:
-   - Check [CHANGELOG.md](CHANGELOG.md) **Audited Code Areas** and **Planned Bugs & Features (To Do)** before auditing files.
+   - Check [MILESTONES.md](MILESTONES.md) for the Android feature roadmap (`MS-001`..`MS-036`, referencing `personal-pdf-windows`). Pull new `feat(...)` tasks from open `MS-XXX` items, mark `[x]` with the local commit hash, and mirror them in [CHANGELOG.md](CHANGELOG.md).
+   - Check [CHANGELOG.md](CHANGELOG.md) **Audited Code Areas** and **Planned Bugs & Features (To Do)** before auditing files or fixing bugs.
    - Read only targeted line ranges instead of whole large files (`PdfSuiteApp.kt`, `PdfSuiteViewModel.kt`, `ToolSheetsAndDialogs.kt`, `PdfDocumentProcessor.kt`).
    - Update `CHANGELOG.md` whenever bugs are fixed, features are added, or new TODOs are discovered.
 

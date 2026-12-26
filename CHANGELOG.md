@@ -219,11 +219,12 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - [ ] **Performance**: consider caching thumbnail bitmaps across orientation changes or app restarts if large PDFs reopen slowly.
 
 ### Planned Features (Not Yet Added)
-- [ ] **Page Mirror / Flip Support**: `OrganizerDialog` previews rotation; mirror/flip support not yet added.
-- [ ] **Home Recents "Open / Share / Remove" Overflow Menu**: optional menu if more per-card actions are needed.
-- [ ] **Document Thumbnail Caching**: persist small cover thumbnails for Recent Documents cards on the home screen.
-- [ ] **Backup / Export App Settings & Saved Stamps**: export/import preferences, custom stamp labels, and search history.
-- [ ] **Quick Annotation Undo/Redo Toast Feedback**: optional brief label describing which annotation was undone/redone.
+> **Roadmap moved to [MILESTONES.md](MILESTONES.md)** (`MS-001`..`MS-036`, derived from `personal-pdf-windows`). Pull new `feat(...)` tasks from open `MS-XXX` items there and mirror completed commits here.
+- [ ] **Page Mirror / Flip Support** — tracked as **`MS-019`** in [MILESTONES.md](MILESTONES.md).
+- [ ] **Home Recents "Open / Share / Remove" Overflow Menu** — tracked as **`MS-033`** in [MILESTONES.md](MILESTONES.md).
+- [ ] **Document Thumbnail Caching** — tracked as **`MS-032`** in [MILESTONES.md](MILESTONES.md).
+- [ ] **Backup / Export App Settings & Saved Stamps** — tracked as **`MS-034`** in [MILESTONES.md](MILESTONES.md).
+- [ ] **Quick Annotation Undo/Redo Toast Feedback** — tracked as **`MS-035`** in [MILESTONES.md](MILESTONES.md).
 - [x] **Outline & Form Search Filters**: added live filter bars when 6+ items exist (`328bccb`, `51151aa`).
 - [x] **TopAppBar Redo Button**: shown when `canRedo` is true (`f495c64`).
 - [x] **Estimated Reading Time**: displayed in `MetadataDialog` via `DocumentTextStats.estimatedReadingMinutes` (`a407a3b`).
