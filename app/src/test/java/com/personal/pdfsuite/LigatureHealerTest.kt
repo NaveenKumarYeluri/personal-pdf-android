@@ -37,6 +37,7 @@ class LigatureHealerTest {
     @Test
     fun toWinAnsiSafe_sanitizesC1ControlsAndDropsSoftHyphen() {
         val input = "soft\u00ADhyphen\u007F\u0081\u009Fend"
-        assertEquals("softhyphen   end", LigatureHealer.toWinAnsiSafe(input))
+        // heal() strips \u007F (DEL), toWinAnsiSafe() drops \u00AD and maps C1 controls \u0081/\u009F to spaces.
+        assertEquals("softhyphen  end", LigatureHealer.toWinAnsiSafe(input))
     }
 }
