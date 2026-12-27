@@ -62,7 +62,7 @@ object PdfTextSearch {
                     if (span.last < mStart || span.first > mEnd) continue
                     val word = page.words[i]
                     val wordLen = word.text.length.coerceAtLeast(1)
-                    val overlapStart = (mStart - span.first).coerceIn(0, wordLen)
+                    val overlapStart = (mStart - span.first).coerceIn(0, (wordLen - 1).coerceAtLeast(0))
                     val overlapEnd = ((mEnd + 1) - span.first).coerceIn(overlapStart + 1, wordLen)
                     val fStart = overlapStart.toFloat() / wordLen.toFloat()
                     val fEnd = overlapEnd.toFloat() / wordLen.toFloat()
