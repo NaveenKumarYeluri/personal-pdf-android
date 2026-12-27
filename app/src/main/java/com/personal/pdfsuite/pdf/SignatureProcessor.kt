@@ -245,7 +245,9 @@ object SignatureProcessor {
             canvas.drawPath(path, paint)
         }
 
-        return cropTransparentBounds(bmp, pad = 12)
+        return cropTransparentBounds(bmp, pad = 12).also {
+            if (it !== bmp) bmp.recycle()
+        }
     }
 
     fun signatureDir(context: Context): File =
