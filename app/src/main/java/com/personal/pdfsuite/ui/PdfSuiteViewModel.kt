@@ -717,6 +717,114 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         prefs.edit().remove("search_history_json").apply()
     }
 
+    fun exportSettingsBackup() {
+        viewModelScope.launch {
+            runBusy("Preparing settings backup...") {
+                val backupFile = File(workDir, "settings_backup_${System.nanoTime()}.json")
+                try {
+                    val root = JSONObject().apply {
+                        put("version", 1)
+                        put("theme_mode", themeMode.name)
+                        put("accent_key", accentPreset.key)
+                        put("night_paper_mode", nightPaperMode)
+                        put("keep_screen_on", keepScreenOn)
+                        put("page_fit_mode", pageFitMode.key)
+                        put("custom_stamps", JSONArray().apply { customStampLabels.forEach { put(it) } })
+                        put("search_history", JSONArray().apply { searchHistory.forEach { put(it) } })
+                    }
+                    withContext(Dispatchers.IO) {
+                        backupFile.writeText(root.toString(2), Charsets.UTF_8)
+                    }
+                } catch (t: Throwable) {
+                    backupFile.delete()
+                    throw t
+                }
+                clearPendingCreateDoc()
+                pendingSaveUpdatesCurrentDoc = false
+                pendingSaveFileForCreateDoc = backupFile
+                pendingCreateDocMime = "application/json"
+                pendingCreateDocTitle = "personal_pdf_settings.json"
+            }
+        }
+    }
+
+    fun importSettingsBackup(uri: Uri) {
+        viewModelScope.launch {
+            runBusy("Restoring settings backup...") {
+                val raw = withContext(Dispatchers.IO) {
+                    appContext.contentResolver.openInputStream(uri)?.use { input ->
+                        val bytes = input.readBytes()
+                        require(bytes.size <= 1_048_576) { "Settings file is too large." }
+                        String(bytes, Charsets.UTF_8)
+                    } ?: throw IllegalStateException("Unable to read selected settings file.")
+                }
+                val root = JSONObject(raw)
+                val editor = prefs.edit()
+                var appliedCount = 0
+                if (root.has("theme_mode")) {
+                    val tm = ThemeMode.entries.firstOrNull { it.name == root.optString("theme_mode") }
+                    if (tm != null) {
+                        themeMode = tm
+                        editor.putString("theme_mode", tm.name)
+                        appliedCount++
+                    }
+                }
+                if (root.has("accent_key")) {
+                    val key = root.optString("accent_key")
+                    val preset = AccentPreset.entries.firstOrNull { it.key == key }
+                    if (preset != null) {
+                        accentPreset = preset
+                        editor.putString("accent_key", preset.key)
+                        appliedCount++
+                    }
+                }
+                if (root.has("night_paper_mode")) {
+                    nightPaperMode = root.optBoolean("night_paper_mode", false)
+                    editor.putBoolean("night_paper_mode", nightPaperMode)
+                    appliedCount++
+                }
+                if (root.has("keep_screen_on")) {
+                    keepScreenOn = root.optBoolean("keep_screen_on", false)
+                    editor.putBoolean("keep_screen_on", keepScreenOn)
+                    appliedCount++
+                }
+                if (root.has("page_fit_mode")) {
+                    val pfm = PageFitMode.fromKey(root.optString("page_fit_mode"))
+                    pageFitMode = pfm
+                    editor.putString("page_fit_mode", pfm.key)
+                    adjustZoom(pfm.zoomScale)
+                    appliedCount++
+                }
+                root.optJSONArray("custom_stamps")?.let { arr ->
+                    val restored = buildList {
+                        for (i in 0 until arr.length()) {
+                            val s = arr.optString(i).trim()
+                            if (s.isNotEmpty() && none { it.equals(s, ignoreCase = true) }) add(s)
+                            if (size >= 6) break
+                        }
+                    }
+                    customStampLabels = restored
+                    editor.putString("custom_stamps_json", JSONArray(restored).toString())
+                    appliedCount++
+                }
+                root.optJSONArray("search_history")?.let { arr ->
+                    val restored = buildList {
+                        for (i in 0 until arr.length()) {
+                            val s = arr.optString(i).trim()
+                            if (s.length >= 2 && none { it.equals(s, ignoreCase = true) }) add(s)
+                            if (size >= 6) break
+                        }
+                    }
+                    searchHistory = restored
+                    editor.putString("search_history_json", JSONArray(restored).toString())
+                    appliedCount++
+                }
+                editor.apply()
+                showMessage("Restored $appliedCount setting group${if (appliedCount == 1) "" else "s"} from backup")
+            }
+        }
+    }
+
     fun saveCustomStampLabel(label: String) {
         val clean = label.trim()
         val builtIns = setOf(

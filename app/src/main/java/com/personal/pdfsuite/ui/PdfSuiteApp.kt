@@ -258,6 +258,14 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
         }
     }
 
+    val importSettingsLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importSettingsBackup(uri)
+        }
+    }
+
     val insertImageLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { imgUri ->
@@ -394,7 +402,15 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                         scope.launch { drawerState.close() }
                         showMetadataDialog = true
                     },
-                    onOpenAbout = {
+                    onExportSettings = {
+                    scope.launch { drawerState.close() }
+                    viewModel.exportSettingsBackup()
+                },
+                onImportSettings = {
+                    scope.launch { drawerState.close() }
+                    importSettingsLauncher.launch(arrayOf("application/json", "*/*"))
+                },
+                onOpenAbout = {
                         scope.launch { drawerState.close() }
                         showAboutDialog = true
                     }
@@ -2140,6 +2156,8 @@ private fun AppNavigationDrawerContent(
     onRenameBookmark: (com.personal.pdfsuite.model.OutlineNode) -> Unit,
     onShareAnnotationsSummary: () -> Unit,
     onOpenMetadata: () -> Unit,
+    onExportSettings: () -> Unit = {},
+    onImportSettings: () -> Unit = {},
     onOpenAbout: () -> Unit
 ) {
     var drawerTab by remember { mutableIntStateOf(0) }
@@ -2733,6 +2751,16 @@ private fun AppNavigationDrawerContent(
                                 modifier = Modifier.clickable(onClick = onOpenMetadata)
                             )
                         }
+                        ListItem(
+                            headlineContent = { Text("Export Settings Backup (JSON)") },
+                            leadingContent = { Icon(Icons.Filled.Save, null) },
+                            modifier = Modifier.clickable(onClick = onExportSettings)
+                        )
+                        ListItem(
+                            headlineContent = { Text("Restore Settings Backup") },
+                            leadingContent = { Icon(Icons.Filled.FolderOpen, null) },
+                            modifier = Modifier.clickable(onClick = onImportSettings)
+                        )
                         ListItem(
                             headlineContent = { Text("About Personal PDF Suite") },
                             leadingContent = { Icon(Icons.Filled.Info, null) },
