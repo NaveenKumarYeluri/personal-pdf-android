@@ -797,24 +797,26 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                     appliedCount++
                 }
                 root.optJSONArray("custom_stamps")?.let { arr ->
-                    val restored = buildList {
-                        for (i in 0 until arr.length()) {
-                            val s = arr.optString(i).trim()
-                            if (s.isNotEmpty() && none { it.equals(s, ignoreCase = true) }) add(s)
-                            if (size >= 6) break
+                    val restored = mutableListOf<String>()
+                    for (i in 0 until arr.length()) {
+                        val s = arr.optString(i).trim()
+                        if (s.isNotEmpty() && restored.none { it.equals(s, ignoreCase = true) }) {
+                            restored += s
                         }
+                        if (restored.size >= 6) break
                     }
                     customStampLabels = restored
                     editor.putString("custom_stamps_json", JSONArray(restored).toString())
                     appliedCount++
                 }
                 root.optJSONArray("search_history")?.let { arr ->
-                    val restored = buildList {
-                        for (i in 0 until arr.length()) {
-                            val s = arr.optString(i).trim()
-                            if (s.length >= 2 && none { it.equals(s, ignoreCase = true) }) add(s)
-                            if (size >= 6) break
+                    val restored = mutableListOf<String>()
+                    for (i in 0 until arr.length()) {
+                        val s = arr.optString(i).trim()
+                        if (s.length >= 2 && restored.none { it.equals(s, ignoreCase = true) }) {
+                            restored += s
                         }
+                        if (restored.size >= 6) break
                     }
                     searchHistory = restored
                     editor.putString("search_history_json", JSONArray(restored).toString())
@@ -1079,6 +1081,10 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun saveStickyNote(note: StickyNoteItem) {
+        if (note.text.isBlank()) {
+            editingNote = null
+            return
+        }
         val existingIdx = annotations.notes.indexOfFirst { it.id == note.id }
         val nextNotes = if (existingIdx >= 0) {
             annotations.notes.toMutableList().apply { set(existingIdx, note) }
