@@ -408,6 +408,17 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun reloadFromSource() {
+        val uri = sourceUri
+        if (uri == null) {
+            showMessage("No source file URI to reload.")
+            return
+        }
+        val prevPage = currentPageIndex
+        saveLastPageForUri(uri.toString(), prevPage)
+        openPdfUri(uri)
+    }
+
     fun submitUnlockPassword(password: String) {
         val file = pendingPasswordFile ?: return
         val name = pendingPasswordName

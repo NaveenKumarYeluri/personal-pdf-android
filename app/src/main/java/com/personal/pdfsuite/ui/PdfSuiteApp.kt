@@ -82,6 +82,7 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.SaveAs
 import androidx.compose.material.icons.filled.Search
@@ -224,6 +225,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showConfirmClearAllAnns by remember { mutableStateOf(false) }
     var showConfirmDeletePage by remember { mutableStateOf(false) }
     var showConfirmCloseDoc by remember { mutableStateOf(false) }
+    var showConfirmReloadDoc by remember { mutableStateOf(false) }
     var showBookmarkPrompt by remember { mutableStateOf(false) }
     var renamingBookmark by remember { mutableStateOf<com.personal.pdfsuite.model.OutlineNode?>(null) }
     var showOverlayProperties by remember { mutableStateOf(false) }
@@ -547,6 +549,20 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                                 onClick = {
                                                     showOverflowMenu = false
                                                     viewModel.redo()
+                                                }
+                                            )
+                                        }
+                                        if (viewModel.sourceUri != null) {
+                                            DropdownMenuItem(
+                                                text = { Text("Reload from Source") },
+                                                leadingIcon = { Icon(Icons.Filled.Refresh, null) },
+                                                onClick = {
+                                                    showOverflowMenu = false
+                                                    if (viewModel.isDirty) {
+                                                        showConfirmReloadDoc = true
+                                                    } else {
+                                                        viewModel.reloadFromSource()
+                                                    }
                                                 }
                                             )
                                         }
@@ -1285,6 +1301,27 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     viewModel.deleteCurrentPage()
                 },
                 onDismiss = { showConfirmDeletePage = false }
+            )
+        }
+
+        if (showConfirmReloadDoc) {
+            AlertDialog(
+                onDismissRequest = { showConfirmReloadDoc = false },
+                title = { Text("Reload from Source?") },
+                text = {
+                    Text("Reloading will discard unsaved edits and re-read \"${viewModel.displayName}\" from storage.")
+                },
+                confirmButton = {
+                    Button(
+                        onClick = {
+                            showConfirmReloadDoc = false
+                            viewModel.reloadFromSource()
+                        }
+                    ) { Text("Reload") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { showConfirmReloadDoc = false }) { Text("Cancel") }
+                }
             )
         }
 
