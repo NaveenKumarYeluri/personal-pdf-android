@@ -22,6 +22,7 @@ import com.personal.pdfsuite.model.BatesConfig
 import com.personal.pdfsuite.model.BottomNavTab
 import com.personal.pdfsuite.model.DocumentAnnotationState
 import com.personal.pdfsuite.model.DocumentMetadata
+import com.personal.pdfsuite.model.DocumentSecurityInfo
 import com.personal.pdfsuite.model.FloatingTextItem
 import com.personal.pdfsuite.model.FormFieldItem
 import com.personal.pdfsuite.model.InkStrokeItem
@@ -122,6 +123,8 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     var pages by mutableStateOf<List<PageInfo>>(emptyList())
         private set
     var metadata by mutableStateOf(DocumentMetadata())
+        private set
+    var securityInfo by mutableStateOf(DocumentSecurityInfo())
         private set
     var outline by mutableStateOf<List<OutlineNode>>(emptyList())
         private set
@@ -484,6 +487,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             displayName = "No Document Open"
             pages = emptyList()
             metadata = DocumentMetadata()
+            securityInfo = DocumentSecurityInfo()
             outline = emptyList()
             customBookmarks = emptyList()
             pageTexts = emptyList()
@@ -568,6 +572,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 displayName = docName
                 pages = mergedPages
                 metadata = inspect.metadata
+                securityInfo = inspect.securityInfo
                 outline = inspect.outline
                 customBookmarks = emptyList()
                 pageTexts = inspect.pageTexts
@@ -627,6 +632,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         workingFile = newWorkingFile
         pages = if (inspect.pages.size == renderedPages.size) inspect.pages else renderedPages
         metadata = inspect.metadata
+        securityInfo = inspect.securityInfo
         outline = inspect.outline
         pageTexts = inspect.pageTexts
         formFields = inspect.formFields

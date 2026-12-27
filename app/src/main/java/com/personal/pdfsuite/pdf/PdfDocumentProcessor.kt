@@ -8,6 +8,7 @@ import com.personal.pdfsuite.model.BatesConfig
 import com.personal.pdfsuite.model.BatesPosition
 import com.personal.pdfsuite.model.DocumentAnnotationState
 import com.personal.pdfsuite.model.DocumentMetadata
+import com.personal.pdfsuite.model.DocumentSecurityInfo
 import com.personal.pdfsuite.model.FloatingTextItem
 import com.personal.pdfsuite.model.FormFieldItem
 import com.personal.pdfsuite.model.InkStrokeItem
@@ -78,7 +79,8 @@ sealed interface InspectResult {
         val pageTexts: List<ExtractedPageText>,
         val formFields: List<FormFieldItem>,
         val links: List<PageLinkHotspot>,
-        val wasEncrypted: Boolean
+        val wasEncrypted: Boolean,
+        val securityInfo: DocumentSecurityInfo = DocumentSecurityInfo()
     ) : InspectResult
 }
 
@@ -110,6 +112,22 @@ object PdfDocumentProcessor {
         return doc.use { pdDoc ->
             try {
                 val wasEncrypted = pdDoc.isEncrypted
+                val enc = pdDoc.encryption
+                val perm = pdDoc.currentAccessPermission
+                val securityInfo = DocumentSecurityInfo(
+                    isEncrypted = wasEncrypted,
+                    encryptionFilter = enc?.filter?.ifBlank { "Standard" } ?: if (wasEncrypted) "Standard" else "None",
+                    keyLengthBits = enc?.length ?: 0,
+                    encryptionVersion = enc?.version ?: 0,
+                    isOwnerUnlocked = perm?.isOwnerPermission ?: true,
+                    canPrint = perm?.canPrint() ?: true,
+                    canModify = perm?.canModify() ?: true,
+                    canExtractContent = perm?.canExtractContent() ?: true,
+                    canModifyAnnotations = perm?.canModifyAnnotations() ?: true,
+                    canFillInForm = perm?.canFillInForm() ?: true,
+                    canExtractForAccessibility = perm?.canExtractForAccessibility() ?: true,
+                    canAssembleDocument = perm?.canAssembleDocument() ?: true
+                )
                 if (wasEncrypted) {
                     pdDoc.isAllSecurityToBeRemoved = true
                     pdDoc.save(unlockedTargetFile)
@@ -153,7 +171,8 @@ object PdfDocumentProcessor {
                     pageTexts = pageTexts,
                     formFields = formFields,
                     links = links,
-                    wasEncrypted = wasEncrypted
+                    wasEncrypted = wasEncrypted,
+                    securityInfo = securityInfo
                 )
             } catch (t: Throwable) {
                 if (sourceFile.absolutePath != unlockedTargetFile.absolutePath) {

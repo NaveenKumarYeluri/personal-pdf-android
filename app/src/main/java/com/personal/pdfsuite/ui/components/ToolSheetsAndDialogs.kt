@@ -133,6 +133,7 @@ import com.personal.pdfsuite.R
 import com.personal.pdfsuite.model.BatesConfig
 import com.personal.pdfsuite.model.BatesPosition
 import com.personal.pdfsuite.model.DocumentMetadata
+import com.personal.pdfsuite.model.DocumentSecurityInfo
 import com.personal.pdfsuite.model.FloatingTextItem
 import com.personal.pdfsuite.model.FormFieldItem
 import com.personal.pdfsuite.model.MaskBoxItem
@@ -497,6 +498,7 @@ fun ToolsHubBottomSheet(
     onOpenWatermark: () -> Unit,
     onOpenBates: () -> Unit,
     onOpenProtect: () -> Unit,
+    onOpenSecurityInfo: () -> Unit = {},
     onOpenMetadata: () -> Unit,
     onOpenLinks: () -> Unit = {},
     onExportCurrentPagePng: () -> Unit,
@@ -596,6 +598,9 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.Lock, "Protect PDF (AES-256)", "Encrypt document with password and permissions") {
                 onDismiss(); onOpenProtect()
+            }
+            ToolTile(Icons.Filled.Security, "Security & Permissions", "Inspect encryption scheme and permission flags") {
+                onDismiss(); onOpenSecurityInfo()
             }
             if (wasEncrypted) {
                 ToolTile(Icons.Filled.LockOpen, "Save Unencrypted Copy", "Export an unlocked PDF without password protection") {
@@ -2328,6 +2333,79 @@ fun CommandPaletteDialog(
             }
         },
         confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Close") }
+        }
+    )
+}
+
+@Composable
+fun SecurityInfoDialog(
+    security: DocumentSecurityInfo,
+    onProtect: () -> Unit,
+    onSaveUnencryptedCopy: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Security & Permissions") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    if (security.isEncrypted) "Encrypted PDF (${security.encryptionFilter})"
+                    else "Unencrypted PDF",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                if (security.isEncrypted) {
+                    Text(
+                        "Key Length: ${security.keyLengthBits}-bit • Version: ${security.encryptionVersion} • " +
+                            if (security.isOwnerUnlocked) "Owner Access" else "User Access",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                val flags = listOf(
+                    "Printing" to security.canPrint,
+                    "Modifying Content" to security.canModify,
+                    "Copying / Extracting Text" to security.canExtractContent,
+                    "Annotations" to security.canModifyAnnotations,
+                    "Form Filling" to security.canFillInForm,
+                    "Accessibility Extraction" to security.canExtractForAccessibility,
+                    "Page Assembly" to security.canAssembleDocument
+                )
+                flags.forEach { (label, allowed) ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(label, style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            if (allowed) "Allowed" else "Restricted",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = if (allowed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (security.isEncrypted) {
+                Button(onClick = { onDismiss(); onSaveUnencryptedCopy() }) {
+                    Text("Save Unencrypted")
+                }
+            } else {
+                Button(onClick = { onDismiss(); onProtect() }) {
+                    Text("Protect (AES-256)")
+                }
+            }
+        },
+        dismissButton = {
             TextButton(onClick = onDismiss) { Text("Close") }
         }
     )

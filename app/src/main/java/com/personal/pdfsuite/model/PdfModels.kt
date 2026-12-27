@@ -548,6 +548,21 @@ data class DocumentMetadata(
     val fileSizeBytes: Long = 0L
 )
 
+data class DocumentSecurityInfo(
+    val isEncrypted: Boolean = false,
+    val encryptionFilter: String = "None",
+    val keyLengthBits: Int = 0,
+    val encryptionVersion: Int = 0,
+    val isOwnerUnlocked: Boolean = true,
+    val canPrint: Boolean = true,
+    val canModify: Boolean = true,
+    val canExtractContent: Boolean = true,
+    val canModifyAnnotations: Boolean = true,
+    val canFillInForm: Boolean = true,
+    val canExtractForAccessibility: Boolean = true,
+    val canAssembleDocument: Boolean = true
+)
+
 data class DocumentTextStats(
     val wordCount: Int,
     val charCount: Int
