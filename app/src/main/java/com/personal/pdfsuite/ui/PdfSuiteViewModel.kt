@@ -1940,6 +1940,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             runBusy("Preparing PDF for Save As...") {
                 val outFile = bakeFinalForSave(currentFile)
+                clearPendingCreateDoc()
                 pendingSaveUpdatesCurrentDoc = true
                 pendingSaveFileForCreateDoc = outFile
                 pendingCreateDocMime = "application/pdf"
