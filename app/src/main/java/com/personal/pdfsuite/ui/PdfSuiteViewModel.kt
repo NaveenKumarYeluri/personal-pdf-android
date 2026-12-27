@@ -1721,8 +1721,9 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 val tempSources = mutableListOf<File>()
                 val merged = File(workDir, "merged_${System.nanoTime()}.pdf")
                 try {
-                    if (includeCurrentDocumentFirst && workingFile != null) {
-                        tempSources += bakePendingIfNeeded(workingFile!!)
+                    val currentFile = workingFile
+                    if (includeCurrentDocumentFirst && currentFile != null) {
+                        tempSources += bakePendingIfNeeded(currentFile)
                     }
                     withContext(Dispatchers.IO) {
                         for ((idx, uri) in uris.withIndex()) {
