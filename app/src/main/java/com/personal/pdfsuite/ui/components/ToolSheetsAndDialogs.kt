@@ -137,6 +137,7 @@ import com.personal.pdfsuite.model.FloatingTextItem
 import com.personal.pdfsuite.model.FormFieldItem
 import com.personal.pdfsuite.model.MaskBoxItem
 import com.personal.pdfsuite.model.PageLinkHotspot
+import com.personal.pdfsuite.model.ReviewStatus
 import com.personal.pdfsuite.model.SavedSignatureEntry
 import com.personal.pdfsuite.model.SelectableOverlay
 import com.personal.pdfsuite.model.ShapeAnnotationItem
@@ -1566,6 +1567,7 @@ fun StickyNoteDialog(
     var text by remember(initial.id) { mutableStateOf(initial.text) }
     var author by remember(initial.id) { mutableStateOf(initial.author) }
     var colorArgb by remember(initial.id) { mutableLongStateOf(initial.colorArgb) }
+    var reviewStatus by remember(initial.id) { mutableStateOf(initial.reviewStatus) }
     val noteColors = listOf(0xFFFACC15L, 0xFF60A5FAL, 0xFF4ADE80L, 0xFFF472B6L)
 
     AlertDialog(
@@ -1600,11 +1602,32 @@ fun StickyNoteDialog(
                         ) {}
                     }
                 }
+                Spacer(Modifier.height(10.dp))
+                Text("Review Status", style = MaterialTheme.typography.labelMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    ReviewStatus.entries.forEach { status ->
+                        FilterChip(
+                            selected = reviewStatus == status,
+                            onClick = { reviewStatus = status },
+                            label = { Text(status.label) }
+                        )
+                    }
+                }
             }
         },
         confirmButton = {
             Button(enabled = text.isNotBlank(), onClick = {
-                onSave(initial.copy(text = text.trim(), author = author.trim(), colorArgb = colorArgb))
+                onSave(
+                    initial.copy(
+                        text = text.trim(),
+                        author = author.trim(),
+                        colorArgb = colorArgb,
+                        reviewStatus = reviewStatus
+                    )
+                )
             }) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }

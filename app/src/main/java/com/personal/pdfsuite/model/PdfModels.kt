@@ -89,6 +89,14 @@ enum class TextBoxAlign(val label: String) {
     RIGHT("Right")
 }
 
+enum class ReviewStatus(val label: String) {
+    NONE("None"),
+    ACCEPTED("Accepted"),
+    REJECTED("Rejected"),
+    CANCELLED("Cancelled"),
+    COMPLETED("Completed")
+}
+
 enum class BatesPosition(val key: String, val label: String) {
     TOP_LEFT("top-left", "Top Left"),
     TOP_CENTER("top-center", "Top Center"),
@@ -216,6 +224,7 @@ data class StickyNoteItem(
     val text: String = "Note",
     val author: String = "Personal PDF Suite",
     val colorArgb: Long = 0xFFFACC15,
+    val reviewStatus: ReviewStatus = ReviewStatus.NONE,
     override val locked: Boolean = false
 ) : SelectableOverlay
 
@@ -260,7 +269,8 @@ data class AnnotationSummaryItem(
     val pageIndex: Int,
     val title: String,
     val subtitle: String,
-    val selectable: Boolean
+    val selectable: Boolean,
+    val reviewStatus: ReviewStatus = ReviewStatus.NONE
 )
 
 data class DocumentAnnotationState(
@@ -359,12 +369,14 @@ data class DocumentAnnotationState(
         val out = mutableListOf<AnnotationSummaryItem>()
         notes.forEach {
             val authorLabel = it.author.trim()
+            val statusSuffix = if (it.reviewStatus != ReviewStatus.NONE) " [${it.reviewStatus.label}]" else ""
             out += AnnotationSummaryItem(
                 id = it.id,
                 pageIndex = it.pageIndex,
-                title = if (authorLabel.isNotEmpty()) "Sticky Note ($authorLabel)" else "Sticky Note",
+                title = (if (authorLabel.isNotEmpty()) "Sticky Note ($authorLabel)" else "Sticky Note") + statusSuffix,
                 subtitle = it.text.ifBlank { "Empty note" },
-                selectable = true
+                selectable = true,
+                reviewStatus = it.reviewStatus
             )
         }
         stamps.forEach {

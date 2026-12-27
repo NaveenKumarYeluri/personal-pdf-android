@@ -159,6 +159,7 @@ import com.personal.pdfsuite.model.ShapeAnnotationItem
 import com.personal.pdfsuite.model.StampKind
 import com.personal.pdfsuite.model.StampOverlayItem
 import com.personal.pdfsuite.model.PageFitMode
+import com.personal.pdfsuite.model.ReviewStatus
 import com.personal.pdfsuite.model.StickyNoteItem
 import com.personal.pdfsuite.model.ThemeMode
 import com.personal.pdfsuite.model.ToolMode
@@ -2389,6 +2390,8 @@ private fun AppNavigationDrawerContent(
                 2 -> {
                     val items = remember(viewModel.annotations) { viewModel.annotations.summaryItems() }
                     var noteFilter by remember { mutableStateOf("All") }
+                    var statusFilter by remember { mutableStateOf<ReviewStatus?>(null) }
+                    val hasStatusTags = remember(items) { items.any { it.reviewStatus != ReviewStatus.NONE } }
                     var confirmClearAllAnnotations by remember { mutableStateOf(false) }
                     if (confirmClearAllAnnotations) {
                         AlertDialog(
@@ -2408,8 +2411,8 @@ private fun AppNavigationDrawerContent(
                             }
                         )
                     }
-                    val filteredItems = remember(items, noteFilter) {
-                        when (noteFilter) {
+                    val filteredItems = remember(items, noteFilter, statusFilter) {
+                        val byType = when (noteFilter) {
                             "Notes" -> items.filter { it.title.startsWith("Sticky Note") || it.title == "Text Box" }
                             "Stamps" -> items.filter {
                                 it.title.startsWith("Stamp:") || it.title == "Signature" || it.title == "Inserted Image"
@@ -2422,6 +2425,7 @@ private fun AppNavigationDrawerContent(
                             "Marks" -> items.filter { it.title.startsWith("Text ") || it.title.contains("Stroke") }
                             else -> items
                         }
+                        if (statusFilter == null) byType else byType.filter { it.reviewStatus == statusFilter }
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Row(
@@ -2479,6 +2483,28 @@ private fun AppNavigationDrawerContent(
                                 }
                             }
                         }
+                        if (hasStatusTags) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
+                                    .padding(horizontal = 12.dp, vertical = 2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                FilterChip(
+                                    selected = statusFilter == null,
+                                    onClick = { statusFilter = null },
+                                    label = { Text("Any Status") }
+                                )
+                                ReviewStatus.entries.filter { it != ReviewStatus.NONE }.forEach { st ->
+                                    FilterChip(
+                                        selected = statusFilter == st,
+                                        onClick = { statusFilter = if (statusFilter == st) null else st },
+                                        label = { Text(st.label) }
+                                    )
+                                }
+                            }
+                        }
                         HorizontalDivider()
                         if (items.isEmpty()) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -2492,11 +2518,15 @@ private fun AppNavigationDrawerContent(
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Text(
-                                        "No $noteFilter items on this document.",
+                                        if (statusFilter != null) "No items with status ${statusFilter!!.label}."
+                                        else "No $noteFilter items on this document.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
-                                    TextButton(onClick = { noteFilter = "All" }) {
+                                    TextButton(onClick = {
+                                        noteFilter = "All"
+                                        statusFilter = null
+                                    }) {
                                         Text("Show All")
                                     }
                                 }
