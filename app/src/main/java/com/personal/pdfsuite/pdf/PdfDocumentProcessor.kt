@@ -759,7 +759,8 @@ object PdfDocumentProcessor {
         annotations: DocumentAnnotationState,
         targetWidthPx: Int = 2000
     ) {
-        val tempPdf = File(outputPngFile.parentFile, "export_tmp_${System.nanoTime()}.pdf")
+        val safeTempDir = outputPngFile.absoluteFile.parentFile ?: workingPdfFile.absoluteFile.parentFile
+        val tempPdf = File(safeTempDir, "export_tmp_${System.nanoTime()}.pdf")
         try {
             if (!annotations.isEmpty) {
                 burnAnnotationsAndFlatten(
@@ -768,7 +769,7 @@ object PdfDocumentProcessor {
                     annotations = annotations,
                     applyRedactions = false,
                     flattenForms = false,
-                    tempDir = outputPngFile.parentFile ?: workingPdfFile.parentFile!!
+                    tempDir = safeTempDir
                 )
             } else {
                 workingPdfFile.copyTo(tempPdf, overwrite = true)
@@ -796,7 +797,8 @@ object PdfDocumentProcessor {
         targetWidthPx: Int = 1800
     ): Int {
         val cleanBase = PdfFileNames.stripPdfExtension(baseName, "document")
-        val tempPdf = File(outputZipFile.parentFile, "export_all_tmp_${System.nanoTime()}.pdf")
+        val safeTempDir = outputZipFile.absoluteFile.parentFile ?: workingPdfFile.absoluteFile.parentFile
+        val tempPdf = File(safeTempDir, "export_all_tmp_${System.nanoTime()}.pdf")
         try {
             if (!annotations.isEmpty) {
                 burnAnnotationsAndFlatten(
@@ -805,7 +807,7 @@ object PdfDocumentProcessor {
                     annotations = annotations,
                     applyRedactions = false,
                     flattenForms = false,
-                    tempDir = outputZipFile.parentFile ?: workingPdfFile.parentFile!!
+                    tempDir = safeTempDir
                 )
             } else {
                 workingPdfFile.copyTo(tempPdf, overwrite = true)
