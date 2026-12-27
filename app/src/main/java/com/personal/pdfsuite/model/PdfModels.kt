@@ -424,6 +424,38 @@ data class DocumentAnnotationState(
         return sb.toString().trimEnd()
     }
 
+    fun describeDeltaFrom(other: DocumentAnnotationState): String {
+        val dNotes = notes.size - other.notes.size
+        val dStamps = stamps.size - other.stamps.size
+        val dText = textBoxes.size - other.textBoxes.size
+        val dShapes = shapes.size - other.shapes.size
+        val dMasks = masks.size - other.masks.size
+        val dMarkups = markups.size - other.markups.size
+        val dStrokes = strokes.size - other.strokes.size
+        val nonZero = listOf(
+            dNotes to "Sticky Note",
+            dStamps to "Stamp / Signature",
+            dText to "Text Box",
+            dShapes to "Shape",
+            dMasks to "Mask / Redaction",
+            dMarkups to "Text Markup",
+            dStrokes to "Stroke"
+        ).filter { it.first != 0 }
+        return when {
+            nonZero.size == 1 && kotlin.math.abs(nonZero[0].first) == 1 -> nonZero[0].second
+            nonZero.size == 1 -> "${kotlin.math.abs(nonZero[0].first)} ${nonZero[0].second}s"
+            nonZero.size > 1 -> "${nonZero.sumOf { kotlin.math.abs(it.first) }} items"
+            notes != other.notes -> "Sticky Note edit"
+            stamps != other.stamps -> "Stamp / Signature edit"
+            textBoxes != other.textBoxes -> "Text Box edit"
+            shapes != other.shapes -> "Shape edit"
+            masks != other.masks -> "Mask / Redaction edit"
+            markups != other.markups -> "Text Markup edit"
+            strokes != other.strokes -> "Stroke edit"
+            else -> "annotation change"
+        }
+    }
+
     companion object {
         fun <T : SelectableOverlay> moveZOrder(list: List<T>, id: String, toFront: Boolean): List<T> {
             val idx = list.indexOfFirst { it.id == id }

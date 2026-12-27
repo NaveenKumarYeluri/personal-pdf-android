@@ -816,22 +816,28 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
 
     fun undo() {
         if (undoStack.isEmpty()) return
-        redoStack += annotations
-        annotations = undoStack.removeAt(undoStack.lastIndex)
+        val current = annotations
+        val previous = undoStack.removeAt(undoStack.lastIndex)
+        redoStack += current
+        annotations = previous
         if (selectedOverlayId != null && findOverlayById(selectedOverlayId!!) == null) {
             selectedOverlayId = null
         }
         syncUndoFlags()
+        showMessage("Undid: ${current.describeDeltaFrom(previous)}")
     }
 
     fun redo() {
         if (redoStack.isEmpty()) return
-        undoStack += annotations
-        annotations = redoStack.removeAt(redoStack.lastIndex)
+        val current = annotations
+        val next = redoStack.removeAt(redoStack.lastIndex)
+        undoStack += current
+        annotations = next
         if (selectedOverlayId != null && findOverlayById(selectedOverlayId!!) == null) {
             selectedOverlayId = null
         }
         syncUndoFlags()
+        showMessage("Redid: ${next.describeDeltaFrom(current)}")
     }
 
     fun clearAllAnnotations() {
