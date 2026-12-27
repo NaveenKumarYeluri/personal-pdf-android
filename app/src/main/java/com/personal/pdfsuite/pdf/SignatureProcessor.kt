@@ -198,7 +198,9 @@ object SignatureProcessor {
         val x = pad.toFloat() - bounds.left
         val y = (height - bounds.height()) / 2f - bounds.top
         canvas.drawText(text, x, y, paint)
-        return cropTransparentBounds(bmp, pad = 12)
+        return cropTransparentBounds(bmp, pad = 12).also {
+            if (it !== bmp) bmp.recycle()
+        }
     }
 
     fun renderDrawnSignature(
