@@ -2241,6 +2241,75 @@ fun PrintPageRangeDialog(
 }
 
 @Suppress("DEPRECATION")
+data class QuickCommandItem(
+    val title: String,
+    val subtitle: String,
+    val action: () -> Unit
+)
+
+@Composable
+fun CommandPaletteDialog(
+    commands: List<QuickCommandItem>,
+    onDismiss: () -> Unit
+) {
+    var query by remember { mutableStateOf("") }
+    val filtered = remember(commands, query) {
+        val q = query.trim()
+        if (q.isEmpty()) commands
+        else commands.filter {
+            it.title.contains(q, ignoreCase = true) || it.subtitle.contains(q, ignoreCase = true)
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Quick Commands") },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = { Text("Search actions...") },
+                    singleLine = true,
+                    trailingIcon = if (query.isNotEmpty()) {
+                        {
+                            IconButton(onClick = { query = "" }) {
+                                Icon(Icons.Filled.Close, contentDescription = "Clear search")
+                            }
+                        }
+                    } else null,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Spacer(Modifier.height(8.dp))
+                if (filtered.isEmpty()) {
+                    Text(
+                        "No matching commands.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 12.dp)
+                    )
+                } else {
+                    LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
+                        itemsIndexed(filtered) { idx, cmd ->
+                            ListItem(
+                                headlineContent = { Text(cmd.title, fontWeight = FontWeight.Medium) },
+                                supportingContent = { Text(cmd.subtitle, style = MaterialTheme.typography.bodySmall) },
+                                modifier = Modifier.clickable {
+                                    onDismiss()
+                                    cmd.action()
+                                }
+                            )
+                            if (idx < filtered.lastIndex) HorizontalDivider()
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Close") }
+        }
+    )
+}
+
 @Composable
 fun OverlayPropertiesDialog(
     overlay: SelectableOverlay,

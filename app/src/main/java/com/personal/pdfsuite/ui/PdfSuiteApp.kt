@@ -166,6 +166,7 @@ import com.personal.pdfsuite.ui.components.AboutDialog
 import com.personal.pdfsuite.ui.components.AnnotateBottomSheet
 import com.personal.pdfsuite.ui.components.AppLogoBadge
 import com.personal.pdfsuite.ui.components.BatesDialog
+import com.personal.pdfsuite.ui.components.CommandPaletteDialog
 import com.personal.pdfsuite.ui.components.ConfirmCloseDocumentDialog
 import com.personal.pdfsuite.ui.components.ConfirmDeletePageDialog
 import com.personal.pdfsuite.ui.components.ConfirmRedactionDialog
@@ -183,6 +184,7 @@ import com.personal.pdfsuite.ui.components.PasswordUnlockDialog
 import com.personal.pdfsuite.ui.components.PdfPageCanvas
 import com.personal.pdfsuite.ui.components.PrintPageRangeDialog
 import com.personal.pdfsuite.ui.components.ProtectPdfDialog
+import com.personal.pdfsuite.ui.components.QuickCommandItem
 import com.personal.pdfsuite.ui.components.SignEditBottomSheet
 import com.personal.pdfsuite.ui.components.SignatureStudioDialog
 import com.personal.pdfsuite.ui.components.SplitDialog
@@ -232,6 +234,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showOverlayProperties by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
     var showPrintRangeDialog by remember { mutableStateOf(false) }
+    var showCommandPalette by remember { mutableStateOf(false) }
     var isFullscreen by remember { mutableStateOf(false) }
 
     val openDocLauncher = rememberLauncherForActivityResult(
@@ -467,6 +470,14 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                         expanded = showOverflowMenu,
                                         onDismissRequest = { showOverflowMenu = false }
                                     ) {
+                                        DropdownMenuItem(
+                                            text = { Text("Quick Commands...") },
+                                            leadingIcon = { Icon(Icons.Filled.Tune, null) },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                showCommandPalette = true
+                                            }
+                                        )
                                         DropdownMenuItem(
                                             text = { Text("Open Another PDF") },
                                             leadingIcon = { Icon(Icons.Filled.FolderOpen, null) },
@@ -1193,6 +1204,66 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     viewModel.printPageRange(context, rangeSpec)
                 },
                 onDismiss = { showPrintRangeDialog = false }
+            )
+        }
+
+        if (showCommandPalette) {
+            val commands = remember(
+                viewModel.hasDocument,
+                viewModel.pages.size,
+                viewModel.canUndo,
+                viewModel.canRedo,
+                viewModel.nightPaperMode,
+                viewModel.sourceUri,
+                viewModel.pageLinks.size,
+                viewModel.formFields.size
+            ) {
+                buildList {
+                    add(QuickCommandItem("Search Text", "Find words or phrases in the document") { viewModel.toggleSearch() })
+                    if (viewModel.pages.size > 1) {
+                        add(QuickCommandItem("Jump to Page...", "Go to a specific page number") { showPageJumpDialog = true })
+                    }
+                    add(QuickCommandItem("Bookmark This Page", "Add a custom bookmark on page ${viewModel.currentPageIndex + 1}") { showBookmarkPrompt = true })
+                    add(QuickCommandItem("Fullscreen Reader", "Hide bars for distraction-free reading") { enterFullscreen() })
+                    add(QuickCommandItem(if (viewModel.nightPaperMode) "Standard Paper Mode" else "Night Paper Mode", "Toggle inverted dark reading paper") { viewModel.toggleNightPaperMode() })
+                    add(QuickCommandItem("Fit Width", "Default zoom to page width") { viewModel.setPageFitMode(PageFitMode.FIT_WIDTH) })
+                    add(QuickCommandItem("Fit Page", "Zoom out to see full page height") { viewModel.setPageFitMode(PageFitMode.FIT_PAGE) })
+                    add(QuickCommandItem("Actual Size (100%)", "Set reading scale to 125%") { viewModel.setPageFitMode(PageFitMode.ACTUAL_SIZE) })
+                    if (viewModel.canUndo) add(QuickCommandItem("Undo", "Revert last annotation change") { viewModel.undo() })
+                    if (viewModel.canRedo) add(QuickCommandItem("Redo", "Reapply undone annotation change") { viewModel.redo() })
+                    add(QuickCommandItem("Visual Page Organizer", "Reorder, rotate, duplicate, blank, extract & delete pages") { showOrganizer = true })
+                    add(QuickCommandItem("Split PDF", "Split by ranges or every N pages") { showSplitDialog = true })
+                    add(QuickCommandItem("Merge PDFs", "Combine multiple PDF documents") { showMergeDialog = true })
+                    add(QuickCommandItem("Add Watermark", "Diagonal or horizontal text watermark") { showWatermarkDialog = true })
+                    add(QuickCommandItem("Page Numbers / Bates", "Header or footer page numbering") { showBatesDialog = true })
+                    if (viewModel.formFields.isNotEmpty()) {
+                        add(QuickCommandItem("Fill Form Fields (${viewModel.formFields.size})", "Edit interactive AcroForm fields") { showFormFillerDialog = true })
+                    }
+                    add(QuickCommandItem("Document Properties", "View or edit PDF metadata & stats") { showMetadataDialog = true })
+                    if (viewModel.pageLinks.isNotEmpty()) {
+                        add(QuickCommandItem("Document Links (${viewModel.pageLinks.size})", "Browse, open, or copy links") { showLinksDialog = true })
+                    }
+                    add(QuickCommandItem("Extract Full Text", "View, copy, save, or share text") { viewModel.extractAllTextPreview() })
+                    add(QuickCommandItem("Export Page as PNG", "Save current page as high-DPI PNG") { viewModel.exportCurrentPagePng() })
+                    add(QuickCommandItem("Export All Pages (PNG ZIP)", "Save all pages as PNG images in ZIP") { viewModel.exportAllPagesPngZip() })
+                    add(QuickCommandItem("Print Document", "Send full document to Android Print") { viewModel.printCurrentDocument(context) })
+                    if (viewModel.pages.size > 1) {
+                        add(QuickCommandItem("Print Current Page", "Print only page ${viewModel.currentPageIndex + 1}") { viewModel.printCurrentPage(context) })
+                        add(QuickCommandItem("Print Page Range...", "Print specific pages or ranges") { showPrintRangeDialog = true })
+                    }
+                    add(QuickCommandItem("Protect PDF (AES-256)", "Encrypt copy with password & permissions") { showProtectDialog = true })
+                    add(QuickCommandItem("Save As...", "Save a copy via Storage Access Framework") { viewModel.prepareSaveAsPrompt() })
+                    add(QuickCommandItem("Share PDF", "Send document via Android Share sheet") { viewModel.shareCurrentDocument(context) })
+                    if (viewModel.sourceUri != null) {
+                        add(QuickCommandItem("Reload from Source", "Re-read document from storage URI") {
+                            if (viewModel.isDirty) showConfirmReloadDoc = true else viewModel.reloadFromSource()
+                        })
+                    }
+                }
+            }
+            CommandPaletteDialog(
+                commands = commands,
+                onDismiss = { showCommandPalette = false }
             )
         }
 
