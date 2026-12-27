@@ -1377,6 +1377,10 @@ object PdfDocumentProcessor {
             name = PDAnnotationText.NAME_COMMENT
             color = PDColor(floatArrayOf(r, g, b), PDDeviceRGB.INSTANCE)
             rectangle = PDRectangle(pt.x - 10f, pt.y - 10f, 20f, 20f)
+            if (note.reviewStatus != com.personal.pdfsuite.model.ReviewStatus.NONE) {
+                cosObject.setString(com.tom_roush.pdfbox.cos.COSName.getPDFName("State"), note.reviewStatus.label)
+                cosObject.setString(com.tom_roush.pdfbox.cos.COSName.getPDFName("StateModel"), "Review")
+            }
         }
         page.annotations.add(annot)
     }
