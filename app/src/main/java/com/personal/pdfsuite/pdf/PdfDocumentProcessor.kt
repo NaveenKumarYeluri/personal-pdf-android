@@ -21,6 +21,7 @@ import com.personal.pdfsuite.model.PageBoxesInfo
 import com.personal.pdfsuite.model.PageInfo
 import com.personal.pdfsuite.model.PageLinkHotspot
 import com.personal.pdfsuite.model.PageOperation
+import com.personal.pdfsuite.model.PageSizePreset
 import com.personal.pdfsuite.model.SanitizeOptions
 import com.personal.pdfsuite.model.ShapeAnnotationItem
 import com.personal.pdfsuite.model.ShapeType
@@ -637,6 +638,45 @@ object PdfDocumentProcessor {
             doc.save(outputFile)
         }
         return skipped
+    }
+
+    fun resizePages(
+        sourceFile: File,
+        outputFile: File,
+        preset: PageSizePreset
+    ): Int {
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { srcDoc ->
+            PDDocument().use { dstDoc ->
+                val layerUtil = com.tom_roush.pdfbox.multipdf.LayerUtility(dstDoc)
+                for (idx in 0 until srcDoc.numberOfPages) {
+                    val srcPage = srcDoc.getPage(idx)
+                    val srcBox = srcPage.cropBox ?: srcPage.mediaBox ?: PDRectangle.A4
+                    val srcW = srcBox.width.coerceAtLeast(1f)
+                    val srcH = srcBox.height.coerceAtLeast(1f)
+                    val isLandscape = srcW > srcH
+                    val targetW = if (isLandscape) preset.heightPt else preset.widthPt
+                    val targetH = if (isLandscape) preset.widthPt else preset.heightPt
+                    val newPage = PDPage(PDRectangle(targetW, targetH))
+                    newPage.rotation = srcPage.rotation
+                    dstDoc.addPage(newPage)
+                    val form = layerUtil.importPageAsForm(srcDoc, idx)
+                    val scale = min(targetW / srcW, targetH / srcH)
+                    val scaledW = srcW * scale
+                    val scaledH = srcH * scale
+                    val tx = (targetW - scaledW) * 0.5f - srcBox.lowerLeftX * scale
+                    val ty = (targetH - scaledH) * 0.5f - srcBox.lowerLeftY * scale
+                    PDPageContentStream(dstDoc, newPage).use { cs ->
+                        cs.saveGraphicsState()
+                        cs.transform(Matrix.getTranslateInstance(tx, ty))
+                        cs.transform(Matrix.getScaleInstance(scale, scale))
+                        cs.drawForm(form)
+                        cs.restoreGraphicsState()
+                    }
+                }
+                dstDoc.save(outputFile)
+                return dstDoc.numberOfPages
+            }
+        }
     }
 
     fun cropPages(

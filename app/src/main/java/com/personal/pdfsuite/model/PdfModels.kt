@@ -664,6 +664,13 @@ data class CropPagesConfig(
     val resetToMediaBox: Boolean = false
 )
 
+enum class PageSizePreset(val label: String, val widthPt: Float, val heightPt: Float) {
+    A4("A4 (210 × 297 mm)", 595.28f, 841.89f),
+    LETTER("Letter (8.5 × 11 in)", 612f, 792f),
+    LEGAL("Legal (8.5 × 14 in)", 612f, 1008f),
+    A5("A5 (148 × 210 mm)", 419.53f, 595.28f)
+}
+
 data class BatesConfig(
     val format: String = "Page {page} of {total}",
     val position: BatesPosition = BatesPosition.BOTTOM_CENTER,

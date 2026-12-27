@@ -141,6 +141,7 @@ import com.personal.pdfsuite.model.MaskBoxItem
 import com.personal.pdfsuite.model.NoteReply
 import com.personal.pdfsuite.model.PageBoxesInfo
 import com.personal.pdfsuite.model.PageLinkHotspot
+import com.personal.pdfsuite.model.PageSizePreset
 import com.personal.pdfsuite.model.ReviewStatus
 import com.personal.pdfsuite.model.SanitizeOptions
 import com.personal.pdfsuite.model.SavedSignatureEntry
@@ -506,6 +507,7 @@ fun ToolsHubBottomSheet(
     onOpenSanitize: () -> Unit = {},
     onOpenPageBoxes: () -> Unit = {},
     onOpenCropPages: () -> Unit = {},
+    onOpenResizePages: () -> Unit = {},
     onOpenMetadata: () -> Unit,
     onOpenLinks: () -> Unit = {},
     onExportCurrentPagePng: () -> Unit,
@@ -617,6 +619,9 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.CropSquare, "Crop Pages", "Trim page margins or reset CropBox to MediaBox") {
                 onDismiss(); onOpenCropPages()
+            }
+            ToolTile(Icons.Filled.GridView, "Resize / Scale Pages", "Normalize pages to A4, Letter, Legal or A5") {
+                onDismiss(); onOpenResizePages()
             }
             if (wasEncrypted) {
                 ToolTile(Icons.Filled.LockOpen, "Save Unencrypted Copy", "Export an unlocked PDF without password protection") {
@@ -2609,6 +2614,42 @@ fun SanitizeDocumentDialog(
             Button(enabled = options.hasSelection, onClick = { onSanitize(options) }) {
                 Text("Sanitize")
             }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+
+@Composable
+fun ResizePagesDialog(
+    onResize: (PageSizePreset) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var selected by remember { mutableStateOf(PageSizePreset.A4) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Resize / Scale Pages") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    "Scale all pages with aspect-fit centering (landscape orientation preserved):",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(4.dp))
+                PageSizePreset.entries.forEach { preset ->
+                    FilterChip(
+                        selected = selected == preset,
+                        onClick = { selected = preset },
+                        label = { Text(preset.label) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onResize(selected) }) { Text("Resize All Pages") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }

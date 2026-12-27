@@ -36,6 +36,7 @@ import com.personal.pdfsuite.model.PageFitMode
 import com.personal.pdfsuite.model.PageInfo
 import com.personal.pdfsuite.model.PageLinkHotspot
 import com.personal.pdfsuite.model.PageOperation
+import com.personal.pdfsuite.model.PageSizePreset
 import com.personal.pdfsuite.model.RecentDocumentEntry
 import com.personal.pdfsuite.model.SanitizeOptions
 import com.personal.pdfsuite.model.SavedSignatureEntry
@@ -1957,6 +1958,34 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 } else {
                     showMessage("Imported $matched form field${if (matched == 1) "" else "s"}.")
                 }
+            }
+        }
+    }
+
+    fun applyResizePages(preset: PageSizePreset) {
+        val currentFile = workingFile ?: return
+        if (pages.isEmpty()) return
+        viewModelScope.launch {
+            runBusy("Resizing pages to ${preset.name}...") {
+                val burned = bakePendingIfNeeded(currentFile)
+                val outFile = File(workDir, "resized_${System.nanoTime()}.pdf")
+                val count = try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.resizePages(burned, outFile, preset)
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
+                } finally {
+                    if (burned.absolutePath != currentFile.absolutePath) burned.delete()
+                }
+                reloadWorkingFile(outFile, markModified = true)
+                annotations = DocumentAnnotationState()
+                undoStack.clear()
+                redoStack.clear()
+                syncUndoFlags()
+                selectedOverlayId = null
+                showMessage("Resized $count page${if (count == 1) "" else "s"} to ${preset.label}.")
             }
         }
     }
