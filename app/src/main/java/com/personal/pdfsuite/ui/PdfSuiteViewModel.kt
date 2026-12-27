@@ -1154,11 +1154,13 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         if (current.locked) return
         fun resizeRect(r: NormRect): NormRect {
             val n = r.normalized()
+            val minRight = (n.left + 0.04f).coerceAtMost(0.99f)
+            val minBottom = (n.top + 0.025f).coerceAtMost(0.99f)
             return NormRect(
                 left = n.left,
                 top = n.top,
-                right = (n.right + dw).coerceIn(n.left + 0.04f, 0.99f),
-                bottom = (n.bottom + dh).coerceIn(n.top + 0.025f, 0.99f)
+                right = (n.right + dw).coerceIn(minRight, 0.99f),
+                bottom = (n.bottom + dh).coerceIn(minBottom, 0.99f)
             )
         }
         annotations = when (current) {
