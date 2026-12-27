@@ -10,6 +10,17 @@ enum class ThemeMode(val label: String) {
     SYSTEM("System")
 }
 
+enum class PageFitMode(val key: String, val label: String, val zoomScale: Float) {
+    FIT_WIDTH("fit_width", "Fit Width", 1.0f),
+    FIT_PAGE("fit_page", "Fit Page", 0.72f),
+    ACTUAL_SIZE("actual", "100%", 1.25f);
+
+    companion object {
+        fun fromKey(key: String?): PageFitMode =
+            entries.firstOrNull { it.key == key } ?: FIT_WIDTH
+    }
+}
+
 enum class AccentPreset(val key: String, val label: String, val colorArgb: Long) {
     CRIMSON("crimson", "Acrobat Crimson", 0xFFEA2E3F),
     ROYAL_BLUE("blue", "Royal Blue", 0xFF2563EB),

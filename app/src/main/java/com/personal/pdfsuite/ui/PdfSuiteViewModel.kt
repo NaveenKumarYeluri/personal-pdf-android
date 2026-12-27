@@ -29,6 +29,7 @@ import com.personal.pdfsuite.model.MaskBoxItem
 import com.personal.pdfsuite.model.NormPoint
 import com.personal.pdfsuite.model.NormRect
 import com.personal.pdfsuite.model.OutlineNode
+import com.personal.pdfsuite.model.PageFitMode
 import com.personal.pdfsuite.model.PageInfo
 import com.personal.pdfsuite.model.PageLinkHotspot
 import com.personal.pdfsuite.model.PageOperation
@@ -96,6 +97,11 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         private set
 
     var keepScreenOn by mutableStateOf(prefs.getBoolean("keep_screen_on", false))
+        private set
+
+    var pageFitMode by mutableStateOf(
+        PageFitMode.fromKey(prefs.getString("page_fit_mode", PageFitMode.FIT_WIDTH.key))
+    )
         private set
 
     var recentDocuments by mutableStateOf(loadRecentDocuments())
@@ -246,17 +252,26 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         prefs.edit().putBoolean("keep_screen_on", keepScreenOn).apply()
     }
 
+    fun setPageFitMode(mode: PageFitMode) {
+        pageFitMode = mode
+        prefs.edit().putString("page_fit_mode", mode.key).apply()
+        adjustZoom(mode.zoomScale)
+        showMessage("View mode: ${mode.label}")
+    }
+
     fun resetReadingPreferences() {
         themeMode = ThemeMode.LIGHT
         accentPreset = AccentPreset.CRIMSON
         nightPaperMode = false
         keepScreenOn = false
+        pageFitMode = PageFitMode.FIT_WIDTH
         zoomScale = 1f
         prefs.edit()
             .remove("theme_mode")
             .remove("accent_key")
             .remove("night_paper_mode")
             .remove("keep_screen_on")
+            .remove("page_fit_mode")
             .apply()
         showMessage("Reading preferences reset to defaults")
     }
@@ -566,7 +581,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 syncUndoFlags()
                 selectedOverlayId = null
                 currentPageIndex = 0
-                zoomScale = 1f
+                zoomScale = pageFitMode.zoomScale
                 searchMatches = emptyList()
                 activeMatchIndex = -1
                 isSearchOpen = false

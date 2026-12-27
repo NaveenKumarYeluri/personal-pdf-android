@@ -158,6 +158,7 @@ import com.personal.pdfsuite.model.MaskBoxItem
 import com.personal.pdfsuite.model.ShapeAnnotationItem
 import com.personal.pdfsuite.model.StampKind
 import com.personal.pdfsuite.model.StampOverlayItem
+import com.personal.pdfsuite.model.PageFitMode
 import com.personal.pdfsuite.model.StickyNoteItem
 import com.personal.pdfsuite.model.ThemeMode
 import com.personal.pdfsuite.model.ToolMode
@@ -2490,6 +2491,26 @@ private fun AppNavigationDrawerContent(
                         }
                         Spacer(Modifier.height(10.dp))
                         Text(
+                            "Default Page Fit",
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
+                        )
+                        Row(
+                            modifier = Modifier
+                                .padding(horizontal = 16.dp)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            PageFitMode.entries.forEach { mode ->
+                                FilterChip(
+                                    selected = viewModel.pageFitMode == mode,
+                                    onClick = { viewModel.setPageFitMode(mode) },
+                                    label = { Text(mode.label) }
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Text(
                             "Accent Color • ${viewModel.accentPreset.label}",
                             style = MaterialTheme.typography.labelLarge,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
@@ -2560,6 +2581,7 @@ private fun AppNavigationDrawerContent(
                             viewModel.accentPreset != AccentPreset.CRIMSON ||
                             viewModel.nightPaperMode ||
                             viewModel.keepScreenOn ||
+                            viewModel.pageFitMode != PageFitMode.FIT_WIDTH ||
                             viewModel.zoomScale != 1f
                         TextButton(
                             enabled = hasCustomPrefs,
