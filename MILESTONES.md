@@ -29,15 +29,15 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
 
 ## M1 — Navigation, Reading Modes & Quick Commands
 
-- [ ] **MS-001** **Quick Action / Command Palette Sheet** *(Windows `MS-001`)* — `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
+- [x] **MS-001** **Quick Action / Command Palette Sheet** *(Windows `MS-001`)* (`ef216d5`) — `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
   Mobile-friendly searchable bottom sheet / dialog to fuzzy-search and launch any tool, mode, dialog, or navigation action without hunting through tabs.
 - [ ] **MS-002** **Two-Up / Spread View Mode** *(Windows `MS-002`)* — `ui/PdfSuiteViewModel.kt`, `ui/PdfSuiteApp.kt`
   Side-by-side two-page spread viewing (ideal for tablets, foldables, and landscape) with optional Cover Page offset toggle persisted in `SharedPreferences`.
 - [ ] **MS-003** **Logical PDF Page Labels Support** *(Windows `MS-004`)* — `pdf/PdfDocumentProcessor.kt`, `ui/PdfSuiteApp.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Parse `PDPageLabels` (e.g., `i, ii, 1, 2, A-1`) and display logical labels alongside physical page numbers in `TopAppBar`, `FloatingPageZoomPill`, `PageJumpDialog`, and drawer `Pages` thumbnails.
-- [ ] **MS-004** **Page Fit Mode Persistence** *(Windows `MS-005`)* — `ui/PdfSuiteViewModel.kt`, `ui/PdfSuiteApp.kt`
+- [x] **MS-004** **Page Fit Mode Persistence** *(Windows `MS-005`)* (`1485497`) — `ui/PdfSuiteViewModel.kt`, `ui/PdfSuiteApp.kt`
   One-tap `Fit Width`, `Fit Page`, and `Actual Size (100%)` modes persisted in `SharedPreferences` and synced across orientation changes.
-- [ ] **MS-005** **Reload from Source URI** *(Windows reload-from-disk)* — `ui/PdfSuiteViewModel.kt`, `ui/PdfSuiteApp.kt`
+- [x] **MS-005** **Reload from Source URI** *(Windows reload-from-disk)* (`7017e28`) — `ui/PdfSuiteViewModel.kt`, `ui/PdfSuiteApp.kt`
   Re-read the active `sourceUri` from SAF storage (prompting if unsaved changes exist) and restore clamped page position.
 
 ## M2 — Layers, Attachments, Optimization & Safe Saving
@@ -46,7 +46,7 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
   List PDF Optional Content Groups (`PDOptionalContentProperties`), toggle visibility on/off, write updated temp copy, and re-render via `PdfRenderer`.
 - [ ] **MS-007** **Embedded File Attachments Manager** *(Windows `MS-007`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
   Inspect `EmbeddedFiles` name tree inside a PDF, extract/save via SAF `CreateDocument`, attach new files via SAF `OpenDocument`, and delete attachments.
-- [ ] **MS-008** **Sanitize Document Dialog** *(Windows `MS-008`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
+- [x] **MS-008** **Sanitize Document Dialog** *(Windows `MS-008`)* (`05c3026`) — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
   Selectively strip document metadata, JavaScript/open actions, embedded attachments, and optional annotations with a clean rewrite.
 - [ ] **MS-009** **Incremental Save Mode** *(Windows `MS-009`)* — `pdf/PdfDocumentProcessor.kt`, `ui/PdfSuiteViewModel.kt`
   Support `PDDocument.saveIncremental()` where safe so original raw bytes remain untouched, falling back cleanly to full rewrite when structural edits require it.
@@ -57,7 +57,7 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
 
 - [ ] **MS-011** **Threaded Comment Replies** *(Windows `MS-011`)* — `model/PdfModels.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
   Add reply threads (`author`, `timestamp`, `text`) to `StickyNoteItem`, displayed nested inside `StickyNoteDialog` and the drawer **Notes** tab.
-- [ ] **MS-012** **Annotation Review Status & Author/Status Filter** *(Windows `MS-012`)* — `model/PdfModels.kt`, `ui/PdfSuiteApp.kt`
+- [x] **MS-012** **Annotation Review Status & Author/Status Filter** *(Windows `MS-012`)* (`e7ba286`) — `model/PdfModels.kt`, `ui/PdfSuiteApp.kt`
   Assign review states (`None`, `Accepted`, `Rejected`, `Cancelled`, `Completed`) to annotations and extend the drawer **Notes** tab filter beyond type chips (type filter already landed in `20e58fc`).
 - [ ] **MS-013** **Explicit Annotation Appearance Streams (`/AP`)** *(Windows `MS-013`)* — `pdf/PdfDocumentProcessor.kt`
   Write explicit `/AP` appearance streams for exported sticky notes/annotations so they render faithfully in Acrobat, Chrome, and Apple Preview.
@@ -85,7 +85,7 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
   Inspect and edit field name, tooltip, default value, required/read-only flags, max length, and combo/list options.
 - [ ] **MS-022** **Interactive Form Authoring** *(Windows `MS-021`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/PdfPageCanvas.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Place new text fields, checkboxes, radio groups, dropdowns, and signature fields directly on pages.
-- [ ] **MS-023** **Reset Form & Required-Field Validation** *(Windows `MS-022`)* — `model/PdfModels.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+- [x] **MS-023** **Reset Form & Required-Field Validation** *(Windows `MS-022`)* (`1559653`) — `model/PdfModels.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   One-click reset of AcroForm fields to their PDF defaults and visual highlight for empty required fields.
 
 ## M6 — Deep Security, Redaction, Find & Replace & Digital Signatures
@@ -98,7 +98,7 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
   Detect `/Sig` fields, display signer subject, timestamp, byte-range coverage, and modification status since signing.
 - [ ] **MS-027** **Local PKCS#12 (`.pfx`) Digital Signing** *(Windows `MS-025`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Sign PDFs offline using a user-supplied `.pfx`/`.p12` certificate via SAF with visible or invisible signature field (requires BouncyCastle/PDFBox signing dependency check).
-- [ ] **MS-028** **Security & Permissions Inspector** *(Windows `MS-026`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+- [x] **MS-028** **Security & Permissions Inspector** *(Windows `MS-026`)* (`7e9ca84`) — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Display encryption scheme, key length, owner/user protection state, and permission flags (complementing existing **Save Unencrypted Copy** export).
 
 ## M7 — Compare, Local OCR & Calibrated Measurements
@@ -114,11 +114,11 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
 
 - [ ] **MS-032** **Persisted Cover Thumbnail Caching** *(Android backlog)* — `pdf/PdfRenderManager.kt`, `ui/PdfSuiteApp.kt`
   Cache small cover thumbnails in `filesDir` for instant Recent Documents card previews on the home screen.
-- [ ] **MS-033** **Home Recents Overflow Menu** *(Android backlog)* — `ui/PdfSuiteApp.kt`
-  Per-card menu on Recent Documents (`Open`, `Share` if readable, `Copy Name`, `Remove`).
-- [ ] **MS-034** **Backup / Export & Restore App Settings** *(Android backlog)* — `ui/PdfSuiteViewModel.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+- [x] **MS-033** **Home Recents Overflow Menu** *(Android backlog)* (`499a041`) — `ui/PdfSuiteApp.kt`
+  Per-card menu on Recent Documents (`Open`, `Copy Name`, `Copy URI`, `Remove`).
+- [x] **MS-034** **Backup / Export & Restore App Settings** *(Android backlog)* (`7781eca`) — `ui/PdfSuiteViewModel.kt`, `ui/PdfSuiteApp.kt`
   Export/import preferences, custom stamp labels, and search history as a local JSON file via SAF.
-- [ ] **MS-035** **Undo / Redo Action Label Feedback** *(Android backlog)* — `ui/PdfSuiteViewModel.kt`
+- [x] **MS-035** **Undo / Redo Action Label Feedback** *(Android backlog)* (`3a7885e`) — `model/PdfModels.kt`, `ui/PdfSuiteViewModel.kt`
   Include a brief label in snackbar feedback describing which annotation was undone or redone.
 - [ ] **MS-036** **In-Place Vector Text Editing & Word-Flow Mode** *(Windows signature feature — long-term)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/PdfPageCanvas.kt`
   Evaluate block-level text editing and continuous document authoring on Android; note that Windows relies on PyMuPDF `Story`/`insert_htmlbox` while Android uses PDFBox-Android (requires separate design for font metrics, subsetting, and mobile ergonomics).

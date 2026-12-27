@@ -186,7 +186,32 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `4fe6c5c` — Show blank page count (`• N blank`) in the `OrganizerDialog` header when blank pages are inserted.
 - `134b0bc` — Add unit tests for `PageOperation.displayLabel()` and `PageInfo.aspectRatio` clamping in `DocumentAnnotationStateTest.kt`.
 
-## Audited Code Areas (Up to `134b0bc`)
+### 10 Hardening Bug Fixes & 10 Milestone Features (`MS-001`, `MS-004`, `MS-005`, `MS-008`, `MS-012`, `MS-023`, `MS-028`, `MS-033`, `MS-034`, `MS-035`)
+**Bug Fixes:**
+- `c1ab261` — Clamp `overlapStart` strictly below word length in `PdfTextSearch` so `coerceIn(overlapStart + 1, wordLen)` cannot throw `IllegalArgumentException`.
+- `d4e3801` — Guard `resizeOverlayBy` `coerceIn` bounds near right/bottom page edges (`minRight`/`minBottom` capped at `0.99f`).
+- `35a2932` — Clamp `pageIndex` in `addCustomBookmark()` before formatting the default title and snackbar message.
+- `f615918` — Rethrow `CancellationException` and call `clearPendingCreateDoc()` on save fallback in `prepareSaveToSourceOrPrompt()`.
+- `3e8d481` — Call `clearPendingCreateDoc()` before overwriting `pendingSaveFileForCreateDoc` in `prepareSaveAsPrompt()`.
+- `67f7340` — Rethrow `CancellationException` and guard `FileProvider.getUriForFile()` in `shareSingleFile()`.
+- `bc57265` — Make `reloadWorkingFile()` delete temp files and throw on non-`Success` inspect results; clear `annotations`/`undoStack`/`redoStack`/`selectedOverlayId` only *after* `reloadWorkingFile()` succeeds (and finalize pending state cleanly in `writePendingFileToUri()`).
+- `cd3f337` — Deduplicate `customBookmarks` against existing `outline` when merging for save (`mergedOutlineForSave()`) so repeated saves never duplicate bookmarks while leaving `customBookmarks` intact.
+- `8efc765` — Delete any replaced `pendingPasswordFile` when opening another encrypted PDF in `loadLocalPdf()`.
+- `4cfc84d` — Guard `exportCurrentPagePng()`, `shareCurrentPagePng()`, and `exportAllPagesPngZip()` when `pages` is empty.
+
+**Features (from [MILESTONES.md](MILESTONES.md)):**
+- `3a7885e` — **`MS-035`** Show action label feedback (`"Undid: ..."`, `"Redid: ..."`) via `DocumentAnnotationState.describeDeltaFrom()`.
+- `499a041` — **`MS-033`** Add per-card overflow menu (`Open`, `Copy Name`, `Copy URI`, `Remove`) on Home Recent Documents cards.
+- `7017e28` — **`MS-005`** Add **Reload from Source** action in `TopAppBar` overflow menu with unsaved-changes confirmation dialog.
+- `1485497` — **`MS-004`** Persist default `PageFitMode` (`Fit Width`, `Fit Page`, `100%`) in `SharedPreferences` and expose chips in the drawer **Theme** tab.
+- `ef216d5` — **`MS-001`** Add searchable **Quick Commands** palette dialog (`CommandPaletteDialog`) accessible from the `TopAppBar` overflow menu.
+- `e7ba286` — **`MS-012`** Add `ReviewStatus` (`None`, `Accepted`, `Rejected`, `Cancelled`, `Completed`) to Sticky Notes with status chips in `StickyNoteDialog` and status filter chips in the drawer **Notes** tab.
+- `7e9ca84` — **`MS-028`** Add **Security & Permissions** inspector dialog (`SecurityInfoDialog`) capturing encryption filter/key length/version and `AccessPermission` flags before unlocking.
+- `1559653` — **`MS-023`** Parse AcroForm `isRequired` and PDF defaults (`COSName.DV`), highlight empty required fields, show empty-required counts, and add **Defaults** reset button in `FormFillerDialog`.
+- `7781eca` — **`MS-034`** Export and restore app settings (theme, accent, night mode, keep-screen-on, page fit mode, custom stamps, search history) as JSON via SAF.
+- `05c3026` — **`MS-008`** Add **Sanitize Document** dialog (`SanitizeDocumentDialog`) and `PdfDocumentProcessor.sanitizeDocument()` stripping metadata/XMP, JavaScript/OpenActions/AA triggers (via `COSName.removeItem`), embedded attachments, and optional annotations.
+
+## Audited Code Areas (Up to `05c3026`)
 - `ui/PdfSuiteApp.kt`: Navigation drawer close/Back/header/tabs (`Outline (N)`, `Notes (N)`), Outline search filter, Notes Show All button, `SelectedOverlayBar`, `HomeWelcomeView` recents header/actions/last-page/Clear Filter, `SearchTopPanel` (with history), `FloatingPageZoomPill`, `TopAppBar` subtitle & Redo button, pinch-zoom guard, snackbar action delivery, Add/Rename Bookmark dialogs, Clear All annotations confirmation.
 - `ui/PdfSuiteViewModel.kt`: **fully audited** core flows (`selectTool`/`selectStamp`/`selectSignatureForPlacement`, `adjustZoom`, `openLinkHotspot`, `closeDocument`, `runSearch`/`searchHistory`, `undo`/`redo`, `eraseNear`, `rotateSelectedOverlay`, `deleteSelectedOverlay`, `deleteAnnotationById`, `bringSelectedToFront`/`sendSelectedToBack`, `saveStickyNote`, `saveFloatingTextBox`, `updateSelectedOverlayProperties`, `addCustomBookmark`/`renameCustomBookmark`/`clearCustomBookmarks`, `applyPageOperations`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptAndExportPdf`, `exportCurrentPagePng`, `exportAllPagesPngZip`, `saveUnencryptedCopy`, `extractPagesAsNewPdf`, `exportCurrentPageAsPdf`, `splitDocument`, `extractAllTextPreview`, `saveExtractedTextAsTxt`, `shareExtractedText`, `shareAnnotationsSummary`, `printCurrentDocument`, `printCurrentPage`, `printPageRange`, `prepareSaveToSourceOrPrompt`, `writePendingFileToUri`, `clearPendingCreateDoc`, `triggerSaveSplitFile`, `dismissSplitResults`, `runBusy`, `loadRecentDocuments`, `clearRecentDocuments`, `getSavedLastPageForUri`, `customStampLabels`, snackbar actions).
 - `ui/components/SignatureStudioDialog.kt`: Draw tab (Undo/Redo/Clear/Save/hint), Type tab (trim/clear), Upload tab (loading state/threshold presets).
@@ -221,10 +246,10 @@ This document tracks implemented bug fixes, features, and already-audited code a
 ### Planned Features (Not Yet Added)
 > **Roadmap moved to [MILESTONES.md](MILESTONES.md)** (`MS-001`..`MS-036`, derived from `personal-pdf-windows`). Pull new `feat(...)` tasks from open `MS-XXX` items there and mirror completed commits here.
 - [ ] **Page Mirror / Flip Support** — tracked as **`MS-019`** in [MILESTONES.md](MILESTONES.md).
-- [ ] **Home Recents "Open / Share / Remove" Overflow Menu** — tracked as **`MS-033`** in [MILESTONES.md](MILESTONES.md).
+- [x] **Home Recents "Open / Copy Name / Copy URI / Remove" Overflow Menu** — shipped as **`MS-033`** (`499a041`).
 - [ ] **Document Thumbnail Caching** — tracked as **`MS-032`** in [MILESTONES.md](MILESTONES.md).
-- [ ] **Backup / Export App Settings & Saved Stamps** — tracked as **`MS-034`** in [MILESTONES.md](MILESTONES.md).
-- [ ] **Quick Annotation Undo/Redo Toast Feedback** — tracked as **`MS-035`** in [MILESTONES.md](MILESTONES.md).
+- [x] **Backup / Export App Settings & Saved Stamps** — shipped as **`MS-034`** (`7781eca`).
+- [x] **Quick Annotation Undo/Redo Toast Feedback** — shipped as **`MS-035`** (`3a7885e`).
 - [x] **Outline & Form Search Filters**: added live filter bars when 6+ items exist (`328bccb`, `51151aa`).
 - [x] **TopAppBar Redo Button**: shown when `canRedo` is true (`f495c64`).
 - [x] **Estimated Reading Time**: displayed in `MetadataDialog` via `DocumentTextStats.estimatedReadingMinutes` (`a407a3b`).
