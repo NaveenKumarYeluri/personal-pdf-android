@@ -966,33 +966,46 @@ object PdfDocumentProcessor {
         for (field in acroForm.fieldTree) {
             val name = field.fullyQualifiedName ?: continue
             val readOnly = field.isReadOnly
+            val required = (field.fieldFlags and 2) != 0
             when (field) {
-                is PDCheckBox -> out += FormFieldItem(
-                    qualifiedName = name,
-                    fieldType = "CheckBox",
-                    value = if (field.isChecked) "Yes" else "Off",
-                    isCheckBox = true,
-                    isChecked = field.isChecked,
-                    isReadOnly = readOnly
-                )
+                is PDCheckBox -> {
+                    val dv = field.cosObject.getNameAsString(com.tom_roush.pdfbox.cos.COSName.DV)
+                    val defChecked = !dv.isNullOrBlank() && !dv.equals("Off", ignoreCase = true)
+                    out += FormFieldItem(
+                        qualifiedName = name,
+                        fieldType = "CheckBox",
+                        value = if (field.isChecked) "Yes" else "Off",
+                        isCheckBox = true,
+                        isChecked = field.isChecked,
+                        isReadOnly = readOnly,
+                        isRequired = required,
+                        defaultValue = if (defChecked) "Yes" else "Off",
+                        defaultChecked = defChecked
+                    )
+                }
                 is PDTextField -> out += FormFieldItem(
                     qualifiedName = name,
                     fieldType = "Text",
                     value = field.value.orEmpty(),
-                    isReadOnly = readOnly
+                    isReadOnly = readOnly,
+                    isRequired = required,
+                    defaultValue = field.defaultValue.orEmpty()
                 )
                 is PDChoice -> out += FormFieldItem(
                     qualifiedName = name,
                     fieldType = "Choice",
                     value = field.valueAsString.orEmpty(),
                     isReadOnly = readOnly,
+                    isRequired = required,
+                    defaultValue = field.cosObject.getString(com.tom_roush.pdfbox.cos.COSName.DV).orEmpty(),
                     options = field.options ?: emptyList()
                 )
                 else -> out += FormFieldItem(
                     qualifiedName = name,
                     fieldType = field.fieldType ?: "Field",
                     value = field.valueAsString.orEmpty(),
-                    isReadOnly = readOnly
+                    isReadOnly = readOnly,
+                    isRequired = required
                 )
             }
         }

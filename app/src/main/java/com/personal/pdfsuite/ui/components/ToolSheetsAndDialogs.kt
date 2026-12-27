@@ -1378,6 +1378,16 @@ fun FormFillerDialog(
     var filterQuery by remember(fields) { mutableStateOf("") }
     val hasChanges = editable != fields
     val readOnlyCount = remember(fields) { fields.count { it.isReadOnly } }
+    val missingRequiredCount = remember(editable) {
+        editable.count { f ->
+            f.isRequired && !f.isReadOnly && if (f.isCheckBox) !f.isChecked else f.value.isBlank()
+        }
+    }
+    val canResetDefaults = remember(editable) {
+        editable.any { f ->
+            !f.isReadOnly && if (f.isCheckBox) f.isChecked != f.defaultChecked else f.value != f.defaultValue
+        }
+    }
     val filteredEntries = remember(editable, filterQuery) {
         val q = filterQuery.trim()
         editable.mapIndexedNotNull { idx, field ->
@@ -1391,11 +1401,20 @@ fun FormFillerDialog(
         },
         text = {
             Column {
-                if (readOnlyCount > 0) {
+                if (readOnlyCount > 0 || missingRequiredCount > 0) {
+                    val parts = buildList {
+                        if (readOnlyCount > 0) {
+                            add("${fields.size - readOnlyCount} editable")
+                            add("$readOnlyCount read-only")
+                        }
+                        if (missingRequiredCount > 0) {
+                            add("$missingRequiredCount required empty")
+                        }
+                    }
                     Text(
-                        text = "${fields.size - readOnlyCount} editable • $readOnlyCount read-only",
+                        text = parts.joinToString(" • "),
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = if (missingRequiredCount > 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 6.dp)
                     )
                 }
@@ -1425,6 +1444,9 @@ fun FormFillerDialog(
                 } else {
                     LazyColumn(modifier = Modifier.heightIn(max = 320.dp)) {
                         itemsIndexed(filteredEntries) { _, (idx, field) ->
+                            val isMissingReq = field.isRequired && !field.isReadOnly &&
+                                if (field.isCheckBox) !field.isChecked else field.value.isBlank()
+                            val displayName = if (field.isRequired) "${field.qualifiedName} *" else field.qualifiedName
                             if (field.isCheckBox) {
                                 Row(
                                     modifier = Modifier
@@ -1447,9 +1469,13 @@ fun FormFillerDialog(
                                         }
                                     )
                                     Text(
-                                        text = if (field.isReadOnly) "${field.qualifiedName} (Read-only)" else field.qualifiedName,
+                                        text = if (field.isReadOnly) "$displayName (Read-only)" else displayName,
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = if (field.isReadOnly) MaterialTheme.colorScheme.onSurfaceVariant else Color.Unspecified
+                                        color = when {
+                                            isMissingReq -> MaterialTheme.colorScheme.error
+                                            field.isReadOnly -> MaterialTheme.colorScheme.onSurfaceVariant
+                                            else -> Color.Unspecified
+                                        }
                                     )
                                 }
                             } else {
@@ -1461,8 +1487,13 @@ fun FormFillerDialog(
                                         }
                                     },
                                     enabled = !field.isReadOnly,
-                                    label = { Text(field.qualifiedName) },
-                                    supportingText = if (field.isReadOnly) ({ Text("Read-only field") }) else null,
+                                    isError = isMissingReq,
+                                    label = { Text(displayName) },
+                                    supportingText = when {
+                                        field.isReadOnly -> ({ Text("Read-only field") })
+                                        isMissingReq -> ({ Text("Required field") })
+                                        else -> null
+                                    },
                                     modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
                                 )
                             }
@@ -1476,6 +1507,15 @@ fun FormFillerDialog(
         },
         dismissButton = {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                if (canResetDefaults) {
+                    TextButton(onClick = {
+                        editable = editable.map { f ->
+                            if (f.isReadOnly) f
+                            else if (f.isCheckBox) f.copy(isChecked = f.defaultChecked, value = if (f.defaultChecked) "Yes" else "Off")
+                            else f.copy(value = f.defaultValue)
+                        }
+                    }) { Text("Defaults") }
+                }
                 if (hasChanges) {
                     TextButton(onClick = { editable = fields }) { Text("Reset") }
                 }

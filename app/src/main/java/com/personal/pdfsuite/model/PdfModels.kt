@@ -526,6 +526,9 @@ data class FormFieldItem(
     val isCheckBox: Boolean = false,
     val isChecked: Boolean = false,
     val isReadOnly: Boolean = false,
+    val isRequired: Boolean = false,
+    val defaultValue: String = "",
+    val defaultChecked: Boolean = false,
     val options: List<String> = emptyList()
 )
 
