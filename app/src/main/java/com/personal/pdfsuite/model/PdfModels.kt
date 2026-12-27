@@ -495,9 +495,11 @@ data class PageInfo(
     val pageIndex: Int,
     val visualWidthPt: Float,
     val visualHeightPt: Float,
-    val rotation: Int
+    val rotation: Int,
+    val pageLabel: String = ""
 ) {
     val aspectRatio: Float get() = (visualWidthPt / visualHeightPt.coerceAtLeast(1f)).coerceIn(0.2f, 5f)
+    fun displayLabel(): String = pageLabel.trim().ifEmpty { (pageIndex + 1).toString() }
 }
 
 data class TextWordBox(

@@ -450,12 +450,18 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                 if (viewModel.hasDocument && viewModel.pages.isNotEmpty()) {
                                     val pageNum = viewModel.currentPageIndex + 1
                                     val total = viewModel.pages.size
+                                    val currLabel = viewModel.pages.getOrNull(viewModel.currentPageIndex)?.displayLabel().orEmpty()
+                                    val labelPart = if (currLabel.isNotEmpty() && currLabel != pageNum.toString()) {
+                                        "Page $currLabel ($pageNum of $total)"
+                                    } else {
+                                        "Page $pageNum of $total"
+                                    }
                                     val zoomPct = (viewModel.zoomScale * 100).toInt()
                                     val subtitle = if (total > 1) {
                                         val readPct = (pageNum * 100) / total
-                                        "Page $pageNum of $total ($readPct%) • $zoomPct%"
+                                        "$labelPart ($readPct%) • $zoomPct%"
                                     } else {
-                                        "Page 1 of 1 • $zoomPct%"
+                                        "$labelPart • $zoomPct%"
                                     }
                                     Text(
                                         text = subtitle,
@@ -875,6 +881,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                     FloatingPageZoomPill(
                                         currentPage = viewModel.currentPageIndex,
                                         totalPages = viewModel.pages.size,
+                                        currentPageLabel = viewModel.pages.getOrNull(viewModel.currentPageIndex)?.displayLabel().orEmpty(),
                                         zoomScale = viewModel.zoomScale,
                                         onPrevPage = { viewModel.jumpToPage(viewModel.currentPageIndex - 1) },
                                         onNextPage = { viewModel.jumpToPage(viewModel.currentPageIndex + 1) },
@@ -2084,6 +2091,7 @@ private fun SelectedOverlayBar(
 private fun FloatingPageZoomPill(
     currentPage: Int,
     totalPages: Int,
+    currentPageLabel: String = "",
     zoomScale: Float,
     onPrevPage: () -> Unit,
     onNextPage: () -> Unit,
@@ -2113,8 +2121,13 @@ private fun FloatingPageZoomPill(
             ) {
                 Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Previous page", Modifier.size(20.dp))
             }
+            val pageText = if (currentPageLabel.isNotBlank() && currentPageLabel != (currentPage + 1).toString()) {
+                "$currentPageLabel (${currentPage + 1}/${totalPages.coerceAtLeast(1)})"
+            } else {
+                "${currentPage + 1} / ${totalPages.coerceAtLeast(1)}"
+            }
             Text(
-                text = "${currentPage + 1} / ${totalPages.coerceAtLeast(1)}",
+                text = pageText,
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
@@ -2290,8 +2303,10 @@ private fun AppNavigationDrawerContent(
                                         }
                                     }
                                     Spacer(Modifier.height(4.dp))
+                                    val pageLabel = page.displayLabel()
+                                    val physical = (page.pageIndex + 1).toString()
                                     Text(
-                                        "Page ${page.pageIndex + 1}",
+                                        if (pageLabel != physical) "Page $pageLabel ($physical)" else "Page $physical",
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal
                                     )

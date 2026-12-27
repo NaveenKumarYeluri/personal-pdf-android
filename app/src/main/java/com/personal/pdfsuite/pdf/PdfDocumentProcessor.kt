@@ -136,13 +136,18 @@ object PdfDocumentProcessor {
                     sourceFile.copyTo(unlockedTargetFile, overwrite = true)
                 }
 
+                val pageLabels = runCatching {
+                    pdDoc.documentCatalog?.pageLabels?.labelsByPageIndices
+                }.getOrNull()
                 val pages = (0 until pdDoc.numberOfPages).map { idx ->
                     val bounds = pageBoxBounds(pdDoc.getPage(idx))
+                    val rawLabel = pageLabels?.getOrNull(idx)?.trim().orEmpty()
                     PageInfo(
                         pageIndex = idx,
                         visualWidthPt = bounds.visualWidthPt,
                         visualHeightPt = bounds.visualHeightPt,
-                        rotation = bounds.normalizedRotation
+                        rotation = bounds.normalizedRotation,
+                        pageLabel = rawLabel
                     )
                 }
 
