@@ -961,7 +961,8 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         val previous = undoStack.removeAt(undoStack.lastIndex)
         redoStack += current
         annotations = previous
-        if (selectedOverlayId != null && findOverlayById(selectedOverlayId!!) == null) {
+        val selId = selectedOverlayId
+        if (selId != null && findOverlayById(selId) == null) {
             selectedOverlayId = null
         }
         syncUndoFlags()
@@ -974,7 +975,8 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         val next = redoStack.removeAt(redoStack.lastIndex)
         undoStack += current
         annotations = next
-        if (selectedOverlayId != null && findOverlayById(selectedOverlayId!!) == null) {
+        val selId = selectedOverlayId
+        if (selId != null && findOverlayById(selId) == null) {
             selectedOverlayId = null
         }
         syncUndoFlags()
@@ -1257,7 +1259,8 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             newShapes.size != annotations.shapes.size
         ) {
             pushState(annotations.copy(strokes = newStrokes, markups = newMarkups, shapes = newShapes))
-            if (selectedOverlayId != null && findOverlayById(selectedOverlayId!!) == null) {
+            val selId = selectedOverlayId
+            if (selId != null && findOverlayById(selId) == null) {
                 selectedOverlayId = null
             }
         }
