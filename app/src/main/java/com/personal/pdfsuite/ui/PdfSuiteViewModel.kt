@@ -1170,7 +1170,9 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                         }
                         try {
                             FileOutputStream(imgFile).use { out ->
-                                scaled.compress(Bitmap.CompressFormat.PNG, 95, out)
+                                check(scaled.compress(Bitmap.CompressFormat.PNG, 95, out)) {
+                                    "Unable to encode selected image."
+                                }
                             }
                         } finally {
                             scaled.recycle()
