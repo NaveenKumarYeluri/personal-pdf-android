@@ -2220,8 +2220,21 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         pendingSplitOutputs = emptyList()
     }
 
+    private fun mergedOutlineForSave(): List<OutlineNode> {
+        if (customBookmarks.isEmpty()) return outline
+        val existingKeys = outline.map { it.title.trim() to it.pageIndex }.toHashSet()
+        val additions = customBookmarks.filter { (it.title.trim() to it.pageIndex) !in existingKeys }
+        return outline + additions
+    }
+
     private suspend fun bakePendingIfNeeded(currentFile: File): File {
-        if (annotations.isEmpty && customBookmarks.isEmpty()) return currentFile
+        val pendingOutline = if (customBookmarks.isNotEmpty()) {
+            val existingKeys = outline.map { it.title.trim() to it.pageIndex }.toHashSet()
+            customBookmarks.filter { (it.title.trim() to it.pageIndex) !in existingKeys }
+        } else {
+            emptyList()
+        }
+        if (annotations.isEmpty && pendingOutline.isEmpty()) return currentFile
         val outFile = File(workDir, "baked_${System.nanoTime()}.pdf")
         try {
             withContext(Dispatchers.IO) {
@@ -2237,8 +2250,8 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 } else {
                     currentFile.copyTo(outFile, overwrite = true)
                 }
-                if (customBookmarks.isNotEmpty()) {
-                    val mergedOutline = outline + customBookmarks
+                if (pendingOutline.isNotEmpty()) {
+                    val mergedOutline = mergedOutlineForSave()
                     val outBookmarks = File(workDir, "bm_${System.nanoTime()}.pdf")
                     try {
                         PdfDocumentProcessor.saveOutlineBookmarks(outFile, outBookmarks, mergedOutline)
@@ -2257,6 +2270,8 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
 
     private suspend fun bakeFinalForSave(currentFile: File): File {
         val outFile = File(workDir, "save_${System.nanoTime()}.pdf")
+        val mergedOutline = mergedOutlineForSave()
+        val hasNewBookmarks = mergedOutline.size > outline.size
         try {
             withContext(Dispatchers.IO) {
                 if (!annotations.isEmpty) {
@@ -2271,8 +2286,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 } else {
                     currentFile.copyTo(outFile, overwrite = true)
                 }
-                if (customBookmarks.isNotEmpty()) {
-                    val mergedOutline = outline + customBookmarks
+                if (hasNewBookmarks) {
                     val outBm = File(workDir, "bm_${System.nanoTime()}.pdf")
                     try {
                         PdfDocumentProcessor.saveOutlineBookmarks(outFile, outBm, mergedOutline)
