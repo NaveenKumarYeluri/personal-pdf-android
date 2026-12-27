@@ -137,6 +137,7 @@ import com.personal.pdfsuite.model.DocumentSecurityInfo
 import com.personal.pdfsuite.model.FloatingTextItem
 import com.personal.pdfsuite.model.FormFieldItem
 import com.personal.pdfsuite.model.MaskBoxItem
+import com.personal.pdfsuite.model.NoteReply
 import com.personal.pdfsuite.model.PageLinkHotspot
 import com.personal.pdfsuite.model.ReviewStatus
 import com.personal.pdfsuite.model.SanitizeOptions
@@ -1618,13 +1619,15 @@ fun StickyNoteDialog(
     var author by remember(initial.id) { mutableStateOf(initial.author) }
     var colorArgb by remember(initial.id) { mutableLongStateOf(initial.colorArgb) }
     var reviewStatus by remember(initial.id) { mutableStateOf(initial.reviewStatus) }
+    var replies by remember(initial.id) { mutableStateOf(initial.replies) }
+    var draftReply by remember(initial.id) { mutableStateOf("") }
     val noteColors = listOf(0xFFFACC15L, 0xFF60A5FAL, 0xFF4ADE80L, 0xFFF472B6L)
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Sticky Note") },
         text = {
-            Column {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = author,
                     onValueChange = { author = it },
@@ -1666,16 +1669,77 @@ fun StickyNoteDialog(
                         )
                     }
                 }
+                Spacer(Modifier.height(10.dp))
+                HorizontalDivider()
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    if (replies.isEmpty()) "Replies" else "Replies (${replies.size})",
+                    style = MaterialTheme.typography.labelMedium
+                )
+                replies.forEach { reply ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                reply.author.ifBlank { "Note" },
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            Text(reply.text, style = MaterialTheme.typography.bodySmall)
+                        }
+                        IconButton(
+                            onClick = { replies = replies.filterNot { it.id == reply.id } },
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(Icons.Filled.Close, contentDescription = "Delete reply", modifier = Modifier.size(16.dp))
+                        }
+                    }
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    OutlinedTextField(
+                        value = draftReply,
+                        onValueChange = { draftReply = it },
+                        placeholder = { Text("Add reply...") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(
+                        enabled = draftReply.isNotBlank(),
+                        onClick = {
+                            replies = replies + NoteReply(
+                                author = author.trim().ifEmpty { "Personal PDF Suite" },
+                                text = draftReply.trim()
+                            )
+                            draftReply = ""
+                        }
+                    ) { Text("Add") }
+                }
             }
         },
         confirmButton = {
             Button(enabled = text.isNotBlank(), onClick = {
+                val finalReplies = if (draftReply.isNotBlank()) {
+                    replies + NoteReply(
+                        author = author.trim().ifEmpty { "Personal PDF Suite" },
+                        text = draftReply.trim()
+                    )
+                } else {
+                    replies
+                }
                 onSave(
                     initial.copy(
                         text = text.trim(),
                         author = author.trim(),
                         colorArgb = colorArgb,
-                        reviewStatus = reviewStatus
+                        reviewStatus = reviewStatus,
+                        replies = finalReplies
                     )
                 )
             }) { Text("Save") }

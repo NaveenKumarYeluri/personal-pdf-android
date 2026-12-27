@@ -216,6 +216,13 @@ data class TextMarkupItem(
     val opacity: Float = 0.38f
 )
 
+data class NoteReply(
+    val id: String = newItemId(),
+    val author: String = "Personal PDF Suite",
+    val text: String,
+    val timestampMs: Long = System.currentTimeMillis()
+)
+
 data class StickyNoteItem(
     override val id: String = newItemId(),
     override val pageIndex: Int,
@@ -225,6 +232,7 @@ data class StickyNoteItem(
     val author: String = "Personal PDF Suite",
     val colorArgb: Long = 0xFFFACC15,
     val reviewStatus: ReviewStatus = ReviewStatus.NONE,
+    val replies: List<NoteReply> = emptyList(),
     override val locked: Boolean = false
 ) : SelectableOverlay
 
@@ -370,10 +378,15 @@ data class DocumentAnnotationState(
         notes.forEach {
             val authorLabel = it.author.trim()
             val statusSuffix = if (it.reviewStatus != ReviewStatus.NONE) " [${it.reviewStatus.label}]" else ""
+            val replySuffix = when (it.replies.size) {
+                0 -> ""
+                1 -> " (1 reply)"
+                else -> " (${it.replies.size} replies)"
+            }
             out += AnnotationSummaryItem(
                 id = it.id,
                 pageIndex = it.pageIndex,
-                title = (if (authorLabel.isNotEmpty()) "Sticky Note ($authorLabel)" else "Sticky Note") + statusSuffix,
+                title = (if (authorLabel.isNotEmpty()) "Sticky Note ($authorLabel)" else "Sticky Note") + statusSuffix + replySuffix,
                 subtitle = it.text.ifBlank { "Empty note" },
                 selectable = true,
                 reviewStatus = it.reviewStatus
@@ -441,6 +454,10 @@ data class DocumentAnnotationState(
                     sb.appendLine("  - ${item.title}: $detail")
                 } else {
                     sb.appendLine("  - ${item.title}")
+                }
+                notes.firstOrNull { it.id == item.id }?.replies?.forEach { reply ->
+                    val rAuthor = reply.author.trim().ifEmpty { "Note" }
+                    sb.appendLine("      ↳ $rAuthor: ${reply.text}")
                 }
             }
         }
