@@ -1224,8 +1224,10 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 halfH = (halfW * pageAspect / imgAspect).coerceIn(0.03f, 0.28f)
             }
         }
-        val cx = point.x.coerceIn(halfW + 0.02f, 0.98f - halfW)
-        val cy = point.y.coerceIn(halfH + 0.02f, 0.98f - halfH)
+        val safeHalfW = halfW.coerceIn(0.03f, 0.45f)
+        val safeHalfH = halfH.coerceIn(0.03f, 0.45f)
+        val cx = point.x.coerceIn(safeHalfW + 0.02f, 0.98f - safeHalfW)
+        val cy = point.y.coerceIn(safeHalfH + 0.02f, 0.98f - safeHalfH)
         val kind = when {
             isSig -> StampKind.SIGNATURE_IMAGE
             isImg -> StampKind.IMAGE
@@ -1234,7 +1236,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         val item = StampOverlayItem(
             pageIndex = pageIndex,
             kind = kind,
-            rect = NormRect(cx - halfW, cy - halfH, cx + halfW, cy + halfH),
+            rect = NormRect(cx - safeHalfW, cy - safeHalfH, cx + safeHalfW, cy + safeHalfH),
             text = if (isSig || isImg) "" else toolOptions.activeStampText,
             colorArgb = toolOptions.activeStampColorArgb,
             fontSizePt = 18f,
