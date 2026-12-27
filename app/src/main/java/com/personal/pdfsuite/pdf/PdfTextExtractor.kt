@@ -87,6 +87,53 @@ object PdfTextSearch {
         return matches
     }
 
+    fun searchRegexPages(
+        pages: List<ExtractedPageText>,
+        pattern: Regex
+    ): List<SearchMatch> {
+        val matches = mutableListOf<SearchMatch>()
+        for (page in pages) {
+            if (page.words.isEmpty()) continue
+            val joined = StringBuilder()
+            val wordSpans = ArrayList<IntRange>(page.words.size)
+            for ((idx, word) in page.words.withIndex()) {
+                if (idx > 0) joined.append(' ')
+                val start = joined.length
+                joined.append(word.text)
+                val end = joined.length - 1
+                wordSpans += (start..end)
+            }
+            val fullText = joined.toString()
+            for (m in pattern.findAll(fullText)) {
+                val mStart = m.range.first
+                val mEnd = m.range.last
+                if (mEnd < mStart) continue
+                val hitRects = mutableListOf<NormRect>()
+                for ((i, span) in wordSpans.withIndex()) {
+                    if (span.last < mStart || span.first > mEnd) continue
+                    val word = page.words[i]
+                    val wordLen = word.text.length.coerceAtLeast(1)
+                    val overlapStart = (mStart - span.first).coerceIn(0, (wordLen - 1).coerceAtLeast(0))
+                    val overlapEnd = ((mEnd + 1) - span.first).coerceIn(overlapStart + 1, wordLen)
+                    val fStart = overlapStart.toFloat() / wordLen.toFloat()
+                    val fEnd = overlapEnd.toFloat() / wordLen.toFloat()
+                    val wRect = word.rect
+                    hitRects += NormRect(
+                        left = wRect.left + wRect.width * fStart,
+                        top = wRect.top,
+                        right = wRect.left + wRect.width * fEnd,
+                        bottom = wRect.bottom
+                    ).normalized()
+                }
+                if (hitRects.isNotEmpty()) {
+                    val snippet = extractSnippet(fullText, mStart, mEnd + 1)
+                    matches += SearchMatch(page.pageIndex, snippet, mergeLineRects(hitRects))
+                }
+            }
+        }
+        return matches
+    }
+
     fun compileSearchRegex(query: String, caseSensitive: Boolean, wholeWord: Boolean): Regex {
         val escaped = Regex.escape(query)
         val pattern = if (wholeWord && query.isNotEmpty()) {

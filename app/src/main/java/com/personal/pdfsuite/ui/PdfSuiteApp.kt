@@ -190,6 +190,7 @@ import com.personal.pdfsuite.ui.components.ProtectPdfDialog
 import com.personal.pdfsuite.ui.components.QuickCommandItem
 import com.personal.pdfsuite.ui.components.ResizePagesDialog
 import com.personal.pdfsuite.ui.components.SanitizeDocumentDialog
+import com.personal.pdfsuite.ui.components.SearchRedactDialog
 import com.personal.pdfsuite.ui.components.SecurityInfoDialog
 import com.personal.pdfsuite.ui.components.SignEditBottomSheet
 import com.personal.pdfsuite.ui.components.SignatureStudioDialog
@@ -227,6 +228,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showProtectDialog by remember { mutableStateOf(false) }
     var showSecurityInfoDialog by remember { mutableStateOf(false) }
     var showSanitizeDialog by remember { mutableStateOf(false) }
+    var showSearchRedactDialog by remember { mutableStateOf(false) }
     var showCropPagesDialog by remember { mutableStateOf(false) }
     var showResizePagesDialog by remember { mutableStateOf(false) }
     var showMetadataDialog by remember { mutableStateOf(false) }
@@ -1083,6 +1085,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenProtect = { showProtectDialog = true },
                 onOpenSecurityInfo = { showSecurityInfoDialog = true },
                 onOpenSanitize = { showSanitizeDialog = true },
+                onOpenSearchRedact = { showSearchRedactDialog = true },
                 onOpenPageBoxes = { viewModel.inspectCurrentPageBoxes() },
                 onOpenCropPages = { showCropPagesDialog = true },
                 onOpenResizePages = { showResizePagesDialog = true },
@@ -1257,6 +1260,17 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
             )
         }
 
+        if (showSearchRedactDialog) {
+            SearchRedactDialog(
+                pageTexts = viewModel.pageTexts,
+                onMarkRedactions = { found ->
+                    showSearchRedactDialog = false
+                    viewModel.markRedactionMatches(found)
+                },
+                onDismiss = { showSearchRedactDialog = false }
+            )
+        }
+
         if (showResizePagesDialog) {
             ResizePagesDialog(
                 onResize = { preset ->
@@ -1348,6 +1362,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Protect PDF (AES-256)", "Encrypt copy with password & permissions") { showProtectDialog = true })
                     add(QuickCommandItem("Security & Permissions", "Inspect encryption and permission flags") { showSecurityInfoDialog = true })
                     add(QuickCommandItem("Sanitize Document", "Strip metadata, scripts, attachments or annotations") { showSanitizeDialog = true })
+                    add(QuickCommandItem("Search & Redact Patterns", "Find emails, phones, URLs, SSNs or custom regex") { showSearchRedactDialog = true })
                     add(QuickCommandItem("Page Boxes Inspector", "Inspect MediaBox, CropBox, Bleed/Trim/Art boxes") { viewModel.inspectCurrentPageBoxes() })
                     add(QuickCommandItem("Crop Pages", "Trim margins or reset CropBox to MediaBox") { showCropPagesDialog = true })
                     add(QuickCommandItem("Resize / Scale Pages", "Normalize pages to A4, Letter, Legal or A5") { showResizePagesDialog = true })

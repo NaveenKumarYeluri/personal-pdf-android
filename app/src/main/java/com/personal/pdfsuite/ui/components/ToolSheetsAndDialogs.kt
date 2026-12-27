@@ -145,6 +145,7 @@ import com.personal.pdfsuite.model.PageSizePreset
 import com.personal.pdfsuite.model.ReviewStatus
 import com.personal.pdfsuite.model.SanitizeOptions
 import com.personal.pdfsuite.model.SavedSignatureEntry
+import com.personal.pdfsuite.model.SearchMatch
 import com.personal.pdfsuite.model.SelectableOverlay
 import com.personal.pdfsuite.model.ShapeAnnotationItem
 import com.personal.pdfsuite.model.StampKind
@@ -154,7 +155,9 @@ import com.personal.pdfsuite.model.TextBoxAlign
 import com.personal.pdfsuite.model.ToolMode
 import com.personal.pdfsuite.model.ToolOptions
 import com.personal.pdfsuite.model.WatermarkConfig
+import com.personal.pdfsuite.pdf.ExtractedPageText
 import com.personal.pdfsuite.pdf.PdfCoordinateMapper
+import com.personal.pdfsuite.pdf.PdfTextSearch
 import com.personal.pdfsuite.pdf.SplitOutputFile
 
 val ColorSwatches = listOf(
@@ -505,6 +508,7 @@ fun ToolsHubBottomSheet(
     onOpenProtect: () -> Unit,
     onOpenSecurityInfo: () -> Unit = {},
     onOpenSanitize: () -> Unit = {},
+    onOpenSearchRedact: () -> Unit = {},
     onOpenPageBoxes: () -> Unit = {},
     onOpenCropPages: () -> Unit = {},
     onOpenResizePages: () -> Unit = {},
@@ -613,6 +617,9 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.CleaningServices, "Sanitize Document", "Strip metadata, scripts/actions, attachments or annotations") {
                 onDismiss(); onOpenSanitize()
+            }
+            ToolTile(Icons.Filled.AutoFixOff, "Search & Redact Patterns", "Find emails, phones, URLs, SSNs or custom regex to redact") {
+                onDismiss(); onOpenSearchRedact()
             }
             ToolTile(Icons.Filled.CropSquare, "Page Boxes Inspector", "Inspect MediaBox, CropBox, BleedBox, TrimBox & ArtBox") {
                 onDismiss(); onOpenPageBoxes()
@@ -2613,6 +2620,97 @@ fun SanitizeDocumentDialog(
         confirmButton = {
             Button(enabled = options.hasSelection, onClick = { onSanitize(options) }) {
                 Text("Sanitize")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+
+@Composable
+fun SearchRedactDialog(
+    pageTexts: List<ExtractedPageText>,
+    onMarkRedactions: (List<SearchMatch>) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val presets = remember {
+        listOf(
+            "Emails" to """[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}""",
+            "Phones" to """(?:\+?\d{1,3}[\s.-]?)?(?:\(\d{3}\)|\d{3})[\s.-]?\d{3}[\s.-]?\d{4}""",
+            "URLs" to """https?://[^\s<>()]+""",
+            "SSN" to """\b\d{3}-\d{2}-\d{4}\b""",
+            "Cards" to """\b(?:\d{4}[-\s]?){3}\d{4}\b"""
+        )
+    }
+    var patternText by remember { mutableStateOf(presets.first().second) }
+    val regexResult = remember(patternText) {
+        if (patternText.isBlank()) null
+        else runCatching { Regex(patternText, RegexOption.IGNORE_CASE) }
+    }
+    val regexError = regexResult?.exceptionOrNull()?.message
+    val matches = remember(pageTexts, regexResult) {
+        val rx = regexResult?.getOrNull() ?: return@remember emptyList<SearchMatch>()
+        PdfTextSearch.searchRegexPages(pageTexts, rx)
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Search & Redact") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Pick a pattern preset or enter a custom regex to mark redaction boxes:",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    presets.forEach { (label, rx) ->
+                        FilterChip(
+                            selected = patternText == rx,
+                            onClick = { patternText = rx },
+                            label = { Text(label) }
+                        )
+                    }
+                }
+                OutlinedTextField(
+                    value = patternText,
+                    onValueChange = { patternText = it },
+                    label = { Text("Regex Pattern") },
+                    singleLine = true,
+                    isError = regexError != null,
+                    supportingText = if (regexError != null) ({ Text("Invalid regex") }) else null,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    if (matches.isEmpty()) "No matches found."
+                    else "${matches.size} match${if (matches.size == 1) "" else "es"} across ${matches.map { it.pageIndex }.distinct().size} page(s)",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (matches.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                if (matches.isNotEmpty()) {
+                    LazyColumn(modifier = Modifier.heightIn(max = 180.dp)) {
+                        itemsIndexed(matches.take(30)) { idx, m ->
+                            Text(
+                                "P.${m.pageIndex + 1}: ${m.snippet}",
+                                style = MaterialTheme.typography.bodySmall,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(vertical = 2.dp)
+                            )
+                            if (idx < minOf(matches.size, 30) - 1) HorizontalDivider()
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(enabled = matches.isNotEmpty(), onClick = { onMarkRedactions(matches) }) {
+                Text("Mark Redactions (${matches.size})")
             }
         },
         dismissButton = {

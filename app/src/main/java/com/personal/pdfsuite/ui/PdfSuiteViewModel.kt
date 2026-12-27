@@ -1532,6 +1532,27 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
 
     // --- Document Operations (Bake, Redact, Organize, Split, Merge, Watermark, Bates, Security, Export, Print, Share) ---
 
+    fun markRedactionMatches(matches: List<SearchMatch>) {
+        val newMasks = mutableListOf<MaskBoxItem>()
+        for (match in matches) {
+            for (r in match.rects) {
+                newMasks += MaskBoxItem(
+                    pageIndex = match.pageIndex,
+                    isRedaction = true,
+                    rect = r.normalized()
+                )
+            }
+        }
+        if (newMasks.isEmpty()) {
+            showMessage("No bounding boxes found for those matches.")
+            return
+        }
+        pushState(annotations.copy(masks = annotations.masks + newMasks))
+        val firstPage = matches.first().pageIndex
+        if (pages.isNotEmpty()) jumpToPage(firstPage)
+        showMessage("Marked ${newMasks.size} redaction box${if (newMasks.size == 1) "" else "es"}. Use Apply Redactions to burn permanently.")
+    }
+
     fun applyRedactionsPermanently() {
         val currentFile = workingFile ?: return
         if (!annotations.hasRedactions) {
