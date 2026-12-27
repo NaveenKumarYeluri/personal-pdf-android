@@ -211,7 +211,32 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `7781eca` — **`MS-034`** Export and restore app settings (theme, accent, night mode, keep-screen-on, page fit mode, custom stamps, search history) as JSON via SAF.
 - `05c3026` — **`MS-008`** Add **Sanitize Document** dialog (`SanitizeDocumentDialog`) and `PdfDocumentProcessor.sanitizeDocument()` stripping metadata/XMP, JavaScript/OpenActions/AA triggers (via `COSName.removeItem`), embedded attachments, and optional annotations.
 
-## Audited Code Areas (Up to `05c3026`)
+### CI Build Fix, 10 Bug Fixes & 10 Milestone Features (`MS-003`, `MS-011`, `MS-015`, `MS-016`, `MS-017`, `MS-020`, `MS-024`, `MS-026`, `MS-029`, `MS-032`)
+**Bug Fixes (including CI run `52187796027` fix):**
+- `4634371` — Recycle uncropped bitmap in `SignatureProcessor.renderTypedSignature()` when `cropTransparentBounds()` allocates a new bitmap.
+- `f2d09a2` — Check `scaled.compress()` return value in `PdfSuiteViewModel.prepareImageForPlacement()` so failed PNG encodes throw and clean up.
+- `e950ce1` — Remove `statusFilter!!` force-unwrap in drawer **Notes** empty state (`PdfSuiteApp.kt`).
+- `10404a2` — Remove `workingPdfFile.parentFile!!` force-unwraps in `exportPageToPng()` and `exportAllPagesToPngZip()`.
+- `d7808c9` — Recycle uncropped bitmap in `SignatureProcessor.renderDrawnSignature()` when `cropTransparentBounds()` allocates a new bitmap.
+- `f1d8d17` — Persist `StickyNoteItem.reviewStatus` via PDF `/State` and `/StateModel` (`"Review"`) dictionary entries in `addStickyNoteAnnotation()`.
+- `97cf4e2` — Remove `workingFile!!` force-unwrap in `mergePdfUris()`.
+- `18991ce` — Remove `selectedOverlayId!!` force-unwraps in `undo()`, `redo()`, and `eraseNear()`.
+- `53d20c4` — **CI fix** (`52187796027`): replace `buildList` with `mutableListOf<String>()` in `importSettingsBackup()` to resolve Kotlin 2.5 `BUILDER_INFERENCE_STUB_RECEIVER` error; also ignore blank sticky notes in `saveStickyNote()`.
+- `0ec2972` — Clamp `halfW`/`halfH` safely in `placeStampAt()` before center `coerceIn`.
+
+**Features (from [MILESTONES.md](MILESTONES.md)):**
+- `a59e8a1` — **`MS-003`** Parse `PDPageLabels` and display logical PDF page labels in `TopAppBar`, `FloatingPageZoomPill`, and drawer `Pages` thumbnails.
+- `b4587c8` — **`MS-011`** Add threaded comment replies (`NoteReply`) to `StickyNoteItem`, `StickyNoteDialog`, Notes summary titles, and exported summary reports.
+- `9eca353` — **`MS-020`** Export and import AcroForm field data as JSON via SAF (`FormFillerDialog`).
+- `0532d08` — **`MS-016`** Add **Page Boxes Inspector** dialog (`MediaBox`, `CropBox`, `BleedBox`, `TrimBox`, `ArtBox` in `pt`/`mm`/`in`).
+- `c10f374` — **`MS-015`** Add **Crop Pages** dialog with margin inputs, `18/36/72 pt` presets, Current/All scope, and **Reset Box** (`MediaBox`).
+- `b20bd16` — **`MS-017`** Add **Resize / Scale Pages** dialog normalizing pages to `A4`, `Letter`, `Legal`, or `A5` via `LayerUtility` with aspect-fit centering.
+- `be09575` — **`MS-024`** Add **Search & Redact** pattern finder dialog (`Emails`, `Phones`, `URLs`, `SSN`, `Cards`, or custom regex) calling `PdfTextSearch.searchRegexPages()`.
+- `074c895` — **`MS-026`** Add **Digital Signatures (`/Sig`)** inspector dialog showing signer, reason, location, date, contact info, handler, and byte range.
+- `84e153c` — **`MS-029`** Add **Compare Two PDFs** text diff dialog (`Same`/`Changed`/`Only in A`/`Only in B` counts, filter chips, snippets, and jump-to-page).
+- `07179cd` — **`MS-032`** Persist SHA-256-keyed cover thumbnails in `filesDir/recent_thumbs` for Home Recent Documents cards (cleaned up on remove/clear).
+
+## Audited Code Areas (Up to `07179cd`)
 - `ui/PdfSuiteApp.kt`: Navigation drawer close/Back/header/tabs (`Outline (N)`, `Notes (N)`), Outline search filter, Notes Show All button, `SelectedOverlayBar`, `HomeWelcomeView` recents header/actions/last-page/Clear Filter, `SearchTopPanel` (with history), `FloatingPageZoomPill`, `TopAppBar` subtitle & Redo button, pinch-zoom guard, snackbar action delivery, Add/Rename Bookmark dialogs, Clear All annotations confirmation.
 - `ui/PdfSuiteViewModel.kt`: **fully audited** core flows (`selectTool`/`selectStamp`/`selectSignatureForPlacement`, `adjustZoom`, `openLinkHotspot`, `closeDocument`, `runSearch`/`searchHistory`, `undo`/`redo`, `eraseNear`, `rotateSelectedOverlay`, `deleteSelectedOverlay`, `deleteAnnotationById`, `bringSelectedToFront`/`sendSelectedToBack`, `saveStickyNote`, `saveFloatingTextBox`, `updateSelectedOverlayProperties`, `addCustomBookmark`/`renameCustomBookmark`/`clearCustomBookmarks`, `applyPageOperations`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptAndExportPdf`, `exportCurrentPagePng`, `exportAllPagesPngZip`, `saveUnencryptedCopy`, `extractPagesAsNewPdf`, `exportCurrentPageAsPdf`, `splitDocument`, `extractAllTextPreview`, `saveExtractedTextAsTxt`, `shareExtractedText`, `shareAnnotationsSummary`, `printCurrentDocument`, `printCurrentPage`, `printPageRange`, `prepareSaveToSourceOrPrompt`, `writePendingFileToUri`, `clearPendingCreateDoc`, `triggerSaveSplitFile`, `dismissSplitResults`, `runBusy`, `loadRecentDocuments`, `clearRecentDocuments`, `getSavedLastPageForUri`, `customStampLabels`, snackbar actions).
 - `ui/components/SignatureStudioDialog.kt`: Draw tab (Undo/Redo/Clear/Save/hint), Type tab (trim/clear), Upload tab (loading state/threshold presets).
@@ -247,7 +272,7 @@ This document tracks implemented bug fixes, features, and already-audited code a
 > **Roadmap moved to [MILESTONES.md](MILESTONES.md)** (`MS-001`..`MS-036`, derived from `personal-pdf-windows`). Pull new `feat(...)` tasks from open `MS-XXX` items there and mirror completed commits here.
 - [ ] **Page Mirror / Flip Support** — tracked as **`MS-019`** in [MILESTONES.md](MILESTONES.md).
 - [x] **Home Recents "Open / Copy Name / Copy URI / Remove" Overflow Menu** — shipped as **`MS-033`** (`499a041`).
-- [ ] **Document Thumbnail Caching** — tracked as **`MS-032`** in [MILESTONES.md](MILESTONES.md).
+- [x] **Document Thumbnail Caching** — shipped as **`MS-032`** (`07179cd`).
 - [x] **Backup / Export App Settings & Saved Stamps** — shipped as **`MS-034`** (`7781eca`).
 - [x] **Quick Annotation Undo/Redo Toast Feedback** — shipped as **`MS-035`** (`3a7885e`).
 - [x] **Outline & Form Search Filters**: added live filter bars when 6+ items exist (`328bccb`, `51151aa`).

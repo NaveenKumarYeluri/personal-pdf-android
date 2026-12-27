@@ -33,7 +33,7 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
   Mobile-friendly searchable bottom sheet / dialog to fuzzy-search and launch any tool, mode, dialog, or navigation action without hunting through tabs.
 - [ ] **MS-002** **Two-Up / Spread View Mode** *(Windows `MS-002`)* — `ui/PdfSuiteViewModel.kt`, `ui/PdfSuiteApp.kt`
   Side-by-side two-page spread viewing (ideal for tablets, foldables, and landscape) with optional Cover Page offset toggle persisted in `SharedPreferences`.
-- [ ] **MS-003** **Logical PDF Page Labels Support** *(Windows `MS-004`)* — `pdf/PdfDocumentProcessor.kt`, `ui/PdfSuiteApp.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+- [x] **MS-003** **Logical PDF Page Labels Support** *(Windows `MS-004`)* (`a59e8a1`) — `pdf/PdfDocumentProcessor.kt`, `ui/PdfSuiteApp.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Parse `PDPageLabels` (e.g., `i, ii, 1, 2, A-1`) and display logical labels alongside physical page numbers in `TopAppBar`, `FloatingPageZoomPill`, `PageJumpDialog`, and drawer `Pages` thumbnails.
 - [x] **MS-004** **Page Fit Mode Persistence** *(Windows `MS-005`)* (`1485497`) — `ui/PdfSuiteViewModel.kt`, `ui/PdfSuiteApp.kt`
   One-tap `Fit Width`, `Fit Page`, and `Actual Size (100%)` modes persisted in `SharedPreferences` and synced across orientation changes.
@@ -55,7 +55,7 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
 
 ## M3 — Review, Threaded Comments, Outlines & Appearance Streams
 
-- [ ] **MS-011** **Threaded Comment Replies** *(Windows `MS-011`)* — `model/PdfModels.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
+- [x] **MS-011** **Threaded Comment Replies** *(Windows `MS-011`)* (`b4587c8`) — `model/PdfModels.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
   Add reply threads (`author`, `timestamp`, `text`) to `StickyNoteItem`, displayed nested inside `StickyNoteDialog` and the drawer **Notes** tab.
 - [x] **MS-012** **Annotation Review Status & Author/Status Filter** *(Windows `MS-012`)* (`e7ba286`) — `model/PdfModels.kt`, `ui/PdfSuiteApp.kt`
   Assign review states (`None`, `Accepted`, `Rejected`, `Cancelled`, `Completed`) to annotations and extend the drawer **Notes** tab filter beyond type chips (type filter already landed in `20e58fc`).
@@ -66,11 +66,11 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
 
 ## M4 — Page Geometry, Mirror & Print Production
 
-- [ ] **MS-015** **Crop Pages Tool** *(Windows `MS-015`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/components/PdfPageCanvas.kt`
+- [x] **MS-015** **Crop Pages Tool** *(Windows `MS-015`)* (`c10f374`) — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/components/PdfPageCanvas.kt`
   Interactive crop marquee and numeric margin inputs with Apply to Current / Range / All and Reset CropBox.
-- [ ] **MS-016** **Page Boxes Inspector & Editor** *(Windows `MS-016`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+- [x] **MS-016** **Page Boxes Inspector & Editor** *(Windows `MS-016`)* (`0532d08`) — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Inspect and edit `MediaBox`, `CropBox`, `BleedBox`, `TrimBox`, and `ArtBox` dimensions per page or range.
-- [ ] **MS-017** **Resize / Scale Pages** *(Windows `MS-017`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+- [x] **MS-017** **Resize / Scale Pages** *(Windows `MS-017`)* (`b20bd16`) — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Normalize mixed-size PDFs to standard sizes (A4, Letter, Legal, custom pt/mm/in) with aspect-fit scaling.
 - [ ] **MS-018** **Booklet & N-Up Imposition** *(Windows `MS-018`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Support 2-up, 4-up, and folded booklet imposition when exporting or printing PDFs.
@@ -79,7 +79,7 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
 
 ## M5 — Interactive Form Authoring & Data Exchange
 
-- [ ] **MS-020** **Form Data Import / Export (JSON / FDF / XFDF)** *(Windows `MS-019`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteViewModel.kt`
+- [x] **MS-020** **Form Data Import / Export (JSON / FDF / XFDF)** *(Windows `MS-019`)* (`9eca353`) — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteViewModel.kt`
   Export AcroForm values to JSON/FDF/XFDF via SAF and import them back into matching fields.
 - [ ] **MS-021** **Form Field Properties Inspector** *(Windows `MS-020`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Inspect and edit field name, tooltip, default value, required/read-only flags, max length, and combo/list options.
@@ -90,11 +90,11 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
 
 ## M6 — Deep Security, Redaction, Find & Replace & Digital Signatures
 
-- [ ] **MS-024** **Search-and-Redact (Pattern Finder)** *(Windows `MS-023`)* — `pdf/PdfTextExtractor.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteViewModel.kt`
+- [x] **MS-024** **Search-and-Redact (Pattern Finder)** *(Windows `MS-023`)* (`be09575`) — `pdf/PdfTextExtractor.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteViewModel.kt`
   Find all text/regex hits (e.g., emails, phone numbers, SSNs, custom regex) across pages, preview hits, mark redactions, and burn permanently.
 - [ ] **MS-025** **Find & Replace Text** *(Windows baseline `Ctrl+H`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Android adaptation for replacing matched words/phrases (via overlay whiteout+text placement or PDFBox content-stream edit where supported; note font subset limits).
-- [ ] **MS-026** **Digital Signature Inspector & Verification** *(Windows `MS-024`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+- [x] **MS-026** **Digital Signature Inspector & Verification** *(Windows `MS-024`)* (`074c895`) — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Detect `/Sig` fields, display signer subject, timestamp, byte-range coverage, and modification status since signing.
 - [ ] **MS-027** **Local PKCS#12 (`.pfx`) Digital Signing** *(Windows `MS-025`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Sign PDFs offline using a user-supplied `.pfx`/`.p12` certificate via SAF with visible or invisible signature field (requires BouncyCastle/PDFBox signing dependency check).
@@ -103,7 +103,7 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
 
 ## M7 — Compare, Local OCR & Calibrated Measurements
 
-- [ ] **MS-029** **Compare Two PDFs Dialog** *(Windows `MS-027`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+- [x] **MS-029** **Compare Two PDFs Dialog** *(Windows `MS-027`)* (`84e153c`) — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Pick a second PDF via SAF, compute text diffs and rasterized page-pair diffs, and show summary counts with jump-to-change navigation.
 - [ ] **MS-030** **Local Offline OCR** *(Windows `MS-028`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Detect scanned/image-only pages and run opt-in offline OCR (e.g., bundled Tesseract / on-device model, zero network upload) to embed a searchable invisible text layer.
@@ -112,7 +112,7 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
 
 ## M8 — Android Mobile UX, Caching & Backup
 
-- [ ] **MS-032** **Persisted Cover Thumbnail Caching** *(Android backlog)* — `pdf/PdfRenderManager.kt`, `ui/PdfSuiteApp.kt`
+- [x] **MS-032** **Persisted Cover Thumbnail Caching** *(Android backlog)* (`07179cd`) — `pdf/PdfRenderManager.kt`, `ui/PdfSuiteApp.kt`
   Cache small cover thumbnails in `filesDir` for instant Recent Documents card previews on the home screen.
 - [x] **MS-033** **Home Recents Overflow Menu** *(Android backlog)* (`499a041`) — `ui/PdfSuiteApp.kt`
   Per-card menu on Recent Documents (`Open`, `Copy Name`, `Copy URI`, `Remove`).
