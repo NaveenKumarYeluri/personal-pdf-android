@@ -15,6 +15,8 @@ import com.personal.pdfsuite.model.InkStrokeItem
 import com.personal.pdfsuite.model.MaskBoxItem
 import com.personal.pdfsuite.model.NormRect
 import com.personal.pdfsuite.model.OutlineNode
+import com.personal.pdfsuite.model.PageBoxMetrics
+import com.personal.pdfsuite.model.PageBoxesInfo
 import com.personal.pdfsuite.model.PageInfo
 import com.personal.pdfsuite.model.PageLinkHotspot
 import com.personal.pdfsuite.model.PageOperation
@@ -634,6 +636,29 @@ object PdfDocumentProcessor {
             doc.save(outputFile)
         }
         return skipped
+    }
+
+    fun inspectPageBoxes(sourceFile: File, pageIndex: Int): PageBoxesInfo {
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+            val safeIdx = pageIndex.coerceIn(0, (doc.numberOfPages - 1).coerceAtLeast(0))
+            val page = doc.getPage(safeIdx)
+            fun toMetrics(name: String, rect: PDRectangle?): PageBoxMetrics? = rect?.let {
+                PageBoxMetrics(
+                    name = name,
+                    widthPt = it.width,
+                    heightPt = it.height,
+                    lowerLeftX = it.lowerLeftX,
+                    lowerLeftY = it.lowerLeftY
+                )
+            }
+            val list = mutableListOf<PageBoxMetrics>()
+            toMetrics("MediaBox", page.mediaBox)?.let { list += it }
+            toMetrics("CropBox", page.cropBox)?.let { list += it }
+            toMetrics("BleedBox", page.bleedBox)?.let { list += it }
+            toMetrics("TrimBox", page.trimBox)?.let { list += it }
+            toMetrics("ArtBox", page.artBox)?.let { list += it }
+            return PageBoxesInfo(pageIndex = safeIdx, rotationDeg = page.rotation, boxes = list)
+        }
     }
 
     fun sanitizeDocument(

@@ -138,6 +138,7 @@ import com.personal.pdfsuite.model.FloatingTextItem
 import com.personal.pdfsuite.model.FormFieldItem
 import com.personal.pdfsuite.model.MaskBoxItem
 import com.personal.pdfsuite.model.NoteReply
+import com.personal.pdfsuite.model.PageBoxesInfo
 import com.personal.pdfsuite.model.PageLinkHotspot
 import com.personal.pdfsuite.model.ReviewStatus
 import com.personal.pdfsuite.model.SanitizeOptions
@@ -502,6 +503,7 @@ fun ToolsHubBottomSheet(
     onOpenProtect: () -> Unit,
     onOpenSecurityInfo: () -> Unit = {},
     onOpenSanitize: () -> Unit = {},
+    onOpenPageBoxes: () -> Unit = {},
     onOpenMetadata: () -> Unit,
     onOpenLinks: () -> Unit = {},
     onExportCurrentPagePng: () -> Unit,
@@ -607,6 +609,9 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.CleaningServices, "Sanitize Document", "Strip metadata, scripts/actions, attachments or annotations") {
                 onDismiss(); onOpenSanitize()
+            }
+            ToolTile(Icons.Filled.CropSquare, "Page Boxes Inspector", "Inspect MediaBox, CropBox, BleedBox, TrimBox & ArtBox") {
+                onDismiss(); onOpenPageBoxes()
             }
             if (wasEncrypted) {
                 ToolTile(Icons.Filled.LockOpen, "Save Unencrypted Copy", "Export an unlocked PDF without password protection") {
@@ -2602,6 +2607,59 @@ fun SanitizeDocumentDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+
+@Composable
+fun PageBoxesDialog(
+    info: PageBoxesInfo,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Page ${info.pageIndex + 1} Boxes") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    "Rotation: ${info.rotationDeg}° • Dimensions in pt / mm / in",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                HorizontalDivider()
+                info.boxes.forEach { box ->
+                    val wMm = box.widthPt * 25.4f / 72f
+                    val hMm = box.heightPt * 25.4f / 72f
+                    val wIn = box.widthPt / 72f
+                    val hIn = box.heightPt / 72f
+                    Column {
+                        Text(box.name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            String.format(
+                                java.util.Locale.US,
+                                "%.1f × %.1f pt (%.1f × %.1f mm • %.2f × %.2f in)",
+                                box.widthPt, box.heightPt, wMm, hMm, wIn, hIn
+                            ),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                        Text(
+                            String.format(
+                                java.util.Locale.US,
+                                "Origin: (%.1f, %.1f) pt",
+                                box.lowerLeftX, box.lowerLeftY
+                            ),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Close") }
         }
     )
 }

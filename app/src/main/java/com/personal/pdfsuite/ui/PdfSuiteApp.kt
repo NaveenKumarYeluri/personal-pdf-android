@@ -180,6 +180,7 @@ import com.personal.pdfsuite.ui.components.MergeDialog
 import com.personal.pdfsuite.ui.components.MetadataDialog
 import com.personal.pdfsuite.ui.components.OrganizerDialog
 import com.personal.pdfsuite.ui.components.OverlayPropertiesDialog
+import com.personal.pdfsuite.ui.components.PageBoxesDialog
 import com.personal.pdfsuite.ui.components.PageJumpDialog
 import com.personal.pdfsuite.ui.components.PasswordUnlockDialog
 import com.personal.pdfsuite.ui.components.PdfPageCanvas
@@ -1078,6 +1079,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenProtect = { showProtectDialog = true },
                 onOpenSecurityInfo = { showSecurityInfoDialog = true },
                 onOpenSanitize = { showSanitizeDialog = true },
+                onOpenPageBoxes = { viewModel.inspectCurrentPageBoxes() },
                 onOpenMetadata = { showMetadataDialog = true },
                 onOpenLinks = { showLinksDialog = true },
                 onExportCurrentPagePng = { viewModel.exportCurrentPagePng() },
@@ -1242,6 +1244,13 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
             )
         }
 
+        viewModel.pageBoxesPreview?.let { info ->
+            PageBoxesDialog(
+                info = info,
+                onDismiss = { viewModel.pageBoxesPreview = null }
+            )
+        }
+
         if (showSanitizeDialog) {
             SanitizeDocumentDialog(
                 onSanitize = { opts ->
@@ -1311,6 +1320,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Protect PDF (AES-256)", "Encrypt copy with password & permissions") { showProtectDialog = true })
                     add(QuickCommandItem("Security & Permissions", "Inspect encryption and permission flags") { showSecurityInfoDialog = true })
                     add(QuickCommandItem("Sanitize Document", "Strip metadata, scripts, attachments or annotations") { showSanitizeDialog = true })
+                    add(QuickCommandItem("Page Boxes Inspector", "Inspect MediaBox, CropBox, Bleed/Trim/Art boxes") { viewModel.inspectCurrentPageBoxes() })
                     add(QuickCommandItem("Save As...", "Save a copy via Storage Access Framework") { viewModel.prepareSaveAsPrompt() })
                     add(QuickCommandItem("Share PDF", "Send document via Android Share sheet") { viewModel.shareCurrentDocument(context) })
                     if (viewModel.sourceUri != null) {

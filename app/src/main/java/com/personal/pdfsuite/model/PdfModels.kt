@@ -519,6 +519,20 @@ data class PageInfo(
     fun displayLabel(): String = pageLabel.trim().ifEmpty { (pageIndex + 1).toString() }
 }
 
+data class PageBoxMetrics(
+    val name: String,
+    val widthPt: Float,
+    val heightPt: Float,
+    val lowerLeftX: Float,
+    val lowerLeftY: Float
+)
+
+data class PageBoxesInfo(
+    val pageIndex: Int,
+    val rotationDeg: Int,
+    val boxes: List<PageBoxMetrics>
+)
+
 data class TextWordBox(
     val text: String,
     val rect: NormRect

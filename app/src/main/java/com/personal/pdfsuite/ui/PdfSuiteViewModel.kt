@@ -30,6 +30,7 @@ import com.personal.pdfsuite.model.MaskBoxItem
 import com.personal.pdfsuite.model.NormPoint
 import com.personal.pdfsuite.model.NormRect
 import com.personal.pdfsuite.model.OutlineNode
+import com.personal.pdfsuite.model.PageBoxesInfo
 import com.personal.pdfsuite.model.PageFitMode
 import com.personal.pdfsuite.model.PageInfo
 import com.personal.pdfsuite.model.PageLinkHotspot
@@ -211,6 +212,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     // Pending split/extracted PDFs awaiting user save or share
     var pendingSplitOutputs by mutableStateOf<List<SplitOutputFile>>(emptyList())
     var extractedTextPreview by mutableStateOf<String?>(null)
+    var pageBoxesPreview by mutableStateOf<PageBoxesInfo?>(null)
 
     // Pending document action needing user SAF CreateDocument destination
     var pendingSaveFileForCreateDoc by mutableStateOf<File?>(null)
@@ -1954,6 +1956,20 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 } else {
                     showMessage("Imported $matched form field${if (matched == 1) "" else "s"}.")
                 }
+            }
+        }
+    }
+
+    fun inspectCurrentPageBoxes() {
+        val currentFile = workingFile ?: return
+        if (pages.isEmpty()) return
+        val pageIdx = currentPageIndex.coerceIn(0, pages.lastIndex)
+        viewModelScope.launch {
+            runBusy("Inspecting page boxes...") {
+                val info = withContext(Dispatchers.IO) {
+                    PdfDocumentProcessor.inspectPageBoxes(currentFile, pageIdx)
+                }
+                pageBoxesPreview = info
             }
         }
     }
