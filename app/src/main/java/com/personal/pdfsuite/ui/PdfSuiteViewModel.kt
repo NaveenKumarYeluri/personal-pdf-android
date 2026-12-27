@@ -267,7 +267,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         prefs.edit().putBoolean("keep_screen_on", keepScreenOn).apply()
     }
 
-    fun setPageFitMode(mode: PageFitMode) {
+    fun updatePageFitMode(mode: PageFitMode) {
         pageFitMode = mode
         prefs.edit().putString("page_fit_mode", mode.key).apply()
         adjustZoom(mode.zoomScale)

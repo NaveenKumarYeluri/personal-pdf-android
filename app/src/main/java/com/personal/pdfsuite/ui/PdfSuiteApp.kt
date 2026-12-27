@@ -1362,9 +1362,9 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Bookmark This Page", "Add a custom bookmark on page ${viewModel.currentPageIndex + 1}") { showBookmarkPrompt = true })
                     add(QuickCommandItem("Fullscreen Reader", "Hide bars for distraction-free reading") { enterFullscreen() })
                     add(QuickCommandItem(if (viewModel.nightPaperMode) "Standard Paper Mode" else "Night Paper Mode", "Toggle inverted dark reading paper") { viewModel.toggleNightPaperMode() })
-                    add(QuickCommandItem("Fit Width", "Default zoom to page width") { viewModel.setPageFitMode(PageFitMode.FIT_WIDTH) })
-                    add(QuickCommandItem("Fit Page", "Zoom out to see full page height") { viewModel.setPageFitMode(PageFitMode.FIT_PAGE) })
-                    add(QuickCommandItem("Actual Size (100%)", "Set reading scale to 125%") { viewModel.setPageFitMode(PageFitMode.ACTUAL_SIZE) })
+                    add(QuickCommandItem("Fit Width", "Default zoom to page width") { viewModel.updatePageFitMode(PageFitMode.FIT_WIDTH) })
+                    add(QuickCommandItem("Fit Page", "Zoom out to see full page height") { viewModel.updatePageFitMode(PageFitMode.FIT_PAGE) })
+                    add(QuickCommandItem("Actual Size (100%)", "Set reading scale to 125%") { viewModel.updatePageFitMode(PageFitMode.ACTUAL_SIZE) })
                     if (viewModel.canUndo) add(QuickCommandItem("Undo", "Revert last annotation change") { viewModel.undo() })
                     if (viewModel.canRedo) add(QuickCommandItem("Redo", "Reapply undone annotation change") { viewModel.redo() })
                     add(QuickCommandItem("Visual Page Organizer", "Reorder, rotate, duplicate, blank, extract & delete pages") { showOrganizer = true })
@@ -2786,7 +2786,7 @@ private fun AppNavigationDrawerContent(
                             PageFitMode.entries.forEach { mode ->
                                 FilterChip(
                                     selected = viewModel.pageFitMode == mode,
-                                    onClick = { viewModel.setPageFitMode(mode) },
+                                    onClick = { viewModel.updatePageFitMode(mode) },
                                     label = { Text(mode.label) }
                                 )
                             }
