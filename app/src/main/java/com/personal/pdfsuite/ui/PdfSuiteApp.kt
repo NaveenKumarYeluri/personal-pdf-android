@@ -2562,8 +2562,9 @@ private fun AppNavigationDrawerContent(
                         } else if (filteredItems.isEmpty()) {
                             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                    val activeStatus = statusFilter
                                     Text(
-                                        if (statusFilter != null) "No items with status ${statusFilter!!.label}."
+                                        if (activeStatus != null) "No items with status ${activeStatus.label}."
                                         else "No $noteFilter items on this document.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
