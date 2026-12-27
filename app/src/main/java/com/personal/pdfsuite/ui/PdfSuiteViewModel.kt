@@ -89,6 +89,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     private val prefs = appContext.getSharedPreferences("pdf_suite_prefs", Context.MODE_PRIVATE)
     private val renderManager = PdfRenderManager()
     private val workDir = File(appContext.cacheDir, "pdf_work").apply { mkdirs() }
+    private val thumbsDir = File(appContext.filesDir, "recent_thumbs").apply { mkdirs() }
 
     // Theme & Preferences
     var themeMode by mutableStateOf(
@@ -606,6 +607,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
 
                 if (originUri != null) {
                     recordRecentDocument(originUri.toString(), docName, inspect.metadata.fileSizeBytes)
+                    cacheRecentCoverThumbnail(originUri.toString(), inspect.unlockedWorkingFile)
                     val savedPage = getSavedLastPage(originUri.toString())
                     if (savedPage in 1..mergedPages.lastIndex) {
                         jumpToPage(savedPage)
@@ -2839,11 +2841,52 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    private fun recentThumbFile(uriStr: String): File {
+        val digest = java.security.MessageDigest.getInstance("SHA-256").digest(uriStr.toByteArray(Charsets.UTF_8))
+        val hex = digest.take(16).joinToString("") { "%02x".format(it) }
+        return File(thumbsDir, "thumb_$hex.png")
+    }
+
+    private fun cacheRecentCoverThumbnail(uriStr: String, pdfFile: File) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val outFile = recentThumbFile(uriStr)
+            try {
+                thumbsDir.mkdirs()
+                val bmp = PdfRenderManager.renderSinglePageSync(pdfFile, 0, targetWidthPx = 180)
+                try {
+                    FileOutputStream(outFile).use { out ->
+                        if (!bmp.compress(Bitmap.CompressFormat.PNG, 90, out)) {
+                            outFile.delete()
+                        }
+                    }
+                } finally {
+                    bmp.recycle()
+                }
+            } catch (_: Throwable) {
+                outFile.delete()
+            }
+        }
+    }
+
+    suspend fun loadRecentCoverThumbnail(uriStr: String): Bitmap? = withContext(Dispatchers.IO) {
+        val f = recentThumbFile(uriStr)
+        if (!f.isFile || f.length() <= 0L) return@withContext null
+        try {
+            BitmapFactory.decodeFile(f.absolutePath)
+        } catch (_: Throwable) {
+            null
+        }
+    }
+
     fun removeRecentDocument(uriStr: String) {
         val updated = recentDocuments.filterNot { it.uriString == uriStr }
         recentDocuments = updated
         persistRecentDocuments(updated)
         removeSavedLastPage(uriStr)
+        try {
+            recentThumbFile(uriStr).delete()
+        } catch (_: Exception) {
+        }
     }
 
     fun clearRecentDocuments() {
@@ -2853,6 +2896,10 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             .remove("recent_docs_json")
             .remove("last_pages_json")
             .apply()
+        try {
+            thumbsDir.listFiles()?.forEach { it.delete() }
+        } catch (_: Exception) {
+        }
         if (count > 0) {
             showMessage("Cleared $count recent document${if (count == 1) "" else "s"}")
         }

@@ -708,6 +708,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                         HomeWelcomeView(
                             recentDocs = viewModel.recentDocuments,
                             getLastPage0 = { entry -> viewModel.getSavedLastPageForUri(entry.uriString) },
+                            loadCoverThumb = { uriStr -> viewModel.loadRecentCoverThumbnail(uriStr) },
                             onOpenPdf = { openDocLauncher.launch(arrayOf("application/pdf")) },
                             onCreateBlank = { viewModel.createBlankDocument() },
                             onLoadSample = { viewModel.loadSampleDocument() },
@@ -1659,6 +1660,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
 private fun HomeWelcomeView(
     recentDocs: List<com.personal.pdfsuite.model.RecentDocumentEntry>,
     getLastPage0: (com.personal.pdfsuite.model.RecentDocumentEntry) -> Int = { 0 },
+    loadCoverThumb: suspend (String) -> Bitmap? = { null },
     onOpenPdf: () -> Unit,
     onCreateBlank: () -> Unit,
     onLoadSample: () -> Unit,
@@ -1819,7 +1821,28 @@ private fun HomeWelcomeView(
                                     Text("$sizeLabel$pagePart • ${dateFmt.format(Date(entry.lastOpenedMs))}")
                                 },
                                 leadingContent = {
-                                    Icon(Icons.Filled.Description, null, tint = MaterialTheme.colorScheme.primary)
+                                    var cover by remember(entry.uriString) { mutableStateOf<ImageBitmap?>(null) }
+                                    LaunchedEffect(entry.uriString) {
+                                        cover = loadCoverThumb(entry.uriString)?.asImageBitmap()
+                                    }
+                                    val bmp = cover
+                                    if (bmp != null) {
+                                        Box(
+                                            modifier = Modifier
+                                                .size(width = 34.dp, height = 44.dp)
+                                                .clip(RoundedCornerShape(4.dp))
+                                                .background(Color.White)
+                                        ) {
+                                            Image(
+                                                bitmap = bmp,
+                                                contentDescription = entry.displayName,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxSize()
+                                            )
+                                        }
+                                    } else {
+                                        Icon(Icons.Filled.Description, null, tint = MaterialTheme.colorScheme.primary)
+                                    }
                                 },
                                 trailingContent = {
                                     var showMenu by remember(entry.uriString) { mutableStateOf(false) }
