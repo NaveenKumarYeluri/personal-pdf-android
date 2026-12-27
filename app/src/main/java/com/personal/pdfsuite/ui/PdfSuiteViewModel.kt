@@ -1901,25 +1901,31 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             runBusy("Saving PDF...") {
                 val outFile = bakeFinalForSave(currentFile)
-                val wrote = withContext(Dispatchers.IO) {
-                    runCatching {
+                val wrote = try {
+                    withContext(Dispatchers.IO) {
                         val stream = appContext.contentResolver.openOutputStream(targetUri, "wt")
-                            ?: return@runCatching false
+                            ?: return@withContext false
                         stream.use { out ->
                             FileInputStream(outFile).use { input -> input.copyTo(out) }
                         }
                         true
-                    }.getOrDefault(false)
+                    }
+                } catch (ce: CancellationException) {
+                    outFile.delete()
+                    throw ce
+                } catch (_: Throwable) {
+                    false
                 }
                 if (wrote) {
+                    reloadWorkingFile(outFile, markModified = false)
                     annotations = DocumentAnnotationState()
                     undoStack.clear()
                     redoStack.clear()
                     syncUndoFlags()
                     selectedOverlayId = null
-                    reloadWorkingFile(outFile, markModified = false)
                     showMessage("Saved changes to $displayName")
                 } else {
+                    clearPendingCreateDoc()
                     pendingSaveUpdatesCurrentDoc = true
                     pendingSaveFileForCreateDoc = outFile
                     pendingCreateDocMime = "application/pdf"
