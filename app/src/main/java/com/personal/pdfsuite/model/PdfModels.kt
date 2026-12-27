@@ -683,6 +683,31 @@ data class DigitalSignatureInfo(
     val byteRangeSummary: String
 )
 
+enum class PageDiffStatus(val label: String) {
+    IDENTICAL("Same"),
+    CHANGED("Changed"),
+    ADDED("Only in B"),
+    REMOVED("Only in A")
+}
+
+data class ComparePageDiff(
+    val pageIndex: Int,
+    val status: PageDiffStatus,
+    val previewA: String,
+    val previewB: String
+)
+
+data class CompareDiffReport(
+    val otherName: String,
+    val currentPageCount: Int,
+    val otherPageCount: Int,
+    val identicalCount: Int,
+    val changedCount: Int,
+    val addedCount: Int,
+    val removedCount: Int,
+    val diffs: List<ComparePageDiff>
+)
+
 data class BatesConfig(
     val format: String = "Page {page} of {total}",
     val position: BatesPosition = BatesPosition.BOTTOM_CENTER,

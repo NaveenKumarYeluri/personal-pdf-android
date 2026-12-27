@@ -20,6 +20,8 @@ import androidx.lifecycle.viewModelScope
 import com.personal.pdfsuite.model.AccentPreset
 import com.personal.pdfsuite.model.BatesConfig
 import com.personal.pdfsuite.model.BottomNavTab
+import com.personal.pdfsuite.model.CompareDiffReport
+import com.personal.pdfsuite.model.ComparePageDiff
 import com.personal.pdfsuite.model.CropPagesConfig
 import com.personal.pdfsuite.model.DigitalSignatureInfo
 import com.personal.pdfsuite.model.DocumentAnnotationState
@@ -33,6 +35,7 @@ import com.personal.pdfsuite.model.NormPoint
 import com.personal.pdfsuite.model.NormRect
 import com.personal.pdfsuite.model.OutlineNode
 import com.personal.pdfsuite.model.PageBoxesInfo
+import com.personal.pdfsuite.model.PageDiffStatus
 import com.personal.pdfsuite.model.PageFitMode
 import com.personal.pdfsuite.model.PageInfo
 import com.personal.pdfsuite.model.PageLinkHotspot
@@ -217,6 +220,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     var extractedTextPreview by mutableStateOf<String?>(null)
     var pageBoxesPreview by mutableStateOf<PageBoxesInfo?>(null)
     var digitalSignaturesPreview by mutableStateOf<List<DigitalSignatureInfo>?>(null)
+    var compareReport by mutableStateOf<CompareDiffReport?>(null)
 
     // Pending document action needing user SAF CreateDocument destination
     var pendingSaveFileForCreateDoc by mutableStateOf<File?>(null)
@@ -2040,6 +2044,64 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 showMessage(
                     if (config.resetToMediaBox) "Reset crop box on $count page${if (count == 1) "" else "s"}."
                     else "Cropped $count page${if (count == 1) "" else "s"}."
+                )
+            }
+        }
+    }
+
+    fun compareWithPdfUri(uri: Uri) {
+        if (!hasDocument) return
+        val otherName = resolveDisplayName(uri) ?: "Second.pdf"
+        viewModelScope.launch {
+            runBusy("Comparing with $otherName...") {
+                val otherFile = File(workDir, "cmp_${System.nanoTime()}.pdf")
+                val otherPages = try {
+                    withContext(Dispatchers.IO) {
+                        appContext.contentResolver.openInputStream(uri)?.use { input ->
+                            FileOutputStream(otherFile).use { out -> input.copyTo(out) }
+                        } ?: throw IllegalStateException("Unable to read comparison PDF.")
+                        com.tom_roush.pdfbox.pdmodel.PDDocument.load(
+                            otherFile,
+                            com.tom_roush.pdfbox.io.MemoryUsageSetting.setupTempFileOnly()
+                        ).use { doc ->
+                            PdfTextExtractor.extractAllPages(doc)
+                        }
+                    }
+                } finally {
+                    otherFile.delete()
+                }
+                val ws = Regex("""\s+""")
+                val maxLen = maxOf(pageTexts.size, otherPages.size)
+                val diffs = mutableListOf<ComparePageDiff>()
+                var same = 0
+                var changed = 0
+                var added = 0
+                var removed = 0
+                for (idx in 0 until maxLen) {
+                    val a = pageTexts.getOrNull(idx)?.plainText?.trim()?.replace(ws, " ")
+                    val b = otherPages.getOrNull(idx)?.plainText?.trim()?.replace(ws, " ")
+                    val status = when {
+                        a == null -> { added++; PageDiffStatus.ADDED }
+                        b == null -> { removed++; PageDiffStatus.REMOVED }
+                        a == b -> { same++; PageDiffStatus.IDENTICAL }
+                        else -> { changed++; PageDiffStatus.CHANGED }
+                    }
+                    diffs += ComparePageDiff(
+                        pageIndex = idx,
+                        status = status,
+                        previewA = a.orEmpty().take(120),
+                        previewB = b.orEmpty().take(120)
+                    )
+                }
+                compareReport = CompareDiffReport(
+                    otherName = otherName,
+                    currentPageCount = pageTexts.size,
+                    otherPageCount = otherPages.size,
+                    identicalCount = same,
+                    changedCount = changed,
+                    addedCount = added,
+                    removedCount = removed,
+                    diffs = diffs
                 )
             }
         }

@@ -132,6 +132,7 @@ import androidx.compose.ui.unit.dp
 import com.personal.pdfsuite.R
 import com.personal.pdfsuite.model.BatesConfig
 import com.personal.pdfsuite.model.BatesPosition
+import com.personal.pdfsuite.model.CompareDiffReport
 import com.personal.pdfsuite.model.CropPagesConfig
 import com.personal.pdfsuite.model.DigitalSignatureInfo
 import com.personal.pdfsuite.model.DocumentMetadata
@@ -141,6 +142,7 @@ import com.personal.pdfsuite.model.FormFieldItem
 import com.personal.pdfsuite.model.MaskBoxItem
 import com.personal.pdfsuite.model.NoteReply
 import com.personal.pdfsuite.model.PageBoxesInfo
+import com.personal.pdfsuite.model.PageDiffStatus
 import com.personal.pdfsuite.model.PageLinkHotspot
 import com.personal.pdfsuite.model.PageSizePreset
 import com.personal.pdfsuite.model.ReviewStatus
@@ -511,6 +513,7 @@ fun ToolsHubBottomSheet(
     onOpenDigitalSignatures: () -> Unit = {},
     onOpenSanitize: () -> Unit = {},
     onOpenSearchRedact: () -> Unit = {},
+    onOpenCompare: () -> Unit = {},
     onOpenPageBoxes: () -> Unit = {},
     onOpenCropPages: () -> Unit = {},
     onOpenResizePages: () -> Unit = {},
@@ -625,6 +628,9 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.AutoFixOff, "Search & Redact Patterns", "Find emails, phones, URLs, SSNs or custom regex to redact") {
                 onDismiss(); onOpenSearchRedact()
+            }
+            ToolTile(Icons.Filled.TextSnippet, "Compare with Another PDF", "Page-by-page text diff summary against a second PDF") {
+                onDismiss(); onOpenCompare()
             }
             ToolTile(Icons.Filled.CropSquare, "Page Boxes Inspector", "Inspect MediaBox, CropBox, BleedBox, TrimBox & ArtBox") {
                 onDismiss(); onOpenPageBoxes()
@@ -2873,6 +2879,100 @@ fun CropPagesDialog(
                 ) { Text("Reset Box") }
                 TextButton(onClick = onDismiss) { Text("Cancel") }
             }
+        }
+    )
+}
+
+@Composable
+fun ComparePdfsDialog(
+    report: CompareDiffReport,
+    onJumpToPage: (Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var changesOnly by remember(report) { mutableStateOf(report.changedCount + report.addedCount + report.removedCount > 0) }
+    val visibleDiffs = remember(report, changesOnly) {
+        if (changesOnly) report.diffs.filter { it.status != PageDiffStatus.IDENTICAL } else report.diffs
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Compare PDFs") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    "vs ${report.otherName} (${report.currentPageCount} vs ${report.otherPageCount} pages)",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    "${report.identicalCount} same • ${report.changedCount} changed • ${report.addedCount} added • ${report.removedCount} removed",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(
+                        selected = changesOnly,
+                        onClick = { changesOnly = true },
+                        label = { Text("Differences") }
+                    )
+                    FilterChip(
+                        selected = !changesOnly,
+                        onClick = { changesOnly = false },
+                        label = { Text("All Pages") }
+                    )
+                }
+                HorizontalDivider()
+                if (visibleDiffs.isEmpty()) {
+                    Text(
+                        "No text differences found across compared pages.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                } else {
+                    LazyColumn(modifier = Modifier.heightIn(max = 260.dp)) {
+                        itemsIndexed(visibleDiffs) { idx, d ->
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable(enabled = d.pageIndex < report.currentPageCount) {
+                                        onJumpToPage(d.pageIndex)
+                                        onDismiss()
+                                    }
+                                    .padding(vertical = 4.dp)
+                            ) {
+                                Text(
+                                    "Page ${d.pageIndex + 1} • ${d.status.label}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (d.status == PageDiffStatus.IDENTICAL) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
+                                )
+                                if (d.status == PageDiffStatus.CHANGED || d.status == PageDiffStatus.REMOVED) {
+                                    Text(
+                                        "A: ${d.previewA.ifBlank { "(empty)" }}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                if (d.status == PageDiffStatus.CHANGED || d.status == PageDiffStatus.ADDED) {
+                                    Text(
+                                        "B: ${d.previewB.ifBlank { "(empty)" }}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            if (idx < visibleDiffs.lastIndex) HorizontalDivider()
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Close") }
         }
     )
 }

@@ -168,6 +168,7 @@ import com.personal.pdfsuite.ui.components.AnnotateBottomSheet
 import com.personal.pdfsuite.ui.components.AppLogoBadge
 import com.personal.pdfsuite.ui.components.BatesDialog
 import com.personal.pdfsuite.ui.components.CommandPaletteDialog
+import com.personal.pdfsuite.ui.components.ComparePdfsDialog
 import com.personal.pdfsuite.ui.components.ConfirmCloseDocumentDialog
 import com.personal.pdfsuite.ui.components.ConfirmDeletePageDialog
 import com.personal.pdfsuite.ui.components.ConfirmRedactionDialog
@@ -281,6 +282,14 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     ) { uri ->
         if (uri != null) {
             viewModel.importFormDataJson(uri)
+        }
+    }
+
+    val compareDocLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.compareWithPdfUri(uri)
         }
     }
 
@@ -1088,6 +1097,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenDigitalSignatures = { viewModel.inspectDigitalSignatures() },
                 onOpenSanitize = { showSanitizeDialog = true },
                 onOpenSearchRedact = { showSearchRedactDialog = true },
+                onOpenCompare = { compareDocLauncher.launch(arrayOf("application/pdf")) },
                 onOpenPageBoxes = { viewModel.inspectCurrentPageBoxes() },
                 onOpenCropPages = { showCropPagesDialog = true },
                 onOpenResizePages = { showResizePagesDialog = true },
@@ -1255,6 +1265,14 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
             )
         }
 
+        viewModel.compareReport?.let { report ->
+            ComparePdfsDialog(
+                report = report,
+                onJumpToPage = { p -> viewModel.jumpToPage(p) },
+                onDismiss = { viewModel.compareReport = null }
+            )
+        }
+
         viewModel.digitalSignaturesPreview?.let { sigs ->
             DigitalSignaturesDialog(
                 signatures = sigs,
@@ -1373,6 +1391,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Digital Signatures", "Inspect /Sig fields, signer details & byte ranges") { viewModel.inspectDigitalSignatures() })
                     add(QuickCommandItem("Sanitize Document", "Strip metadata, scripts, attachments or annotations") { showSanitizeDialog = true })
                     add(QuickCommandItem("Search & Redact Patterns", "Find emails, phones, URLs, SSNs or custom regex") { showSearchRedactDialog = true })
+                    add(QuickCommandItem("Compare with Another PDF", "Page-by-page text diff summary") { compareDocLauncher.launch(arrayOf("application/pdf")) })
                     add(QuickCommandItem("Page Boxes Inspector", "Inspect MediaBox, CropBox, Bleed/Trim/Art boxes") { viewModel.inspectCurrentPageBoxes() })
                     add(QuickCommandItem("Crop Pages", "Trim margins or reset CropBox to MediaBox") { showCropPagesDialog = true })
                     add(QuickCommandItem("Resize / Scale Pages", "Normalize pages to A4, Letter, Legal or A5") { showResizePagesDialog = true })
