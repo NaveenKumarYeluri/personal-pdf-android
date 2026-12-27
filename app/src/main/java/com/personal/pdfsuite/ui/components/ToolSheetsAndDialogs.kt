@@ -1377,6 +1377,8 @@ fun MetadataDialog(
 @Composable
 fun FormFillerDialog(
     fields: List<FormFieldItem>,
+    onExportJson: (List<FormFieldItem>) -> Unit = {},
+    onImportJson: () -> Unit = {},
     onSaveFields: (List<FormFieldItem>) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -1407,6 +1409,23 @@ fun FormFillerDialog(
         },
         text = {
             Column {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    FilterChip(
+                        selected = false,
+                        enabled = fields.isNotEmpty(),
+                        onClick = { onExportJson(editable) },
+                        label = { Text("Export JSON") }
+                    )
+                    FilterChip(
+                        selected = false,
+                        enabled = fields.isNotEmpty(),
+                        onClick = onImportJson,
+                        label = { Text("Import JSON") }
+                    )
+                }
                 if (readOnlyCount > 0 || missingRequiredCount > 0) {
                     val parts = buildList {
                         if (readOnlyCount > 0) {

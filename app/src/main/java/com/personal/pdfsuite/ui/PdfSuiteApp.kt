@@ -268,6 +268,14 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
         }
     }
 
+    val importFormDataLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importFormDataJson(uri)
+        }
+    }
+
     val insertImageLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
     ) { imgUri ->
@@ -1351,6 +1359,11 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
         if (showFormFillerDialog) {
             FormFillerDialog(
                 fields = viewModel.formFields,
+                onExportJson = { current -> viewModel.exportFormDataJson(current) },
+                onImportJson = {
+                    showFormFillerDialog = false
+                    importFormDataLauncher.launch(arrayOf("application/json", "*/*"))
+                },
                 onSaveFields = { updated ->
                     showFormFillerDialog = false
                     viewModel.updateFormFields(updated)

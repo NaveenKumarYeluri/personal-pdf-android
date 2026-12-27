@@ -1861,6 +1861,103 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun exportFormDataJson(fields: List<FormFieldItem> = formFields) {
+        if (fields.isEmpty()) {
+            showMessage("No form fields to export.")
+            return
+        }
+        viewModelScope.launch {
+            runBusy("Exporting form data JSON...") {
+                val outFile = File(workDir, "form_data_${System.nanoTime()}.json")
+                try {
+                    val valuesObj = JSONObject()
+                    for (field in fields) {
+                        if (field.isCheckBox) {
+                            valuesObj.put(field.qualifiedName, field.isChecked)
+                        } else {
+                            valuesObj.put(field.qualifiedName, field.value)
+                        }
+                    }
+                    val root = JSONObject().apply {
+                        put("version", 1)
+                        put("document", displayName)
+                        put("fields", valuesObj)
+                    }
+                    withContext(Dispatchers.IO) {
+                        outFile.writeText(root.toString(2), Charsets.UTF_8)
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
+                }
+                clearPendingCreateDoc()
+                pendingSaveUpdatesCurrentDoc = false
+                pendingSaveFileForCreateDoc = outFile
+                pendingCreateDocMime = "application/json"
+                val base = PdfFileNames.stripPdfExtension(displayName, "document")
+                pendingCreateDocTitle = "${base}_form_data.json"
+            }
+        }
+    }
+
+    fun importFormDataJson(uri: Uri) {
+        if (formFields.isEmpty()) {
+            showMessage("This PDF has no interactive form fields.")
+            return
+        }
+        viewModelScope.launch {
+            runBusy("Importing form data JSON...") {
+                val raw = withContext(Dispatchers.IO) {
+                    appContext.contentResolver.openInputStream(uri)?.use { input ->
+                        val bytes = input.readBytes()
+                        require(bytes.size <= 2_097_152) { "Form data file is too large." }
+                        String(bytes, Charsets.UTF_8)
+                    } ?: throw IllegalStateException("Unable to read selected form data file.")
+                }
+                val root = JSONObject(raw)
+                val fieldsObj = root.optJSONObject("fields") ?: root
+                var matched = 0
+                val updated = formFields.map { field ->
+                    if (field.isReadOnly || !fieldsObj.has(field.qualifiedName)) {
+                        field
+                    } else if (field.isCheckBox) {
+                        val rawVal = fieldsObj.opt(field.qualifiedName)
+                        val checked = when (rawVal) {
+                            is Boolean -> rawVal
+                            is String -> rawVal.equals("true", true) || rawVal.equals("yes", true) || rawVal == "1"
+                            else -> false
+                        }
+                        matched++
+                        field.copy(isChecked = checked, value = if (checked) "Yes" else "Off")
+                    } else {
+                        matched++
+                        field.copy(value = fieldsObj.optString(field.qualifiedName, ""))
+                    }
+                }
+                if (matched == 0) {
+                    showMessage("No matching editable form fields found in JSON.")
+                    return@runBusy
+                }
+                val currentFile = workingFile ?: return@runBusy
+                val outFile = File(workDir, "form_import_${System.nanoTime()}.pdf")
+                val skipped = try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.updateFormFields(currentFile, outFile, updated)
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
+                }
+                reloadWorkingFile(outFile, markModified = true)
+                if (skipped > 0) {
+                    showMessage("Imported $matched field${if (matched == 1) "" else "s"} ($skipped skipped).")
+                } else {
+                    showMessage("Imported $matched form field${if (matched == 1) "" else "s"}.")
+                }
+            }
+        }
+    }
+
     fun sanitizeDocument(options: SanitizeOptions) {
         val currentFile = workingFile ?: return
         if (!options.hasSelection) {
