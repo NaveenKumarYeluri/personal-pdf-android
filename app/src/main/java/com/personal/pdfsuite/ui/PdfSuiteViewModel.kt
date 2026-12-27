@@ -2150,19 +2150,29 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             val safeName = PdfFileNames.sanitize(suggestedName, "shared_file")
             val shareDir = File(workDir, "share_exports")
             val copy = File(shareDir, safeName)
-            val prepResult = runCatching {
+            val prepOk = try {
                 withContext(Dispatchers.IO) {
                     shareDir.mkdirs()
                     if (file.canonicalPath != copy.canonicalPath) {
                         file.copyTo(copy, overwrite = true)
                     }
                 }
+                true
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (_: Throwable) {
+                false
             }
-            if (prepResult.isFailure) {
+            if (!prepOk) {
                 showMessage("Unable to prepare $safeName for sharing")
                 return@launch
             }
-            val uri = FileProvider.getUriForFile(appContext, "${appContext.packageName}.fileprovider", copy)
+            val uri = try {
+                FileProvider.getUriForFile(appContext, "${appContext.packageName}.fileprovider", copy)
+            } catch (_: Throwable) {
+                showMessage("Unable to share $safeName")
+                return@launch
+            }
             val intent = Intent(Intent.ACTION_SEND).apply {
                 type = mimeType
                 putExtra(Intent.EXTRA_STREAM, uri)
