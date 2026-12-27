@@ -133,6 +133,7 @@ import com.personal.pdfsuite.R
 import com.personal.pdfsuite.model.BatesConfig
 import com.personal.pdfsuite.model.BatesPosition
 import com.personal.pdfsuite.model.CropPagesConfig
+import com.personal.pdfsuite.model.DigitalSignatureInfo
 import com.personal.pdfsuite.model.DocumentMetadata
 import com.personal.pdfsuite.model.DocumentSecurityInfo
 import com.personal.pdfsuite.model.FloatingTextItem
@@ -507,6 +508,7 @@ fun ToolsHubBottomSheet(
     onOpenBates: () -> Unit,
     onOpenProtect: () -> Unit,
     onOpenSecurityInfo: () -> Unit = {},
+    onOpenDigitalSignatures: () -> Unit = {},
     onOpenSanitize: () -> Unit = {},
     onOpenSearchRedact: () -> Unit = {},
     onOpenPageBoxes: () -> Unit = {},
@@ -614,6 +616,9 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.Security, "Security & Permissions", "Inspect encryption scheme and permission flags") {
                 onDismiss(); onOpenSecurityInfo()
+            }
+            ToolTile(Icons.Filled.Verified, "Digital Signatures", "Inspect /Sig fields, signer details & byte ranges") {
+                onDismiss(); onOpenDigitalSignatures()
             }
             ToolTile(Icons.Filled.CleaningServices, "Sanitize Document", "Strip metadata, scripts/actions, attachments or annotations") {
                 onDismiss(); onOpenSanitize()
@@ -2868,6 +2873,77 @@ fun CropPagesDialog(
                 ) { Text("Reset Box") }
                 TextButton(onClick = onDismiss) { Text("Cancel") }
             }
+        }
+    )
+}
+
+@Composable
+fun DigitalSignaturesDialog(
+    signatures: List<DigitalSignatureInfo>,
+    onDismiss: () -> Unit
+) {
+    val dateFmt = remember { java.text.SimpleDateFormat("MMM d, yyyy HH:mm", java.util.Locale.getDefault()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(if (signatures.isEmpty()) "Digital Signatures" else "Digital Signatures (${signatures.size})")
+        },
+        text = {
+            if (signatures.isEmpty()) {
+                Text(
+                    "No cryptographic digital signatures (/Sig) were found in this document.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                Column(
+                    modifier = Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    signatures.forEachIndexed { idx, sig ->
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                sig.signerName.ifBlank { sig.fieldName },
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text("Field: ${sig.fieldName}", style = MaterialTheme.typography.bodySmall)
+                            if (sig.signDateMs != null) {
+                                Text(
+                                    "Signed: ${dateFmt.format(java.util.Date(sig.signDateMs))}",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            }
+                            if (sig.reason.isNotBlank()) {
+                                Text("Reason: ${sig.reason}", style = MaterialTheme.typography.bodySmall)
+                            }
+                            if (sig.location.isNotBlank()) {
+                                Text("Location: ${sig.location}", style = MaterialTheme.typography.bodySmall)
+                            }
+                            if (sig.contactInfo.isNotBlank()) {
+                                Text("Contact: ${sig.contactInfo}", style = MaterialTheme.typography.bodySmall)
+                            }
+                            val filterLine = listOf(sig.filter, sig.subFilter).filter { it.isNotBlank() }.joinToString(" / ")
+                            if (filterLine.isNotBlank()) {
+                                Text(
+                                    "Handler: $filterLine",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Text(
+                                "ByteRange: ${sig.byteRangeSummary}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        if (idx < signatures.lastIndex) HorizontalDivider()
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Close") }
         }
     )
 }

@@ -173,6 +173,7 @@ import com.personal.pdfsuite.ui.components.ConfirmDeletePageDialog
 import com.personal.pdfsuite.ui.components.ConfirmRedactionDialog
 import com.personal.pdfsuite.ui.components.CropPagesDialog
 import com.personal.pdfsuite.ui.components.CustomStampDialog
+import com.personal.pdfsuite.ui.components.DigitalSignaturesDialog
 import com.personal.pdfsuite.ui.components.DocumentLinksDialog
 import com.personal.pdfsuite.ui.components.ExtractTextDialog
 import com.personal.pdfsuite.ui.components.FloatingTextDialog
@@ -1084,6 +1085,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenBates = { showBatesDialog = true },
                 onOpenProtect = { showProtectDialog = true },
                 onOpenSecurityInfo = { showSecurityInfoDialog = true },
+                onOpenDigitalSignatures = { viewModel.inspectDigitalSignatures() },
                 onOpenSanitize = { showSanitizeDialog = true },
                 onOpenSearchRedact = { showSearchRedactDialog = true },
                 onOpenPageBoxes = { viewModel.inspectCurrentPageBoxes() },
@@ -1253,6 +1255,13 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
             )
         }
 
+        viewModel.digitalSignaturesPreview?.let { sigs ->
+            DigitalSignaturesDialog(
+                signatures = sigs,
+                onDismiss = { viewModel.digitalSignaturesPreview = null }
+            )
+        }
+
         viewModel.pageBoxesPreview?.let { info ->
             PageBoxesDialog(
                 info = info,
@@ -1361,6 +1370,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     }
                     add(QuickCommandItem("Protect PDF (AES-256)", "Encrypt copy with password & permissions") { showProtectDialog = true })
                     add(QuickCommandItem("Security & Permissions", "Inspect encryption and permission flags") { showSecurityInfoDialog = true })
+                    add(QuickCommandItem("Digital Signatures", "Inspect /Sig fields, signer details & byte ranges") { viewModel.inspectDigitalSignatures() })
                     add(QuickCommandItem("Sanitize Document", "Strip metadata, scripts, attachments or annotations") { showSanitizeDialog = true })
                     add(QuickCommandItem("Search & Redact Patterns", "Find emails, phones, URLs, SSNs or custom regex") { showSearchRedactDialog = true })
                     add(QuickCommandItem("Page Boxes Inspector", "Inspect MediaBox, CropBox, Bleed/Trim/Art boxes") { viewModel.inspectCurrentPageBoxes() })

@@ -7,6 +7,7 @@ import android.graphics.Paint
 import com.personal.pdfsuite.model.BatesConfig
 import com.personal.pdfsuite.model.BatesPosition
 import com.personal.pdfsuite.model.CropPagesConfig
+import com.personal.pdfsuite.model.DigitalSignatureInfo
 import com.personal.pdfsuite.model.DocumentAnnotationState
 import com.personal.pdfsuite.model.DocumentMetadata
 import com.personal.pdfsuite.model.DocumentSecurityInfo
@@ -714,6 +715,36 @@ object PdfDocumentProcessor {
             doc.save(outputFile)
         }
         return count
+    }
+
+    fun inspectDigitalSignatures(sourceFile: File): List<DigitalSignatureInfo> {
+        val out = mutableListOf<DigitalSignatureInfo>()
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+            val acroForm = doc.documentCatalog?.acroForm ?: return emptyList()
+            for (field in acroForm.fieldTree) {
+                if (field is com.tom_roush.pdfbox.pdmodel.interactive.form.PDSignatureField) {
+                    val sig = field.signature ?: continue
+                    val br = sig.byteRange
+                    val brText = if (br != null && br.size == 4) {
+                        "[${br[0]}, ${br[1]}, ${br[2]}, ${br[3]}]"
+                    } else {
+                        "Unknown"
+                    }
+                    out += DigitalSignatureInfo(
+                        fieldName = field.fullyQualifiedName.orEmpty().ifBlank { "Signature" },
+                        signerName = sig.name.orEmpty(),
+                        reason = sig.reason.orEmpty(),
+                        location = sig.location.orEmpty(),
+                        filter = sig.filter.orEmpty(),
+                        subFilter = sig.subFilter.orEmpty(),
+                        signDateMs = sig.signDate?.timeInMillis,
+                        contactInfo = sig.contactInfo.orEmpty(),
+                        byteRangeSummary = brText
+                    )
+                }
+            }
+        }
+        return out
     }
 
     fun inspectPageBoxes(sourceFile: File, pageIndex: Int): PageBoxesInfo {

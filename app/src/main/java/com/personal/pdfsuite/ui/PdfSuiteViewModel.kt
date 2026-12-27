@@ -21,6 +21,7 @@ import com.personal.pdfsuite.model.AccentPreset
 import com.personal.pdfsuite.model.BatesConfig
 import com.personal.pdfsuite.model.BottomNavTab
 import com.personal.pdfsuite.model.CropPagesConfig
+import com.personal.pdfsuite.model.DigitalSignatureInfo
 import com.personal.pdfsuite.model.DocumentAnnotationState
 import com.personal.pdfsuite.model.DocumentMetadata
 import com.personal.pdfsuite.model.DocumentSecurityInfo
@@ -215,6 +216,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     var pendingSplitOutputs by mutableStateOf<List<SplitOutputFile>>(emptyList())
     var extractedTextPreview by mutableStateOf<String?>(null)
     var pageBoxesPreview by mutableStateOf<PageBoxesInfo?>(null)
+    var digitalSignaturesPreview by mutableStateOf<List<DigitalSignatureInfo>?>(null)
 
     // Pending document action needing user SAF CreateDocument destination
     var pendingSaveFileForCreateDoc by mutableStateOf<File?>(null)
@@ -2039,6 +2041,18 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                     if (config.resetToMediaBox) "Reset crop box on $count page${if (count == 1) "" else "s"}."
                     else "Cropped $count page${if (count == 1) "" else "s"}."
                 )
+            }
+        }
+    }
+
+    fun inspectDigitalSignatures() {
+        val currentFile = workingFile ?: return
+        viewModelScope.launch {
+            runBusy("Inspecting digital signatures...") {
+                val list = withContext(Dispatchers.IO) {
+                    PdfDocumentProcessor.inspectDigitalSignatures(currentFile)
+                }
+                digitalSignaturesPreview = list
             }
         }
     }

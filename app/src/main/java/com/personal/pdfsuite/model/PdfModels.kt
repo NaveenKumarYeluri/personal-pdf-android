@@ -671,6 +671,18 @@ enum class PageSizePreset(val label: String, val widthPt: Float, val heightPt: F
     A5("A5 (148 × 210 mm)", 419.53f, 595.28f)
 }
 
+data class DigitalSignatureInfo(
+    val fieldName: String,
+    val signerName: String,
+    val reason: String,
+    val location: String,
+    val filter: String,
+    val subFilter: String,
+    val signDateMs: Long?,
+    val contactInfo: String,
+    val byteRangeSummary: String
+)
+
 data class BatesConfig(
     val format: String = "Page {page} of {total}",
     val position: BatesPosition = BatesPosition.BOTTOM_CENTER,
