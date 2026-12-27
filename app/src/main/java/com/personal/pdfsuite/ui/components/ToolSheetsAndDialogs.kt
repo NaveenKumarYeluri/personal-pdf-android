@@ -132,6 +132,7 @@ import androidx.compose.ui.unit.dp
 import com.personal.pdfsuite.R
 import com.personal.pdfsuite.model.BatesConfig
 import com.personal.pdfsuite.model.BatesPosition
+import com.personal.pdfsuite.model.CropPagesConfig
 import com.personal.pdfsuite.model.DocumentMetadata
 import com.personal.pdfsuite.model.DocumentSecurityInfo
 import com.personal.pdfsuite.model.FloatingTextItem
@@ -504,6 +505,7 @@ fun ToolsHubBottomSheet(
     onOpenSecurityInfo: () -> Unit = {},
     onOpenSanitize: () -> Unit = {},
     onOpenPageBoxes: () -> Unit = {},
+    onOpenCropPages: () -> Unit = {},
     onOpenMetadata: () -> Unit,
     onOpenLinks: () -> Unit = {},
     onExportCurrentPagePng: () -> Unit,
@@ -612,6 +614,9 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.CropSquare, "Page Boxes Inspector", "Inspect MediaBox, CropBox, BleedBox, TrimBox & ArtBox") {
                 onDismiss(); onOpenPageBoxes()
+            }
+            ToolTile(Icons.Filled.CropSquare, "Crop Pages", "Trim page margins or reset CropBox to MediaBox") {
+                onDismiss(); onOpenCropPages()
             }
             if (wasEncrypted) {
                 ToolTile(Icons.Filled.LockOpen, "Save Unencrypted Copy", "Export an unlocked PDF without password protection") {
@@ -2607,6 +2612,123 @@ fun SanitizeDocumentDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+
+@Composable
+fun CropPagesDialog(
+    currentPage1Based: Int,
+    totalPages: Int,
+    onApply: (CropPagesConfig) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var top by remember { mutableStateOf("36") }
+    var right by remember { mutableStateOf("36") }
+    var bottom by remember { mutableStateOf("36") }
+    var left by remember { mutableStateOf("36") }
+    var applyAll by remember { mutableStateOf(false) }
+
+    fun setAll(v: String) {
+        top = v; right = v; bottom = v; left = v
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Crop Pages") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Uniform or custom margins trimmed from MediaBox (pt; 72 pt = 1 in):",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("18", "36", "72").forEach { preset ->
+                        FilterChip(
+                            selected = top == preset && right == preset && bottom == preset && left == preset,
+                            onClick = { setAll(preset) },
+                            label = { Text("$preset pt") }
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = top,
+                        onValueChange = { top = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                        label = { Text("Top") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = bottom,
+                        onValueChange = { bottom = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                        label = { Text("Bottom") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = left,
+                        onValueChange = { left = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                        label = { Text("Left") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = right,
+                        onValueChange = { right = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                        label = { Text("Right") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+                if (totalPages > 1) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(
+                            selected = !applyAll,
+                            onClick = { applyAll = false },
+                            label = { Text("Page $currentPage1Based") }
+                        )
+                        FilterChip(
+                            selected = applyAll,
+                            onClick = { applyAll = true },
+                            label = { Text("All ($totalPages)") }
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = {
+                    onApply(
+                        CropPagesConfig(
+                            topPt = top.toFloatOrNull() ?: 0f,
+                            rightPt = right.toFloatOrNull() ?: 0f,
+                            bottomPt = bottom.toFloatOrNull() ?: 0f,
+                            leftPt = left.toFloatOrNull() ?: 0f,
+                            applyAllPages = applyAll,
+                            resetToMediaBox = false
+                        )
+                    )
+                }
+            ) { Text("Apply Crop") }
+        },
+        dismissButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(
+                    onClick = {
+                        onApply(CropPagesConfig(applyAllPages = applyAll, resetToMediaBox = true))
+                    }
+                ) { Text("Reset Box") }
+                TextButton(onClick = onDismiss) { Text("Cancel") }
+            }
         }
     )
 }

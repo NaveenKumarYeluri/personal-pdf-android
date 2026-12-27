@@ -20,6 +20,7 @@ import androidx.lifecycle.viewModelScope
 import com.personal.pdfsuite.model.AccentPreset
 import com.personal.pdfsuite.model.BatesConfig
 import com.personal.pdfsuite.model.BottomNavTab
+import com.personal.pdfsuite.model.CropPagesConfig
 import com.personal.pdfsuite.model.DocumentAnnotationState
 import com.personal.pdfsuite.model.DocumentMetadata
 import com.personal.pdfsuite.model.DocumentSecurityInfo
@@ -1956,6 +1957,38 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 } else {
                     showMessage("Imported $matched form field${if (matched == 1) "" else "s"}.")
                 }
+            }
+        }
+    }
+
+    fun applyCropPages(config: CropPagesConfig) {
+        val currentFile = workingFile ?: return
+        if (pages.isEmpty()) return
+        val pageIdx = currentPageIndex.coerceIn(0, pages.lastIndex)
+        viewModelScope.launch {
+            runBusy(if (config.resetToMediaBox) "Resetting crop box..." else "Cropping pages...") {
+                val burned = bakePendingIfNeeded(currentFile)
+                val outFile = File(workDir, "cropped_${System.nanoTime()}.pdf")
+                val count = try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.cropPages(burned, outFile, pageIdx, config)
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
+                } finally {
+                    if (burned.absolutePath != currentFile.absolutePath) burned.delete()
+                }
+                reloadWorkingFile(outFile, markModified = true)
+                annotations = DocumentAnnotationState()
+                undoStack.clear()
+                redoStack.clear()
+                syncUndoFlags()
+                selectedOverlayId = null
+                showMessage(
+                    if (config.resetToMediaBox) "Reset crop box on $count page${if (count == 1) "" else "s"}."
+                    else "Cropped $count page${if (count == 1) "" else "s"}."
+                )
             }
         }
     }

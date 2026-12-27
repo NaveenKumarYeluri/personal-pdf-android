@@ -655,6 +655,15 @@ data class SanitizeOptions(
         get() = stripMetadata || stripJavaScriptAndActions || stripAttachments || stripAnnotations
 }
 
+data class CropPagesConfig(
+    val topPt: Float = 36f,
+    val rightPt: Float = 36f,
+    val bottomPt: Float = 36f,
+    val leftPt: Float = 36f,
+    val applyAllPages: Boolean = false,
+    val resetToMediaBox: Boolean = false
+)
+
 data class BatesConfig(
     val format: String = "Page {page} of {total}",
     val position: BatesPosition = BatesPosition.BOTTOM_CENTER,

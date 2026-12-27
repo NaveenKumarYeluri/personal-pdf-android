@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.Paint
 import com.personal.pdfsuite.model.BatesConfig
 import com.personal.pdfsuite.model.BatesPosition
+import com.personal.pdfsuite.model.CropPagesConfig
 import com.personal.pdfsuite.model.DocumentAnnotationState
 import com.personal.pdfsuite.model.DocumentMetadata
 import com.personal.pdfsuite.model.DocumentSecurityInfo
@@ -636,6 +637,43 @@ object PdfDocumentProcessor {
             doc.save(outputFile)
         }
         return skipped
+    }
+
+    fun cropPages(
+        sourceFile: File,
+        outputFile: File,
+        currentPageIndex: Int,
+        config: CropPagesConfig
+    ): Int {
+        var count = 0
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+            val indices = if (config.applyAllPages) {
+                0 until doc.numberOfPages
+            } else {
+                val safe = currentPageIndex.coerceIn(0, (doc.numberOfPages - 1).coerceAtLeast(0))
+                safe..safe
+            }
+            for (idx in indices) {
+                val page = doc.getPage(idx)
+                val media = page.mediaBox ?: PDRectangle.A4
+                if (config.resetToMediaBox) {
+                    page.cropBox = PDRectangle(media.lowerLeftX, media.lowerLeftY, media.width, media.height)
+                } else {
+                    val left = config.leftPt.coerceAtLeast(0f)
+                    val right = config.rightPt.coerceAtLeast(0f)
+                    val bottom = config.bottomPt.coerceAtLeast(0f)
+                    val top = config.topPt.coerceAtLeast(0f)
+                    val newW = (media.width - left - right).coerceAtLeast(36f)
+                    val newH = (media.height - bottom - top).coerceAtLeast(36f)
+                    val llx = (media.lowerLeftX + left).coerceAtMost(media.upperRightX - newW)
+                    val lly = (media.lowerLeftY + bottom).coerceAtMost(media.upperRightY - newH)
+                    page.cropBox = PDRectangle(llx, lly, newW, newH)
+                }
+                count++
+            }
+            doc.save(outputFile)
+        }
+        return count
     }
 
     fun inspectPageBoxes(sourceFile: File, pageIndex: Int): PageBoxesInfo {

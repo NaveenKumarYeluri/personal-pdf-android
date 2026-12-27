@@ -171,6 +171,7 @@ import com.personal.pdfsuite.ui.components.CommandPaletteDialog
 import com.personal.pdfsuite.ui.components.ConfirmCloseDocumentDialog
 import com.personal.pdfsuite.ui.components.ConfirmDeletePageDialog
 import com.personal.pdfsuite.ui.components.ConfirmRedactionDialog
+import com.personal.pdfsuite.ui.components.CropPagesDialog
 import com.personal.pdfsuite.ui.components.CustomStampDialog
 import com.personal.pdfsuite.ui.components.DocumentLinksDialog
 import com.personal.pdfsuite.ui.components.ExtractTextDialog
@@ -225,6 +226,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showProtectDialog by remember { mutableStateOf(false) }
     var showSecurityInfoDialog by remember { mutableStateOf(false) }
     var showSanitizeDialog by remember { mutableStateOf(false) }
+    var showCropPagesDialog by remember { mutableStateOf(false) }
     var showMetadataDialog by remember { mutableStateOf(false) }
     var showLinksDialog by remember { mutableStateOf(false) }
     var showFormFillerDialog by remember { mutableStateOf(false) }
@@ -1080,6 +1082,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenSecurityInfo = { showSecurityInfoDialog = true },
                 onOpenSanitize = { showSanitizeDialog = true },
                 onOpenPageBoxes = { viewModel.inspectCurrentPageBoxes() },
+                onOpenCropPages = { showCropPagesDialog = true },
                 onOpenMetadata = { showMetadataDialog = true },
                 onOpenLinks = { showLinksDialog = true },
                 onExportCurrentPagePng = { viewModel.exportCurrentPagePng() },
@@ -1251,6 +1254,18 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
             )
         }
 
+        if (showCropPagesDialog) {
+            CropPagesDialog(
+                currentPage1Based = viewModel.currentPageIndex + 1,
+                totalPages = viewModel.pages.size.coerceAtLeast(1),
+                onApply = { cfg ->
+                    showCropPagesDialog = false
+                    viewModel.applyCropPages(cfg)
+                },
+                onDismiss = { showCropPagesDialog = false }
+            )
+        }
+
         if (showSanitizeDialog) {
             SanitizeDocumentDialog(
                 onSanitize = { opts ->
@@ -1321,6 +1336,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Security & Permissions", "Inspect encryption and permission flags") { showSecurityInfoDialog = true })
                     add(QuickCommandItem("Sanitize Document", "Strip metadata, scripts, attachments or annotations") { showSanitizeDialog = true })
                     add(QuickCommandItem("Page Boxes Inspector", "Inspect MediaBox, CropBox, Bleed/Trim/Art boxes") { viewModel.inspectCurrentPageBoxes() })
+                    add(QuickCommandItem("Crop Pages", "Trim margins or reset CropBox to MediaBox") { showCropPagesDialog = true })
                     add(QuickCommandItem("Save As...", "Save a copy via Storage Access Framework") { viewModel.prepareSaveAsPrompt() })
                     add(QuickCommandItem("Share PDF", "Send document via Android Share sheet") { viewModel.shareCurrentDocument(context) })
                     if (viewModel.sourceUri != null) {
