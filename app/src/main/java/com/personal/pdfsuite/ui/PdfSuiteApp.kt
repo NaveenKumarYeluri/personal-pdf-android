@@ -75,6 +75,7 @@ import androidx.compose.material.icons.filled.FullscreenExit
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.Link
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
 import androidx.compose.material.icons.filled.Menu
@@ -639,6 +640,13 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                 if (cm != null) {
                                     cm.setPrimaryClip(ClipData.newPlainText("PDF Filename", entry.displayName))
                                     viewModel.showMessage("Copied \"${entry.displayName}\"")
+                                }
+                            },
+                            onCopyRecentUri = { entry ->
+                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                if (cm != null) {
+                                    cm.setPrimaryClip(ClipData.newPlainText("PDF URI", entry.uriString))
+                                    viewModel.showMessage("Copied document URI")
                                 }
                             },
                             onRemoveRecent = { entry -> viewModel.removeRecentDocument(entry.uriString) },
@@ -1400,6 +1408,7 @@ private fun HomeWelcomeView(
     onOpenMerge: () -> Unit,
     onOpenRecent: (com.personal.pdfsuite.model.RecentDocumentEntry) -> Unit,
     onCopyRecentName: (com.personal.pdfsuite.model.RecentDocumentEntry) -> Unit,
+    onCopyRecentUri: (com.personal.pdfsuite.model.RecentDocumentEntry) -> Unit,
     onRemoveRecent: (com.personal.pdfsuite.model.RecentDocumentEntry) -> Unit,
     onClearRecents: () -> Unit
 ) {
@@ -1556,12 +1565,48 @@ private fun HomeWelcomeView(
                                     Icon(Icons.Filled.Description, null, tint = MaterialTheme.colorScheme.primary)
                                 },
                                 trailingContent = {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        IconButton(onClick = { onCopyRecentName(entry) }) {
-                                            Icon(Icons.Filled.ContentCopy, contentDescription = "Copy filename", modifier = Modifier.size(18.dp))
+                                    var showMenu by remember(entry.uriString) { mutableStateOf(false) }
+                                    Box {
+                                        IconButton(onClick = { showMenu = true }) {
+                                            Icon(Icons.Filled.MoreVert, contentDescription = "More actions")
                                         }
-                                        IconButton(onClick = { onRemoveRecent(entry) }) {
-                                            Icon(Icons.Filled.Close, contentDescription = "Remove recent", modifier = Modifier.size(18.dp))
+                                        DropdownMenu(
+                                            expanded = showMenu,
+                                            onDismissRequest = { showMenu = false }
+                                        ) {
+                                            DropdownMenuItem(
+                                                text = { Text("Open") },
+                                                leadingIcon = { Icon(Icons.Filled.FolderOpen, null) },
+                                                onClick = {
+                                                    showMenu = false
+                                                    onOpenRecent(entry)
+                                                }
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text("Copy Name") },
+                                                leadingIcon = { Icon(Icons.Filled.ContentCopy, null) },
+                                                onClick = {
+                                                    showMenu = false
+                                                    onCopyRecentName(entry)
+                                                }
+                                            )
+                                            DropdownMenuItem(
+                                                text = { Text("Copy URI") },
+                                                leadingIcon = { Icon(Icons.Filled.Link, null) },
+                                                onClick = {
+                                                    showMenu = false
+                                                    onCopyRecentUri(entry)
+                                                }
+                                            )
+                                            HorizontalDivider()
+                                            DropdownMenuItem(
+                                                text = { Text("Remove") },
+                                                leadingIcon = { Icon(Icons.Filled.Delete, null) },
+                                                onClick = {
+                                                    showMenu = false
+                                                    onRemoveRecent(entry)
+                                                }
+                                            )
                                         }
                                     }
                                 },
