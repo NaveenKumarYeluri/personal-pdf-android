@@ -18,6 +18,7 @@ import com.personal.pdfsuite.model.OutlineNode
 import com.personal.pdfsuite.model.PageInfo
 import com.personal.pdfsuite.model.PageLinkHotspot
 import com.personal.pdfsuite.model.PageOperation
+import com.personal.pdfsuite.model.SanitizeOptions
 import com.personal.pdfsuite.model.ShapeAnnotationItem
 import com.personal.pdfsuite.model.ShapeType
 import com.personal.pdfsuite.model.StampKind
@@ -628,6 +629,66 @@ object PdfDocumentProcessor {
             doc.save(outputFile)
         }
         return skipped
+    }
+
+    fun sanitizeDocument(
+        sourceFile: File,
+        outputFile: File,
+        options: SanitizeOptions
+    ): Int {
+        var removedCount = 0
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+            val catalog = doc.documentCatalog
+            if (options.stripMetadata) {
+                doc.documentInformation = com.tom_roush.pdfbox.pdmodel.PDDocumentInformation()
+                if (catalog?.metadata != null) {
+                    catalog.metadata = null
+                    removedCount++
+                }
+                removedCount++
+            }
+            if (options.stripJavaScriptAndActions && catalog != null) {
+                if (catalog.cosObject.containsKey(com.tom_roush.pdfbox.cos.COSName.OPEN_ACTION)) {
+                    catalog.cosObject.removeItem(com.tom_roush.pdfbox.cos.COSName.OPEN_ACTION)
+                    removedCount++
+                }
+                if (catalog.cosObject.containsKey(com.tom_roush.pdfbox.cos.COSName.AA)) {
+                    catalog.cosObject.removeItem(com.tom_roush.pdfbox.cos.COSName.AA)
+                    removedCount++
+                }
+                val names = catalog.names
+                val jsKey = com.tom_roush.pdfbox.cos.COSName.JAVA_SCRIPT
+                if (names != null && names.cosObject.containsKey(jsKey)) {
+                    names.cosObject.removeItem(jsKey)
+                    removedCount++
+                }
+                for (page in doc.pages) {
+                    if (page.cosObject.containsKey(com.tom_roush.pdfbox.cos.COSName.AA)) {
+                        page.cosObject.removeItem(com.tom_roush.pdfbox.cos.COSName.AA)
+                        removedCount++
+                    }
+                }
+            }
+            if (options.stripAttachments) {
+                val names = catalog?.names
+                val efKey = com.tom_roush.pdfbox.cos.COSName.EMBEDDED_FILES
+                if (names != null && names.cosObject.containsKey(efKey)) {
+                    names.cosObject.removeItem(efKey)
+                    removedCount++
+                }
+            }
+            if (options.stripAnnotations) {
+                for (page in doc.pages) {
+                    val count = page.annotations?.size ?: 0
+                    if (count > 0) {
+                        page.annotations = emptyList()
+                        removedCount += count
+                    }
+                }
+            }
+            doc.save(outputFile)
+        }
+        return removedCount
     }
 
     fun encryptPdfAes256(

@@ -612,6 +612,16 @@ data class WatermarkConfig(
     val colorArgb: Long = 0xFFDC2626
 )
 
+data class SanitizeOptions(
+    val stripMetadata: Boolean = true,
+    val stripJavaScriptAndActions: Boolean = true,
+    val stripAttachments: Boolean = true,
+    val stripAnnotations: Boolean = false
+) {
+    val hasSelection: Boolean
+        get() = stripMetadata || stripJavaScriptAndActions || stripAttachments || stripAnnotations
+}
+
 data class BatesConfig(
     val format: String = "Page {page} of {total}",
     val position: BatesPosition = BatesPosition.BOTTOM_CENTER,

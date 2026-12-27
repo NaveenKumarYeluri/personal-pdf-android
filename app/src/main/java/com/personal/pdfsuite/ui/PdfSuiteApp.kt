@@ -186,6 +186,7 @@ import com.personal.pdfsuite.ui.components.PdfPageCanvas
 import com.personal.pdfsuite.ui.components.PrintPageRangeDialog
 import com.personal.pdfsuite.ui.components.ProtectPdfDialog
 import com.personal.pdfsuite.ui.components.QuickCommandItem
+import com.personal.pdfsuite.ui.components.SanitizeDocumentDialog
 import com.personal.pdfsuite.ui.components.SecurityInfoDialog
 import com.personal.pdfsuite.ui.components.SignEditBottomSheet
 import com.personal.pdfsuite.ui.components.SignatureStudioDialog
@@ -222,6 +223,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showMergeDialog by remember { mutableStateOf(false) }
     var showProtectDialog by remember { mutableStateOf(false) }
     var showSecurityInfoDialog by remember { mutableStateOf(false) }
+    var showSanitizeDialog by remember { mutableStateOf(false) }
     var showMetadataDialog by remember { mutableStateOf(false) }
     var showLinksDialog by remember { mutableStateOf(false) }
     var showFormFillerDialog by remember { mutableStateOf(false) }
@@ -1060,6 +1062,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenBates = { showBatesDialog = true },
                 onOpenProtect = { showProtectDialog = true },
                 onOpenSecurityInfo = { showSecurityInfoDialog = true },
+                onOpenSanitize = { showSanitizeDialog = true },
                 onOpenMetadata = { showMetadataDialog = true },
                 onOpenLinks = { showLinksDialog = true },
                 onExportCurrentPagePng = { viewModel.exportCurrentPagePng() },
@@ -1224,6 +1227,16 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
             )
         }
 
+        if (showSanitizeDialog) {
+            SanitizeDocumentDialog(
+                onSanitize = { opts ->
+                    showSanitizeDialog = false
+                    viewModel.sanitizeDocument(opts)
+                },
+                onDismiss = { showSanitizeDialog = false }
+            )
+        }
+
         if (showPrintRangeDialog) {
             PrintPageRangeDialog(
                 totalPages = viewModel.pages.size.coerceAtLeast(1),
@@ -1282,6 +1295,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     }
                     add(QuickCommandItem("Protect PDF (AES-256)", "Encrypt copy with password & permissions") { showProtectDialog = true })
                     add(QuickCommandItem("Security & Permissions", "Inspect encryption and permission flags") { showSecurityInfoDialog = true })
+                    add(QuickCommandItem("Sanitize Document", "Strip metadata, scripts, attachments or annotations") { showSanitizeDialog = true })
                     add(QuickCommandItem("Save As...", "Save a copy via Storage Access Framework") { viewModel.prepareSaveAsPrompt() })
                     add(QuickCommandItem("Share PDF", "Send document via Android Share sheet") { viewModel.shareCurrentDocument(context) })
                     if (viewModel.sourceUri != null) {

@@ -35,6 +35,7 @@ import com.personal.pdfsuite.model.PageInfo
 import com.personal.pdfsuite.model.PageLinkHotspot
 import com.personal.pdfsuite.model.PageOperation
 import com.personal.pdfsuite.model.RecentDocumentEntry
+import com.personal.pdfsuite.model.SanitizeOptions
 import com.personal.pdfsuite.model.SavedSignatureEntry
 import com.personal.pdfsuite.model.SearchMatch
 import com.personal.pdfsuite.model.SelectableOverlay
@@ -1842,6 +1843,39 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 } else {
                     showMessage("Form field values updated.")
                 }
+            }
+        }
+    }
+
+    fun sanitizeDocument(options: SanitizeOptions) {
+        val currentFile = workingFile ?: return
+        if (!options.hasSelection) {
+            showMessage("Select at least one sanitize option.")
+            return
+        }
+        viewModelScope.launch {
+            runBusy("Sanitizing PDF...") {
+                val baseSource = if (options.stripAnnotations) currentFile else bakePendingIfNeeded(currentFile)
+                val outFile = File(workDir, "sanitized_${System.nanoTime()}.pdf")
+                val removed = try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.sanitizeDocument(baseSource, outFile, options)
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
+                } finally {
+                    if (baseSource.absolutePath != currentFile.absolutePath) baseSource.delete()
+                }
+                reloadWorkingFile(outFile, markModified = true)
+                if (options.stripAnnotations || baseSource.absolutePath != currentFile.absolutePath) {
+                    annotations = DocumentAnnotationState()
+                    undoStack.clear()
+                    redoStack.clear()
+                    syncUndoFlags()
+                    selectedOverlayId = null
+                }
+                showMessage("Sanitized document ($removed item${if (removed == 1) "" else "s"} cleaned).")
             }
         }
     }

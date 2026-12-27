@@ -139,6 +139,7 @@ import com.personal.pdfsuite.model.FormFieldItem
 import com.personal.pdfsuite.model.MaskBoxItem
 import com.personal.pdfsuite.model.PageLinkHotspot
 import com.personal.pdfsuite.model.ReviewStatus
+import com.personal.pdfsuite.model.SanitizeOptions
 import com.personal.pdfsuite.model.SavedSignatureEntry
 import com.personal.pdfsuite.model.SelectableOverlay
 import com.personal.pdfsuite.model.ShapeAnnotationItem
@@ -499,6 +500,7 @@ fun ToolsHubBottomSheet(
     onOpenBates: () -> Unit,
     onOpenProtect: () -> Unit,
     onOpenSecurityInfo: () -> Unit = {},
+    onOpenSanitize: () -> Unit = {},
     onOpenMetadata: () -> Unit,
     onOpenLinks: () -> Unit = {},
     onExportCurrentPagePng: () -> Unit,
@@ -601,6 +603,9 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.Security, "Security & Permissions", "Inspect encryption scheme and permission flags") {
                 onDismiss(); onOpenSecurityInfo()
+            }
+            ToolTile(Icons.Filled.CleaningServices, "Sanitize Document", "Strip metadata, scripts/actions, attachments or annotations") {
+                onDismiss(); onOpenSanitize()
             }
             if (wasEncrypted) {
                 ToolTile(Icons.Filled.LockOpen, "Save Unencrypted Copy", "Export an unlocked PDF without password protection") {
@@ -2447,6 +2452,73 @@ fun SecurityInfoDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Close") }
+        }
+    )
+}
+
+@Composable
+fun SanitizeDocumentDialog(
+    onSanitize: (SanitizeOptions) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var stripMetadata by remember { mutableStateOf(true) }
+    var stripJs by remember { mutableStateOf(true) }
+    var stripAttachments by remember { mutableStateOf(true) }
+    var stripAnnotations by remember { mutableStateOf(false) }
+    val options = SanitizeOptions(
+        stripMetadata = stripMetadata,
+        stripJavaScriptAndActions = stripJs,
+        stripAttachments = stripAttachments,
+        stripAnnotations = stripAnnotations
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Sanitize Document") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "Remove hidden or sensitive PDF contents and rewrite cleanly:",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { stripMetadata = !stripMetadata },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(checked = stripMetadata, onCheckedChange = { stripMetadata = it })
+                    Text("Document metadata & XMP info")
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { stripJs = !stripJs },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(checked = stripJs, onCheckedChange = { stripJs = it })
+                    Text("JavaScript, OpenActions & triggers")
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { stripAttachments = !stripAttachments },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(checked = stripAttachments, onCheckedChange = { stripAttachments = it })
+                    Text("Embedded file attachments")
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { stripAnnotations = !stripAnnotations },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(checked = stripAnnotations, onCheckedChange = { stripAnnotations = it })
+                    Text("Existing & pending annotations")
+                }
+            }
+        },
+        confirmButton = {
+            Button(enabled = options.hasSelection, onClick = { onSanitize(options) }) {
+                Text("Sanitize")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
 }
