@@ -501,6 +501,9 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         }
         when (inspect) {
             InspectResult.PasswordRequired -> {
+                if (pendingPasswordFile != null && pendingPasswordFile?.absolutePath != sourceCopy.absolutePath) {
+                    pendingPasswordFile?.delete()
+                }
                 pendingPasswordFile = sourceCopy
                 pendingPasswordUri = originUri
                 pendingPasswordName = docName
