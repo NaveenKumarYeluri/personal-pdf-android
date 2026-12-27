@@ -577,32 +577,36 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         val inspect = withContext(Dispatchers.IO) {
             PdfDocumentProcessor.inspectAndPrepareWorkingFile(newWorkingFile, newWorkingFile, null)
         }
-        if (inspect is InspectResult.Success) {
-            val oldFile = workingFile
-            val renderedPages = try {
-                renderManager.openDocument(newWorkingFile)
-            } catch (t: Throwable) {
-                if (oldFile?.absolutePath != newWorkingFile.absolutePath) {
-                    newWorkingFile.delete()
-                }
-                throw t
+        if (inspect !is InspectResult.Success) {
+            if (workingFile?.absolutePath != newWorkingFile.absolutePath) {
+                newWorkingFile.delete()
             }
-            if (oldFile != null && oldFile.absolutePath != newWorkingFile.absolutePath) {
-                oldFile.delete()
+            throw IllegalStateException("Unable to reload updated PDF.")
+        }
+        val oldFile = workingFile
+        val renderedPages = try {
+            renderManager.openDocument(newWorkingFile)
+        } catch (t: Throwable) {
+            if (oldFile?.absolutePath != newWorkingFile.absolutePath) {
+                newWorkingFile.delete()
             }
-            workingFile = newWorkingFile
-            pages = if (inspect.pages.size == renderedPages.size) inspect.pages else renderedPages
-            metadata = inspect.metadata
-            outline = inspect.outline
-            pageTexts = inspect.pageTexts
-            formFields = inspect.formFields
-            pageLinks = inspect.links
-            hasBaseModifications = markModified
-            currentPageIndex = currentPageIndex.coerceIn(0, (pages.size - 1).coerceAtLeast(0))
-            renderRevision++
-            if (isSearchOpen && searchQuery.isNotBlank()) {
-                runSearch(searchQuery)
-            }
+            throw t
+        }
+        if (oldFile != null && oldFile.absolutePath != newWorkingFile.absolutePath) {
+            oldFile.delete()
+        }
+        workingFile = newWorkingFile
+        pages = if (inspect.pages.size == renderedPages.size) inspect.pages else renderedPages
+        metadata = inspect.metadata
+        outline = inspect.outline
+        pageTexts = inspect.pageTexts
+        formFields = inspect.formFields
+        pageLinks = inspect.links
+        hasBaseModifications = markModified
+        currentPageIndex = currentPageIndex.coerceIn(0, (pages.size - 1).coerceAtLeast(0))
+        renderRevision++
+        if (isSearchOpen && searchQuery.isNotBlank()) {
+            runSearch(searchQuery)
         }
     }
 
@@ -1381,12 +1385,12 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                             tempDir = workDir
                         )
                     }
+                    reloadWorkingFile(outFile, markModified = true)
                     annotations = DocumentAnnotationState()
                     undoStack.clear()
                     redoStack.clear()
                     syncUndoFlags()
                     selectedOverlayId = null
-                    reloadWorkingFile(outFile, markModified = true)
                     showMessage("Redactions permanently applied.")
                 } catch (t: Throwable) {
                     if (workingFile?.absolutePath != outFile.absolutePath) outFile.delete()
@@ -1412,12 +1416,12 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                             tempDir = workDir
                         )
                     }
+                    reloadWorkingFile(outFile, markModified = true)
                     annotations = DocumentAnnotationState()
                     undoStack.clear()
                     redoStack.clear()
                     syncUndoFlags()
                     selectedOverlayId = null
-                    reloadWorkingFile(outFile, markModified = true)
                     showMessage("Document & form fields flattened.")
                 } catch (t: Throwable) {
                     if (workingFile?.absolutePath != outFile.absolutePath) outFile.delete()
@@ -1443,13 +1447,13 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 } finally {
                     if (burned.absolutePath != currentFile.absolutePath) burned.delete()
                 }
+                reloadWorkingFile(outFile, markModified = true)
                 annotations = DocumentAnnotationState()
                 customBookmarks = PdfOutlineHelper.remapForOperations(customBookmarks, operations)
                 undoStack.clear()
                 redoStack.clear()
                 syncUndoFlags()
                 selectedOverlayId = null
-                reloadWorkingFile(outFile, markModified = true)
                 if (jumpToPageAfter != null && pages.isNotEmpty()) {
                     jumpToPage(jumpToPageAfter.coerceIn(0, pages.lastIndex))
                 }
@@ -1613,12 +1617,12 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 } finally {
                     if (burned.absolutePath != currentFile.absolutePath) burned.delete()
                 }
+                reloadWorkingFile(outFile, markModified = true)
                 annotations = DocumentAnnotationState()
                 undoStack.clear()
                 redoStack.clear()
                 syncUndoFlags()
                 selectedOverlayId = null
-                reloadWorkingFile(outFile, markModified = true)
                 showMessage("Watermark applied across all pages.")
             }
         }
@@ -1640,12 +1644,12 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 } finally {
                     if (burned.absolutePath != currentFile.absolutePath) burned.delete()
                 }
+                reloadWorkingFile(outFile, markModified = true)
                 annotations = DocumentAnnotationState()
                 undoStack.clear()
                 redoStack.clear()
                 syncUndoFlags()
                 selectedOverlayId = null
-                reloadWorkingFile(outFile, markModified = true)
                 showMessage("Page numbering applied.")
             }
         }
@@ -1963,6 +1967,12 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 }
                 if (updatesCurrent) {
                     val resolved = resolveDisplayName(destUri) ?: fallbackTitle
+                    try {
+                        reloadWorkingFile(pending, markModified = false)
+                    } finally {
+                        pendingSaveUpdatesCurrentDoc = false
+                        pendingSaveFileForCreateDoc = null
+                    }
                     sourceUri = destUri
                     displayName = resolved
                     wasEncrypted = false
@@ -1971,13 +1981,12 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                     redoStack.clear()
                     syncUndoFlags()
                     selectedOverlayId = null
-                    reloadWorkingFile(pending, markModified = false)
                     recordRecentDocument(destUri.toString(), resolved, pending.length())
                 } else {
                     pending.delete()
+                    pendingSaveUpdatesCurrentDoc = false
+                    pendingSaveFileForCreateDoc = null
                 }
-                pendingSaveUpdatesCurrentDoc = false
-                pendingSaveFileForCreateDoc = null
                 showMessage("File saved successfully.")
             }
         }
