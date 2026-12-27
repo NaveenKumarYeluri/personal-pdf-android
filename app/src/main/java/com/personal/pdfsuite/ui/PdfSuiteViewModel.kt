@@ -1728,7 +1728,8 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
 
     fun exportCurrentPagePng() {
         val currentFile = workingFile ?: return
-        val pageIdx = currentPageIndex
+        if (pages.isEmpty()) return
+        val pageIdx = currentPageIndex.coerceIn(0, pages.lastIndex)
         viewModelScope.launch {
             runBusy("Rendering page ${pageIdx + 1} to PNG...") {
                 val png = File(workDir, "page_${pageIdx + 1}_${System.nanoTime()}.png")
@@ -1752,7 +1753,8 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
 
     fun shareCurrentPagePng(activityContext: Context) {
         val currentFile = workingFile ?: return
-        val pageIdx = currentPageIndex
+        if (pages.isEmpty()) return
+        val pageIdx = currentPageIndex.coerceIn(0, pages.lastIndex)
         viewModelScope.launch {
             runBusy("Rendering page ${pageIdx + 1} to share as PNG...") {
                 val base = PdfFileNames.stripPdfExtension(displayName, "document")
@@ -1775,6 +1777,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
 
     fun exportAllPagesPngZip() {
         val currentFile = workingFile ?: return
+        if (pages.isEmpty()) return
         viewModelScope.launch {
             runBusy("Exporting all pages as PNG archive...") {
                 val zip = File(workDir, "pages_${System.nanoTime()}.zip")
