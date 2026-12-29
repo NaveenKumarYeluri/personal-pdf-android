@@ -513,6 +513,7 @@ fun ToolsHubBottomSheet(
     onOpenSplit: () -> Unit,
     onOpenMerge: () -> Unit,
     onOpenWatermark: () -> Unit,
+    onOpenPageBackground: () -> Unit = {},
     onOpenBates: () -> Unit,
     onOpenHeaderFooter: () -> Unit = {},
     onOpenProtect: () -> Unit,
@@ -633,6 +634,9 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.WaterDrop, "Add Watermark", "Diagonal or horizontal text watermark across all pages") {
                 onDismiss(); onOpenWatermark()
+            }
+            ToolTile(Icons.Filled.Image, "Page Background Tint", "Prepend Cream, Gray, Mint, or White paper background") {
+                onDismiss(); onOpenPageBackground()
             }
             ToolTile(Icons.Filled.Pin, "Page Numbers / Bates", "Header or footer numbering with custom prefix & format") {
                 onDismiss(); onOpenBates()
@@ -841,6 +845,63 @@ fun PasswordUnlockDialog(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Suppress("DEPRECATION")
+@Composable
+fun PageBackgroundDialog(
+    onApply: (colorArgb: Long, label: String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val swatches = listOf(
+        Triple("Warm Cream", 0xFFFBF3E4L, "warm cream paper"),
+        Triple("Soft Gray", 0xFFF1F5F9L, "soft gray paper"),
+        Triple("Sage Mint", 0xFFECFDF5L, "soft mint paper"),
+        Triple("Pure White", 0xFFFFFFFFL, "white paper")
+    )
+    var selectedIdx by remember { mutableIntStateOf(0) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Page Background Tint") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Adds a solid background tint behind existing page contents across all pages:",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                swatches.forEachIndexed { idx, (label, argb, _) ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { selectedIdx = idx }
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Surface(
+                            modifier = Modifier.size(28.dp),
+                            shape = CircleShape,
+                            color = Color(argb),
+                            border = BorderStroke(
+                                if (selectedIdx == idx) 2.5.dp else 1.dp,
+                                if (selectedIdx == idx) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                            )
+                        ) {}
+                        Text(label, fontWeight = if (selectedIdx == idx) FontWeight.Bold else FontWeight.Normal)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                val chosen = swatches[selectedIdx]
+                onApply(chosen.second, chosen.first)
+            }) { Text("Apply") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+
 @Composable
 fun WatermarkDialog(
     onApply: (WatermarkConfig) -> Unit,

@@ -194,6 +194,7 @@ import com.personal.pdfsuite.ui.components.OptimizePdfDialog
 import com.personal.pdfsuite.ui.components.OrganizerDialog
 import com.personal.pdfsuite.ui.components.OutlineEditorDialog
 import com.personal.pdfsuite.ui.components.OverlayPropertiesDialog
+import com.personal.pdfsuite.ui.components.PageBackgroundDialog
 import com.personal.pdfsuite.ui.components.PageBoxesDialog
 import com.personal.pdfsuite.ui.components.PageJumpDialog
 import com.personal.pdfsuite.ui.components.PasswordUnlockDialog
@@ -238,6 +239,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showSignatureStudio by remember { mutableStateOf(false) }
     var showOrganizer by remember { mutableStateOf(false) }
     var showWatermarkDialog by remember { mutableStateOf(false) }
+    var showPageBackgroundDialog by remember { mutableStateOf(false) }
     var showBatesDialog by remember { mutableStateOf(false) }
     var showHeaderFooterDialog by remember { mutableStateOf(false) }
     var showSplitDialog by remember { mutableStateOf(false) }
@@ -1212,6 +1214,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenSplit = { showSplitDialog = true },
                 onOpenMerge = { showMergeDialog = true },
                 onOpenWatermark = { showWatermarkDialog = true },
+                onOpenPageBackground = { showPageBackgroundDialog = true },
                 onOpenBates = { showBatesDialog = true },
                 onOpenHeaderFooter = { showHeaderFooterDialog = true },
                 onOpenProtect = { showProtectDialog = true },
@@ -1327,6 +1330,16 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     viewModel.selectStamp(label, color)
                 },
                 onDismiss = { showCustomStampDialog = false }
+            )
+        }
+
+        if (showPageBackgroundDialog) {
+            PageBackgroundDialog(
+                onApply = { colorArgb, label ->
+                    showPageBackgroundDialog = false
+                    viewModel.applyPageBackground(colorArgb, label)
+                },
+                onDismiss = { showPageBackgroundDialog = false }
             )
         }
 
@@ -1619,6 +1632,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Split PDF", "Split by ranges or every N pages") { showSplitDialog = true })
                     add(QuickCommandItem("Merge PDFs", "Combine multiple PDF documents") { showMergeDialog = true })
                     add(QuickCommandItem("Add Watermark", "Diagonal or horizontal text watermark") { showWatermarkDialog = true })
+                    add(QuickCommandItem("Page Background Tint", "Prepend Cream, Gray, Mint, or White background") { showPageBackgroundDialog = true })
                     add(QuickCommandItem("Page Numbers / Bates", "Header or footer page numbering") { showBatesDialog = true })
                     add(QuickCommandItem("Header & Footer", "Left/center/right header and footer text") { showHeaderFooterDialog = true })
                     if (viewModel.formFields.isNotEmpty()) {

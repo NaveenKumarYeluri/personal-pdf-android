@@ -2061,6 +2061,33 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun applyPageBackground(colorArgb: Long, label: String) {
+        val currentFile = workingFile ?: return
+        viewModelScope.launch {
+            runBusy("Applying $label background...") {
+                val burned = bakePendingIfNeeded(currentFile)
+                val outFile = File(workDir, "bg_${System.nanoTime()}.pdf")
+                try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.applyPageBackground(burned, outFile, colorArgb)
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
+                } finally {
+                    if (burned.absolutePath != currentFile.absolutePath) burned.delete()
+                }
+                reloadWorkingFile(outFile, markModified = true)
+                annotations = DocumentAnnotationState()
+                undoStack.clear()
+                redoStack.clear()
+                syncUndoFlags()
+                selectedOverlayId = null
+                showMessage("Applied $label page background.")
+            }
+        }
+    }
+
     fun applyWatermark(config: WatermarkConfig) {
         val currentFile = workingFile ?: return
         viewModelScope.launch {

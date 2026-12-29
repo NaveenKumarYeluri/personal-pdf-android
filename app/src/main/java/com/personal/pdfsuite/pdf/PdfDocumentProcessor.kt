@@ -493,6 +493,27 @@ object PdfDocumentProcessor {
         merger.mergeDocuments(MemoryUsageSetting.setupTempFileOnly())
     }
 
+    fun applyPageBackground(
+        sourceFile: File,
+        outputFile: File,
+        colorArgb: Long
+    ) {
+        val (r, g, b) = argbToFloats(colorArgb)
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+            for (page in doc.pages) {
+                val box = page.mediaBox ?: PDRectangle.A4
+                PDPageContentStream(doc, page, PDPageContentStream.AppendMode.PREPEND, true, true).use { cs ->
+                    cs.saveGraphicsState()
+                    cs.setNonStrokingColor(r, g, b)
+                    cs.addRect(box.lowerLeftX, box.lowerLeftY, box.width, box.height)
+                    cs.fill()
+                    cs.restoreGraphicsState()
+                }
+            }
+            doc.save(outputFile)
+        }
+    }
+
     fun applyWatermark(sourceFile: File, outputFile: File, config: WatermarkConfig) {
         val label = LigatureHealer.toWinAnsiSafe(config.text.trim().ifEmpty { "CONFIDENTIAL" })
             .trim()
