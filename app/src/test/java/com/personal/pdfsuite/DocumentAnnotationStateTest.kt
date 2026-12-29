@@ -214,4 +214,59 @@ class DocumentAnnotationStateTest {
         assertEquals(5f, PageInfo(1, 1000f, 0f, 0).aspectRatio, 0.001f)
         assertEquals(0.2f, PageInfo(2, 50f, 1000f, 0).aspectRatio, 0.001f)
     }
+
+    @Test
+    fun pageInfoDisplayLabel_prefersLogicalLabelWithPhysicalFallback() {
+        assertEquals("ii", PageInfo(1, 600f, 800f, 0, pageLabel = " ii ").displayLabel())
+        assertEquals("2", PageInfo(1, 600f, 800f, 0, pageLabel = "   ").displayLabel())
+    }
+
+    @Test
+    fun describeDeltaFrom_reportsSingleMultipleAndEditChanges() {
+        val empty = DocumentAnnotationState()
+        val oneNote = empty.copy(notes = listOf(StickyNoteItem(id = "n1", pageIndex = 0, x = 0.1f, y = 0.1f, text = "A")))
+        val editedNote = oneNote.copy(notes = listOf(oneNote.notes.single().copy(text = "B")))
+        val twoItems = oneNote.copy(masks = listOf(MaskBoxItem(id = "m1", pageIndex = 0, isRedaction = false, rect = NormRect(0.1f, 0.1f, 0.2f, 0.2f))))
+        assertEquals("Sticky Note", oneNote.describeDeltaFrom(empty))
+        assertEquals("Sticky Note edit", editedNote.describeDeltaFrom(oneNote))
+        assertEquals("2 items", twoItems.describeDeltaFrom(empty))
+    }
+
+    @Test
+    fun computeShapeMeasurements_calculatesLineDistanceAndRectArea() {
+        val pages = listOf(PageInfo(0, 720f, 720f, 0)) // 10 in x 10 in
+        val line = ShapeAnnotationItem(id = "l1", pageIndex = 0, type = ShapeType.LINE, rect = NormRect(0f, 0f, 0.3f, 0.4f)) // 3 x 4 in -> 5 in
+        val rect = ShapeAnnotationItem(id = "r1", pageIndex = 0, type = ShapeType.RECTANGLE, rect = NormRect(0f, 0f, 0.2f, 0.5f)) // 2 x 5 in -> P=14, A=10
+        val out = computeShapeMeasurements(pages, listOf(line, rect), unitsPerInch = 1f, unitLabel = "in")
+        assertEquals(2, out.size)
+        assertEquals(5f, out[0].lengthValue, 0.01f)
+        assertEquals(14f, out[1].lengthValue, 0.01f)
+        assertEquals(10f, out[1].areaValue!!, 0.01f)
+    }
+
+    @Test
+    fun headerFooterAndSanitizeHasFlags_detectNonEmptySelections() {
+        assertFalse(HeaderFooterConfig(footerCenter = "").hasContent)
+        assertTrue(HeaderFooterConfig(headerLeft = "Draft").hasContent)
+        assertFalse(SanitizeOptions(stripMetadata = false, stripJavaScriptAndActions = false, stripAttachments = false, stripAnnotations = false).hasSelection)
+        assertTrue(SanitizeOptions(stripMetadata = false, stripJavaScriptAndActions = false, stripAttachments = true, stripAnnotations = false).hasSelection)
+    }
+
+    @Test
+    fun formatSummaryReport_includesReviewStatusAndReplies() {
+        val note = StickyNoteItem(
+            id = "n1",
+            pageIndex = 0,
+            x = 0.5f,
+            y = 0.5f,
+            text = "Fix typo",
+            author = "Alice",
+            reviewStatus = ReviewStatus.ACCEPTED,
+            replies = listOf(NoteReply(id = "r1", author = "Bob", text = "Done"))
+        )
+        val report = DocumentAnnotationState(notes = listOf(note)).formatSummaryReport("spec.pdf")
+        assertTrue(report.contains("[Accepted]"))
+        assertTrue(report.contains("(1 reply)"))
+        assertTrue(report.contains("Bob: Done"))
+    }
 }
