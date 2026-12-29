@@ -142,6 +142,7 @@ import com.personal.pdfsuite.model.FormFieldItem
 import com.personal.pdfsuite.model.MaskBoxItem
 import com.personal.pdfsuite.model.NoteReply
 import com.personal.pdfsuite.model.OcgLayerItem
+import com.personal.pdfsuite.model.OutlineNode
 import com.personal.pdfsuite.model.PageBoxesInfo
 import com.personal.pdfsuite.model.PageDiffStatus
 import com.personal.pdfsuite.model.PageLinkHotspot
@@ -2893,6 +2894,174 @@ fun CropPagesDialog(
                 ) { Text("Reset Box") }
                 TextButton(onClick = onDismiss) { Text("Cancel") }
             }
+        }
+    )
+}
+
+@Composable
+fun OutlineEditorDialog(
+    initialNodes: List<OutlineNode>,
+    currentPageIndex: Int,
+    totalPages: Int,
+    onApply: (List<OutlineNode>) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var items by remember(initialNodes) {
+        mutableStateOf(initialNodes.map { it.copy(isCustomBookmark = false) })
+    }
+    var newTitle by remember { mutableStateOf("") }
+    val maxPage = (totalPages - 1).coerceAtLeast(0)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Edit Outline (${items.size})") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    OutlinedTextField(
+                        value = newTitle,
+                        onValueChange = { newTitle = it },
+                        placeholder = { Text("New bookmark title...") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Button(
+                        enabled = newTitle.isNotBlank(),
+                        onClick = {
+                            items = items + OutlineNode(
+                                title = newTitle.trim(),
+                                pageIndex = currentPageIndex.coerceIn(0, maxPage),
+                                level = 1
+                            )
+                            newTitle = ""
+                        }
+                    ) { Text("Add") }
+                }
+                HorizontalDivider()
+                if (items.isEmpty()) {
+                    Text(
+                        "Outline is empty. Add bookmarks above and tap Apply.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+                } else {
+                    LazyColumn(modifier = Modifier.heightIn(max = 280.dp)) {
+                        itemsIndexed(items) { idx, node ->
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = ((node.level - 1).coerceIn(0, 5) * 10).dp, top = 4.dp, bottom = 4.dp)
+                            ) {
+                                OutlinedTextField(
+                                    value = node.title,
+                                    onValueChange = { v ->
+                                        items = items.toMutableList().apply {
+                                            set(idx, node.copy(title = v))
+                                        }
+                                    },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        TextButton(
+                                            enabled = node.pageIndex > 0,
+                                            onClick = {
+                                                items = items.toMutableList().apply {
+                                                    set(idx, node.copy(pageIndex = node.pageIndex - 1))
+                                                }
+                                            }
+                                        ) { Text("-") }
+                                        Text("p.${node.pageIndex + 1}", style = MaterialTheme.typography.labelSmall)
+                                        TextButton(
+                                            enabled = node.pageIndex < maxPage,
+                                            onClick = {
+                                                items = items.toMutableList().apply {
+                                                    set(idx, node.copy(pageIndex = node.pageIndex + 1))
+                                                }
+                                            }
+                                        ) { Text("+") }
+                                    }
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        IconButton(
+                                            enabled = node.level > 1,
+                                            onClick = {
+                                                items = items.toMutableList().apply {
+                                                    set(idx, node.copy(level = node.level - 1))
+                                                }
+                                            },
+                                            modifier = Modifier.size(28.dp)
+                                        ) {
+                                            Icon(Icons.AutoMirrored.Filled.FormatAlignLeft, "Outdent", Modifier.size(16.dp))
+                                        }
+                                        IconButton(
+                                            enabled = node.level < 6 && idx > 0,
+                                            onClick = {
+                                                items = items.toMutableList().apply {
+                                                    set(idx, node.copy(level = node.level + 1))
+                                                }
+                                            },
+                                            modifier = Modifier.size(28.dp)
+                                        ) {
+                                            Icon(Icons.AutoMirrored.Filled.FormatAlignRight, "Indent", Modifier.size(16.dp))
+                                        }
+                                        IconButton(
+                                            enabled = idx > 0,
+                                            onClick = {
+                                                items = items.toMutableList().apply {
+                                                    val tmp = this[idx - 1]
+                                                    this[idx - 1] = this[idx]
+                                                    this[idx] = tmp
+                                                }
+                                            },
+                                            modifier = Modifier.size(28.dp)
+                                        ) {
+                                            Icon(Icons.Filled.ArrowUpward, "Move up", Modifier.size(16.dp))
+                                        }
+                                        IconButton(
+                                            enabled = idx < items.lastIndex,
+                                            onClick = {
+                                                items = items.toMutableList().apply {
+                                                    val tmp = this[idx + 1]
+                                                    this[idx + 1] = this[idx]
+                                                    this[idx] = tmp
+                                                }
+                                            },
+                                            modifier = Modifier.size(28.dp)
+                                        ) {
+                                            Icon(Icons.Filled.ArrowDownward, "Move down", Modifier.size(16.dp))
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                items = items.toMutableList().apply { removeAt(idx) }
+                                            },
+                                            modifier = Modifier.size(28.dp)
+                                        ) {
+                                            Icon(Icons.Filled.Delete, "Delete item", Modifier.size(16.dp))
+                                        }
+                                    }
+                                }
+                            }
+                            if (idx < items.lastIndex) HorizontalDivider()
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onApply(items.filter { it.title.isNotBlank() }) }) { Text("Apply") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
 }

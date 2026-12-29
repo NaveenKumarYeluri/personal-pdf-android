@@ -185,6 +185,7 @@ import com.personal.pdfsuite.ui.components.MergeDialog
 import com.personal.pdfsuite.ui.components.MetadataDialog
 import com.personal.pdfsuite.ui.components.OptimizePdfDialog
 import com.personal.pdfsuite.ui.components.OrganizerDialog
+import com.personal.pdfsuite.ui.components.OutlineEditorDialog
 import com.personal.pdfsuite.ui.components.OverlayPropertiesDialog
 import com.personal.pdfsuite.ui.components.PageBoxesDialog
 import com.personal.pdfsuite.ui.components.PageJumpDialog
@@ -248,6 +249,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showConfirmCloseDoc by remember { mutableStateOf(false) }
     var showConfirmReloadDoc by remember { mutableStateOf(false) }
     var showBookmarkPrompt by remember { mutableStateOf(false) }
+    var showOutlineEditor by remember { mutableStateOf(false) }
     var renamingBookmark by remember { mutableStateOf<com.personal.pdfsuite.model.OutlineNode?>(null) }
     var showOverlayProperties by remember { mutableStateOf(false) }
     var showAboutDialog by remember { mutableStateOf(false) }
@@ -445,6 +447,10 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     },
                     onAddBookmark = {
                         showBookmarkPrompt = true
+                    },
+                    onEditOutline = {
+                        scope.launch { drawerState.close() }
+                        showOutlineEditor = true
                     },
                     onRenameBookmark = { node ->
                         renamingBookmark = node
@@ -1436,6 +1442,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                         add(QuickCommandItem("Jump to Page...", "Go to a specific page number") { showPageJumpDialog = true })
                     }
                     add(QuickCommandItem("Bookmark This Page", "Add a custom bookmark on page ${viewModel.currentPageIndex + 1}") { showBookmarkPrompt = true })
+                    add(QuickCommandItem("Edit Outline Tree", "Reorder, indent/outdent, rename & edit bookmark pages") { showOutlineEditor = true })
                     add(QuickCommandItem("Fullscreen Reader", "Hide bars for distraction-free reading") { enterFullscreen() })
                     add(QuickCommandItem(if (viewModel.nightPaperMode) "Standard Paper Mode" else "Night Paper Mode", "Toggle inverted dark reading paper") { viewModel.toggleNightPaperMode() })
                     add(QuickCommandItem("Fit Width", "Default zoom to page width") { viewModel.updatePageFitMode(PageFitMode.FIT_WIDTH) })
@@ -1638,6 +1645,19 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     viewModel.closeDocument()
                 },
                 onDismiss = { showConfirmCloseDoc = false }
+            )
+        }
+
+        if (showOutlineEditor) {
+            OutlineEditorDialog(
+                initialNodes = viewModel.outline + viewModel.customBookmarks,
+                currentPageIndex = viewModel.currentPageIndex,
+                totalPages = viewModel.pages.size.coerceAtLeast(1),
+                onApply = { nodes ->
+                    showOutlineEditor = false
+                    viewModel.applyOutlineEdits(nodes)
+                },
+                onDismiss = { showOutlineEditor = false }
             )
         }
 
@@ -2380,6 +2400,7 @@ private fun AppNavigationDrawerContent(
     onLoadSample: () -> Unit,
     onOpenMerge: () -> Unit,
     onAddBookmark: () -> Unit,
+    onEditOutline: () -> Unit = {},
     onRenameBookmark: (com.personal.pdfsuite.model.OutlineNode) -> Unit,
     onShareAnnotationsSummary: () -> Unit,
     onOpenMetadata: () -> Unit,
@@ -2536,6 +2557,9 @@ private fun AppNavigationDrawerContent(
                                     TextButton(onClick = { viewModel.clearCustomBookmarks() }) {
                                         Text("Clear", color = MaterialTheme.colorScheme.error)
                                     }
+                                }
+                                TextButton(onClick = onEditOutline, enabled = viewModel.hasDocument) {
+                                    Text("Edit")
                                 }
                                 TextButton(onClick = onAddBookmark, enabled = viewModel.hasDocument) {
                                     Icon(Icons.Filled.BookmarkAdd, null, Modifier.size(16.dp))

@@ -976,6 +976,30 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         showMessage("Cleared $count bookmark${if (count == 1) "" else "s"}")
     }
 
+    fun applyOutlineEdits(nodes: List<OutlineNode>) {
+        val currentFile = workingFile ?: return
+        viewModelScope.launch {
+            runBusy("Saving outline tree...") {
+                val outFile = File(workDir, "outline_${System.nanoTime()}.pdf")
+                try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.saveOutlineBookmarks(
+                            currentFile,
+                            outFile,
+                            PdfOutlineHelper.normalizeLevels(nodes)
+                        )
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
+                }
+                reloadWorkingFile(outFile, markModified = true)
+                customBookmarks = emptyList()
+                showMessage("Outline updated (${nodes.size} item${if (nodes.size == 1) "" else "s"}).")
+            }
+        }
+    }
+
     fun renameCustomBookmark(id: String, newTitle: String) {
         val clean = newTitle.trim()
         if (clean.isEmpty()) return
