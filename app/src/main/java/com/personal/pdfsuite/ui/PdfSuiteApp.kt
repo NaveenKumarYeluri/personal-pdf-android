@@ -166,6 +166,7 @@ import com.personal.pdfsuite.model.ToolMode
 import com.personal.pdfsuite.ui.components.AboutDialog
 import com.personal.pdfsuite.ui.components.AnnotateBottomSheet
 import com.personal.pdfsuite.ui.components.AppLogoBadge
+import com.personal.pdfsuite.ui.components.AttachmentsDialog
 import com.personal.pdfsuite.ui.components.BatesDialog
 import com.personal.pdfsuite.ui.components.CommandPaletteDialog
 import com.personal.pdfsuite.ui.components.ComparePdfsDialog
@@ -291,6 +292,14 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     ) { uri ->
         if (uri != null) {
             viewModel.compareWithPdfUri(uri)
+        }
+    }
+
+    val attachFileLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.attachFileFromUri(uri)
         }
     }
 
@@ -1134,6 +1143,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenCompare = { compareDocLauncher.launch(arrayOf("application/pdf")) },
                 onOpenPageBoxes = { viewModel.inspectCurrentPageBoxes() },
                 onOpenLayers = { viewModel.inspectOcgLayers() },
+                onOpenAttachments = { viewModel.inspectAttachments() },
                 onOpenCropPages = { showCropPagesDialog = true },
                 onOpenResizePages = { showResizePagesDialog = true },
                 onOpenMetadata = { showMetadataDialog = true },
@@ -1300,6 +1310,16 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
             )
         }
 
+        viewModel.attachmentsPreview?.let { atts ->
+            AttachmentsDialog(
+                attachments = atts,
+                onAttachFile = { attachFileLauncher.launch(arrayOf("*/*")) },
+                onExportAttachment = { viewModel.exportAttachment(it) },
+                onDeleteAttachment = { viewModel.removeAttachment(it) },
+                onDismiss = { viewModel.attachmentsPreview = null }
+            )
+        }
+
         viewModel.ocgLayersPreview?.let { layers ->
             LayersDialog(
                 layers = layers,
@@ -1438,6 +1458,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Compare with Another PDF", "Page-by-page text diff summary") { compareDocLauncher.launch(arrayOf("application/pdf")) })
                     add(QuickCommandItem("Page Boxes Inspector", "Inspect MediaBox, CropBox, Bleed/Trim/Art boxes") { viewModel.inspectCurrentPageBoxes() })
                     add(QuickCommandItem("PDF Layers (OCG)", "Toggle optional content group visibility") { viewModel.inspectOcgLayers() })
+                    add(QuickCommandItem("Embedded Attachments", "Inspect, attach, extract, or delete files") { viewModel.inspectAttachments() })
                     add(QuickCommandItem("Crop Pages", "Trim margins or reset CropBox to MediaBox") { showCropPagesDialog = true })
                     add(QuickCommandItem("Resize / Scale Pages", "Normalize pages to A4, Letter, Legal or A5") { showResizePagesDialog = true })
                     add(QuickCommandItem("Save As...", "Save a copy via Storage Access Framework") { viewModel.prepareSaveAsPrompt() })

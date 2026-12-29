@@ -42,6 +42,7 @@ import com.personal.pdfsuite.model.PageInfo
 import com.personal.pdfsuite.model.PageLinkHotspot
 import com.personal.pdfsuite.model.PageOperation
 import com.personal.pdfsuite.model.PageSizePreset
+import com.personal.pdfsuite.model.PdfAttachmentItem
 import com.personal.pdfsuite.model.RecentDocumentEntry
 import com.personal.pdfsuite.model.SanitizeOptions
 import com.personal.pdfsuite.model.SavedSignatureEntry
@@ -230,6 +231,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     var digitalSignaturesPreview by mutableStateOf<List<DigitalSignatureInfo>?>(null)
     var compareReport by mutableStateOf<CompareDiffReport?>(null)
     var ocgLayersPreview by mutableStateOf<List<OcgLayerItem>?>(null)
+    var attachmentsPreview by mutableStateOf<List<PdfAttachmentItem>?>(null)
 
     // Pending document action needing user SAF CreateDocument destination
     var pendingSaveFileForCreateDoc by mutableStateOf<File?>(null)
@@ -2070,6 +2072,101 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                     if (config.resetToMediaBox) "Reset crop box on $count page${if (count == 1) "" else "s"}."
                     else "Cropped $count page${if (count == 1) "" else "s"}."
                 )
+            }
+        }
+    }
+
+    fun inspectAttachments() {
+        val currentFile = workingFile ?: return
+        viewModelScope.launch {
+            runBusy("Reading PDF attachments...") {
+                val list = withContext(Dispatchers.IO) {
+                    PdfDocumentProcessor.listAttachments(currentFile)
+                }
+                attachmentsPreview = list
+            }
+        }
+    }
+
+    fun attachFileFromUri(uri: Uri) {
+        val currentFile = workingFile ?: return
+        val name = resolveDisplayName(uri) ?: "attachment.bin"
+        val mime = appContext.contentResolver.getType(uri) ?: "application/octet-stream"
+        viewModelScope.launch {
+            runBusy("Attaching $name...") {
+                val bytes = withContext(Dispatchers.IO) {
+                    appContext.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: throw IllegalStateException("Unable to read selected file.")
+                }
+                val outFile = File(workDir, "attached_${System.nanoTime()}.pdf")
+                try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.attachFile(currentFile, outFile, name, bytes, mime)
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
+                }
+                reloadWorkingFile(outFile, markModified = true)
+                attachmentsPreview = withContext(Dispatchers.IO) {
+                    PdfDocumentProcessor.listAttachments(outFile)
+                }
+                showMessage("Attached \"$name\" (${PdfFileNames.formatFileSize(bytes.size.toLong())}).")
+            }
+        }
+    }
+
+    fun exportAttachment(item: PdfAttachmentItem) {
+        val currentFile = workingFile ?: return
+        viewModelScope.launch {
+            runBusy("Extracting ${item.name}...") {
+                val safeName = PdfFileNames.sanitize(item.name, "attachment.bin")
+                val outFile = File(workDir, "att_${System.nanoTime()}_$safeName")
+                val ok = try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.extractAttachment(currentFile, item.name, outFile)
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
+                }
+                if (!ok) {
+                    outFile.delete()
+                    showMessage("Attachment not found.")
+                    return@runBusy
+                }
+                clearPendingCreateDoc()
+                pendingSaveUpdatesCurrentDoc = false
+                pendingSaveFileForCreateDoc = outFile
+                pendingCreateDocMime = "application/octet-stream"
+                pendingCreateDocTitle = safeName
+            }
+        }
+    }
+
+    fun removeAttachment(item: PdfAttachmentItem) {
+        val currentFile = workingFile ?: return
+        viewModelScope.launch {
+            runBusy("Removing ${item.name}...") {
+                val outFile = File(workDir, "noatt_${System.nanoTime()}.pdf")
+                val ok = try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.deleteAttachment(currentFile, outFile, item.name)
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
+                }
+                if (!ok) {
+                    outFile.delete()
+                    showMessage("Attachment not found.")
+                    return@runBusy
+                }
+                reloadWorkingFile(outFile, markModified = true)
+                attachmentsPreview = withContext(Dispatchers.IO) {
+                    PdfDocumentProcessor.listAttachments(outFile)
+                }
+                showMessage("Removed attachment \"${item.name}\".")
             }
         }
     }

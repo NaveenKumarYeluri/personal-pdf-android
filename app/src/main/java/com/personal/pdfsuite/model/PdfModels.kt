@@ -713,6 +713,11 @@ data class OcgLayerItem(
     val isEnabled: Boolean
 )
 
+data class PdfAttachmentItem(
+    val name: String,
+    val sizeBytes: Long
+)
+
 data class BatesConfig(
     val format: String = "Page {page} of {total}",
     val position: BatesPosition = BatesPosition.BOTTOM_CENTER,

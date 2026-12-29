@@ -146,6 +146,7 @@ import com.personal.pdfsuite.model.PageBoxesInfo
 import com.personal.pdfsuite.model.PageDiffStatus
 import com.personal.pdfsuite.model.PageLinkHotspot
 import com.personal.pdfsuite.model.PageSizePreset
+import com.personal.pdfsuite.model.PdfAttachmentItem
 import com.personal.pdfsuite.model.ReviewStatus
 import com.personal.pdfsuite.model.SanitizeOptions
 import com.personal.pdfsuite.model.SavedSignatureEntry
@@ -517,6 +518,7 @@ fun ToolsHubBottomSheet(
     onOpenCompare: () -> Unit = {},
     onOpenPageBoxes: () -> Unit = {},
     onOpenLayers: () -> Unit = {},
+    onOpenAttachments: () -> Unit = {},
     onOpenCropPages: () -> Unit = {},
     onOpenResizePages: () -> Unit = {},
     onOpenMetadata: () -> Unit,
@@ -639,6 +641,9 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.Layers, "PDF Layers (OCG)", "Inspect and toggle optional content group visibility") {
                 onDismiss(); onOpenLayers()
+            }
+            ToolTile(Icons.Filled.FileDownload, "Embedded Attachments", "Inspect, attach, extract, or delete embedded files") {
+                onDismiss(); onOpenAttachments()
             }
             ToolTile(Icons.Filled.CropSquare, "Crop Pages", "Trim page margins or reset CropBox to MediaBox") {
                 onDismiss(); onOpenCropPages()
@@ -2884,6 +2889,62 @@ fun CropPagesDialog(
                 ) { Text("Reset Box") }
                 TextButton(onClick = onDismiss) { Text("Cancel") }
             }
+        }
+    )
+}
+
+@Composable
+fun AttachmentsDialog(
+    attachments: List<PdfAttachmentItem>,
+    onAttachFile: () -> Unit,
+    onExportAttachment: (PdfAttachmentItem) -> Unit,
+    onDeleteAttachment: (PdfAttachmentItem) -> Unit,
+    onDismiss: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (attachments.isEmpty()) "Attachments" else "Attachments (${attachments.size})") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (attachments.isEmpty()) {
+                    Text(
+                        "No embedded file attachments in this PDF.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    LazyColumn(modifier = Modifier.heightIn(max = 260.dp)) {
+                        itemsIndexed(attachments) { idx, item ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(item.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(
+                                        com.personal.pdfsuite.pdf.PdfFileNames.formatFileSize(item.sizeBytes),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                IconButton(onClick = { onExportAttachment(item) }) {
+                                    Icon(Icons.Filled.FileDownload, contentDescription = "Save attachment")
+                                }
+                                IconButton(onClick = { onDeleteAttachment(item) }) {
+                                    Icon(Icons.Filled.Delete, contentDescription = "Delete attachment")
+                                }
+                            }
+                            if (idx < attachments.lastIndex) HorizontalDivider()
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = onAttachFile) { Text("Attach File") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Close") }
         }
     )
 }

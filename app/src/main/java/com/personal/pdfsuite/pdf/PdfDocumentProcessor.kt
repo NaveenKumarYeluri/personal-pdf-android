@@ -24,6 +24,7 @@ import com.personal.pdfsuite.model.PageInfo
 import com.personal.pdfsuite.model.PageLinkHotspot
 import com.personal.pdfsuite.model.PageOperation
 import com.personal.pdfsuite.model.PageSizePreset
+import com.personal.pdfsuite.model.PdfAttachmentItem
 import com.personal.pdfsuite.model.SanitizeOptions
 import com.personal.pdfsuite.model.ShapeAnnotationItem
 import com.personal.pdfsuite.model.ShapeType
@@ -717,6 +718,106 @@ object PdfDocumentProcessor {
             doc.save(outputFile)
         }
         return count
+    }
+
+    private fun collectEmbeddedFiles(
+        node: com.tom_roush.pdfbox.pdmodel.PDEmbeddedFilesNameTreeNode?,
+        out: MutableMap<String, com.tom_roush.pdfbox.pdmodel.common.filespecification.PDComplexFileSpecification>
+    ) {
+        if (node == null) return
+        node.names?.forEach { (k, v) -> if (k != null && v != null) out[k] = v }
+        node.kids?.forEach { child ->
+            if (child is com.tom_roush.pdfbox.pdmodel.PDEmbeddedFilesNameTreeNode) {
+                collectEmbeddedFiles(child, out)
+            }
+        }
+    }
+
+    fun listAttachments(sourceFile: File): List<PdfAttachmentItem> {
+        val map = LinkedHashMap<String, com.tom_roush.pdfbox.pdmodel.common.filespecification.PDComplexFileSpecification>()
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+            val efTree = doc.documentCatalog?.names?.embeddedFiles ?: return emptyList()
+            collectEmbeddedFiles(efTree, map)
+            return map.entries.map { (key, fs) ->
+                val display = fs.filename?.ifBlank { key } ?: key
+                val size = fs.embeddedFile?.size?.toLong()?.coerceAtLeast(0L) ?: 0L
+                PdfAttachmentItem(name = display, sizeBytes = size)
+            }
+        }
+    }
+
+    fun extractAttachment(sourceFile: File, targetName: String, outputFile: File): Boolean {
+        val map = LinkedHashMap<String, com.tom_roush.pdfbox.pdmodel.common.filespecification.PDComplexFileSpecification>()
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+            val efTree = doc.documentCatalog?.names?.embeddedFiles ?: return false
+            collectEmbeddedFiles(efTree, map)
+            val entry = map.entries.firstOrNull { (k, fs) ->
+                k == targetName || fs.filename == targetName
+            } ?: return false
+            val emb = entry.value.embeddedFile ?: return false
+            emb.createInputStream().use { input ->
+                FileOutputStream(outputFile).use { out -> input.copyTo(out) }
+            }
+            return true
+        }
+    }
+
+    fun attachFile(
+        sourceFile: File,
+        outputFile: File,
+        fileName: String,
+        bytes: ByteArray,
+        mimeType: String = "application/octet-stream"
+    ) {
+        val safeName = fileName.trim().ifEmpty { "attachment.bin" }
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+            val catalog = doc.documentCatalog
+            val names = catalog.names ?: com.tom_roush.pdfbox.pdmodel.PDDocumentNameDictionary(catalog).also {
+                catalog.names = it
+            }
+            val map = LinkedHashMap<String, com.tom_roush.pdfbox.pdmodel.common.filespecification.PDComplexFileSpecification>()
+            collectEmbeddedFiles(names.embeddedFiles, map)
+            val ef = com.tom_roush.pdfbox.pdmodel.common.filespecification.PDEmbeddedFile(
+                doc,
+                java.io.ByteArrayInputStream(bytes)
+            ).apply {
+                size = bytes.size
+                subtype = mimeType
+            }
+            val fs = com.tom_roush.pdfbox.pdmodel.common.filespecification.PDComplexFileSpecification().apply {
+                file = safeName
+                fileUnicode = safeName
+                embeddedFile = ef
+                embeddedFileUnicode = ef
+            }
+            map[safeName] = fs
+            val newTree = com.tom_roush.pdfbox.pdmodel.PDEmbeddedFilesNameTreeNode()
+            newTree.names = map
+            names.embeddedFiles = newTree
+            doc.save(outputFile)
+        }
+    }
+
+    fun deleteAttachment(sourceFile: File, outputFile: File, targetName: String): Boolean {
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+            val names = doc.documentCatalog?.names ?: return false
+            val efTree = names.embeddedFiles ?: return false
+            val map = LinkedHashMap<String, com.tom_roush.pdfbox.pdmodel.common.filespecification.PDComplexFileSpecification>()
+            collectEmbeddedFiles(efTree, map)
+            val keyToRemove = map.entries.firstOrNull { (k, fs) ->
+                k == targetName || fs.filename == targetName
+            }?.key ?: return false
+            map.remove(keyToRemove)
+            if (map.isEmpty()) {
+                names.cosObject.removeItem(com.tom_roush.pdfbox.cos.COSName.EMBEDDED_FILES)
+            } else {
+                val newTree = com.tom_roush.pdfbox.pdmodel.PDEmbeddedFilesNameTreeNode()
+                newTree.names = map
+                names.embeddedFiles = newTree
+            }
+            doc.save(outputFile)
+            return true
+        }
     }
 
     fun listOcgLayers(sourceFile: File): List<OcgLayerItem> {
