@@ -2242,8 +2242,10 @@ fun ExtractTextDialog(
         text = {
             Column {
                 if (extractedText.isNotBlank()) {
+                    val lineCount = remember(extractedText) { extractedText.lines().size }
+                    val readPart = if (stats.estimatedReadingMinutes > 0) " • ~${stats.estimatedReadingMinutes} min read" else ""
                     Text(
-                        text = "${stats.wordCount} words • ${stats.charCount} characters",
+                        text = "${stats.wordCount} words • ${stats.charCount} chars • $lineCount lines$readPart",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 6.dp)
