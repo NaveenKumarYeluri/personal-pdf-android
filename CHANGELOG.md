@@ -291,8 +291,9 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - [x] `PdfPageCanvas.kt`: added aspect-corrected rotated hit-testing for rotated stamps/signatures (`203be68`).
 - [x] `PdfSuiteViewModel.kt` / `PdfSuiteApp.kt`: guarded `adjustZoom()` and `calculateZoom()` against `NaN`/`Infinity` (`d89317d`, `03b988c`), rethrew `CancellationException` in `runBusy()` (`fb36f29`), guarded lock state in `deleteAnnotationById()` (`1613c4c`), and eliminated no-op undo/rename snapshots (`65b1ba9`, `45441e1`, `c7479fd`, `b26e377`).
 - [x] Build fix: added missing `PrintPageRangeDialog` and `PdfCoordinateMapper` imports (`ab0f5d4`).
+- [x] `PdfSuiteApp.kt`: detect end-of-document scroll (when `!canScrollForward` or last page bottom is fully visible after scrolling) so the reading progress bar fills to 100% and `currentPageIndex` advances to the last page (`cd7296b`).
 - [ ] **Real-device testing**: verify rotated text extraction, multi-column reading order, rotated stamp dragging/resizing, and `PrintPageRangeDialog` output on physical Android devices across API 26–37.
-- [ ] **Deprecation cleanup (from CI run `51865376692` warnings)**: migrate `PDDocument.setCanPrintDegraded`, Compose Material 3 `ListItem` trailing-`content` overload, and `PasswordVisualTransformation`/`VisualTransformation` (`BasicSecureTextField`).
+- [ ] **Deprecation cleanup (remaining CI warnings)**: migrate Compose Material 3 `ListItem` trailing-`content` overload, `rememberModalBottomSheetState`, and `PasswordVisualTransformation`/`VisualTransformation` (`BasicSecureTextField`). (`setCanPrintDegraded` fixed in `d1fe62c`; `Comment` and `TextSnippet` icons migrated in `f608c5c`, `a19f54f`.)
 - [ ] **Performance**: consider caching thumbnail bitmaps across orientation changes or app restarts if large PDFs reopen slowly.
 
 ### Planned Features (Not Yet Added)
