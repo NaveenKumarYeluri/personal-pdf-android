@@ -1551,9 +1551,12 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
             val commands = remember(
                 viewModel.hasDocument,
                 viewModel.pages.size,
+                viewModel.currentPageIndex,
                 viewModel.canUndo,
                 viewModel.canRedo,
                 viewModel.nightPaperMode,
+                viewModel.twoUpMode,
+                viewModel.isDirty,
                 viewModel.sourceUri,
                 viewModel.pageLinks.size,
                 viewModel.formFields.size
