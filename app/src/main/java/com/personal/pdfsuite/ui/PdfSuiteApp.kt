@@ -184,6 +184,7 @@ import com.personal.pdfsuite.ui.components.FloatingTextDialog
 import com.personal.pdfsuite.ui.components.FormFillerDialog
 import com.personal.pdfsuite.ui.components.ImpositionDialog
 import com.personal.pdfsuite.ui.components.LayersDialog
+import com.personal.pdfsuite.ui.components.MeasureDialog
 import com.personal.pdfsuite.ui.components.MergeDialog
 import com.personal.pdfsuite.ui.components.MetadataDialog
 import com.personal.pdfsuite.ui.components.MirrorPagesDialog
@@ -246,6 +247,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showResizePagesDialog by remember { mutableStateOf(false) }
     var showOptimizePdfDialog by remember { mutableStateOf(false) }
     var showImpositionDialog by remember { mutableStateOf(false) }
+    var showMeasureDialog by remember { mutableStateOf(false) }
     var showMirrorPagesDialog by remember { mutableStateOf(false) }
     var showMetadataDialog by remember { mutableStateOf(false) }
     var showLinksDialog by remember { mutableStateOf(false) }
@@ -1189,6 +1191,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenResizePages = { showResizePagesDialog = true },
                 onOpenOptimizePdf = { showOptimizePdfDialog = true },
                 onOpenImposition = { showImpositionDialog = true },
+                onOpenMeasurements = { showMeasureDialog = true },
                 onOpenMirrorPages = { showMirrorPagesDialog = true },
                 onOpenFormAuthoring = { showAddFormFieldDialog = true },
                 onOpenMetadata = { showMetadataDialog = true },
@@ -1427,6 +1430,18 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
             )
         }
 
+        if (showMeasureDialog) {
+            MeasureDialog(
+                pages = viewModel.pages,
+                shapes = viewModel.annotations.shapes,
+                onExportCsv = { scale, unit ->
+                    showMeasureDialog = false
+                    viewModel.exportMeasurementsCsv(scale, unit)
+                },
+                onDismiss = { showMeasureDialog = false }
+            )
+        }
+
         if (showMirrorPagesDialog) {
             MirrorPagesDialog(
                 currentPage1Based = viewModel.currentPageIndex + 1,
@@ -1566,6 +1581,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Resize / Scale Pages", "Normalize pages to A4, Letter, Legal or A5") { showResizePagesDialog = true })
                     add(QuickCommandItem("Optimize / Compress PDF", "Downsample embedded images to shrink size") { showOptimizePdfDialog = true })
                     add(QuickCommandItem("Booklet & N-Up Export", "Export 2-Up, 4-Up, or folded booklet PDF") { showImpositionDialog = true })
+                    add(QuickCommandItem("Measure Shapes (2D CSV)", "Calculate calibrated distances/areas and export CSV") { showMeasureDialog = true })
                     add(QuickCommandItem("Mirror / Flip Pages", "Flip pages horizontally or vertically") { showMirrorPagesDialog = true })
                     add(QuickCommandItem("Save As...", "Save a copy via Storage Access Framework") { viewModel.prepareSaveAsPrompt() })
                     add(QuickCommandItem("Share PDF", "Send document via Android Share sheet") { viewModel.shareCurrentDocument(context) })

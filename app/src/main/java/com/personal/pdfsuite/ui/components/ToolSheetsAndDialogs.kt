@@ -162,6 +162,7 @@ import com.personal.pdfsuite.model.TextBoxAlign
 import com.personal.pdfsuite.model.ToolMode
 import com.personal.pdfsuite.model.ToolOptions
 import com.personal.pdfsuite.model.WatermarkConfig
+import com.personal.pdfsuite.model.computeShapeMeasurements
 import com.personal.pdfsuite.pdf.ExtractedPageText
 import com.personal.pdfsuite.pdf.PdfCoordinateMapper
 import com.personal.pdfsuite.pdf.PdfTextSearch
@@ -527,6 +528,7 @@ fun ToolsHubBottomSheet(
     onOpenResizePages: () -> Unit = {},
     onOpenOptimizePdf: () -> Unit = {},
     onOpenImposition: () -> Unit = {},
+    onOpenMeasurements: () -> Unit = {},
     onOpenMirrorPages: () -> Unit = {},
     onOpenFormAuthoring: () -> Unit = {},
     onOpenMetadata: () -> Unit,
@@ -670,6 +672,9 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.GridView, "Booklet & N-Up Export", "Export 2-Up, 4-Up grid, or center-fold booklet PDF") {
                 onDismiss(); onOpenImposition()
+            }
+            ToolTile(Icons.Filled.HorizontalRule, "Measure Shapes (2D CSV)", "Calibrated distance, perimeter & area from drawn shapes") {
+                onDismiss(); onOpenMeasurements()
             }
             ToolTile(Icons.AutoMirrored.Filled.RotateRight, "Mirror / Flip Pages", "Flip current page or all pages horizontally/vertically") {
                 onDismiss(); onOpenMirrorPages()
@@ -3197,6 +3202,93 @@ fun CropPagesDialog(
                 ) { Text("Reset Box") }
                 TextButton(onClick = onDismiss) { Text("Cancel") }
             }
+        }
+    )
+}
+
+@Composable
+fun MeasureDialog(
+    pages: List<com.personal.pdfsuite.model.PageInfo>,
+    shapes: List<ShapeAnnotationItem>,
+    onExportCsv: (unitsPerInch: Float, unitLabel: String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val presets = listOf(
+        Triple("1:1 in", 1f, "in"),
+        Triple("1:1 mm", 25.4f, "mm"),
+        Triple("1in=10ft", 10f, "ft"),
+        Triple("1cm=1m", 2.54f, "m")
+    )
+    var scaleText by remember { mutableStateOf("1") }
+    var unitLabel by remember { mutableStateOf("in") }
+    val scaleVal = scaleText.toFloatOrNull()?.takeIf { it > 0f } ?: 1f
+    val measurements = remember(pages, shapes, scaleVal, unitLabel) {
+        computeShapeMeasurements(pages, shapes, scaleVal, unitLabel)
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Calibrated Measurements") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    presets.forEach { (label, s, u) ->
+                        FilterChip(
+                            selected = unitLabel == u && kotlin.math.abs(scaleVal - s) < 0.01f,
+                            onClick = { scaleText = s.toString(); unitLabel = u },
+                            label = { Text(label) }
+                        )
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = scaleText,
+                        onValueChange = { scaleText = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                        label = { Text("Units / inch") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = unitLabel,
+                        onValueChange = { unitLabel = it.take(6) },
+                        label = { Text("Unit") },
+                        singleLine = true,
+                        modifier = Modifier.width(88.dp)
+                    )
+                }
+                HorizontalDivider()
+                if (measurements.isEmpty()) {
+                    Text(
+                        "Draw Line, Arrow, Rectangle, or Ellipse shapes to calculate calibrated lengths and areas.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    LazyColumn(modifier = Modifier.heightIn(max = 220.dp)) {
+                        itemsIndexed(measurements) { idx, m ->
+                            val line = if (m.areaValue != null) {
+                                String.format(java.util.Locale.US, "P.%d %s • %s: %.2f %s • Area: %.2f %s²", m.pageIndex + 1, m.kind, m.lengthLabel, m.lengthValue, m.unit, m.areaValue, m.unit)
+                            } else {
+                                String.format(java.util.Locale.US, "P.%d %s • %s: %.2f %s", m.pageIndex + 1, m.kind, m.lengthLabel, m.lengthValue, m.unit)
+                            }
+                            Text(line, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(vertical = 3.dp))
+                            if (idx < measurements.lastIndex) HorizontalDivider()
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(enabled = measurements.isNotEmpty(), onClick = { onExportCsv(scaleVal, unitLabel.ifBlank { "in" }) }) {
+                Text("Export CSV")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Close") }
         }
     )
 }

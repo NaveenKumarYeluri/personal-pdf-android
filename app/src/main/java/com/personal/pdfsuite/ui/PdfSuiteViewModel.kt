@@ -61,6 +61,7 @@ import com.personal.pdfsuite.model.ThemeMode
 import com.personal.pdfsuite.model.ToolMode
 import com.personal.pdfsuite.model.ToolOptions
 import com.personal.pdfsuite.model.WatermarkConfig
+import com.personal.pdfsuite.model.computeShapeMeasurements
 import com.personal.pdfsuite.model.newItemId
 import com.personal.pdfsuite.pdf.ExtractedPageText
 import com.personal.pdfsuite.pdf.InspectResult
@@ -2153,6 +2154,41 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 } else {
                     showMessage("Form field values updated.")
                 }
+            }
+        }
+    }
+
+    fun exportMeasurementsCsv(unitsPerInch: Float, unitLabel: String) {
+        val rows = computeShapeMeasurements(pages, annotations.shapes, unitsPerInch, unitLabel)
+        if (rows.isEmpty()) {
+            showMessage("Draw Line, Arrow, Rectangle, or Ellipse shapes to measure.")
+            return
+        }
+        viewModelScope.launch {
+            runBusy("Exporting measurements CSV...") {
+                val csvFile = File(workDir, "measurements_${System.nanoTime()}.csv")
+                try {
+                    val sb = StringBuilder()
+                    sb.appendLine("Page,Shape,Metric,Value,Area,Unit")
+                    for (m in rows) {
+                        val areaStr = if (m.areaValue != null) String.format(java.util.Locale.US, "%.2f", m.areaValue) else ""
+                        sb.appendLine(
+                            "${m.pageIndex + 1},${m.kind},${m.lengthLabel},${String.format(java.util.Locale.US, "%.2f", m.lengthValue)},$areaStr,${m.unit}"
+                        )
+                    }
+                    withContext(Dispatchers.IO) {
+                        csvFile.writeText(sb.toString(), Charsets.UTF_8)
+                    }
+                } catch (t: Throwable) {
+                    csvFile.delete()
+                    throw t
+                }
+                clearPendingCreateDoc()
+                pendingSaveUpdatesCurrentDoc = false
+                pendingSaveFileForCreateDoc = csvFile
+                pendingCreateDocMime = "text/csv"
+                val base = PdfFileNames.stripPdfExtension(displayName, "document")
+                pendingCreateDocTitle = "${base}_measurements.csv"
             }
         }
     }

@@ -726,6 +726,54 @@ data class PdfAttachmentItem(
     val sizeBytes: Long
 )
 
+data class ShapeMeasurement(
+    val pageIndex: Int,
+    val kind: String,
+    val lengthLabel: String,
+    val lengthValue: Float,
+    val areaValue: Float?,
+    val unit: String
+)
+
+fun computeShapeMeasurements(
+    pages: List<PageInfo>,
+    shapes: List<ShapeAnnotationItem>,
+    unitsPerInch: Float,
+    unitLabel: String
+): List<ShapeMeasurement> {
+    val safeScale = if (unitsPerInch.isFinite() && unitsPerInch > 0f) unitsPerInch else 1f
+    val out = mutableListOf<ShapeMeasurement>()
+    for (shape in shapes) {
+        val page = pages.getOrNull(shape.pageIndex)
+        val pw = page?.visualWidthPt ?: 595.28f
+        val ph = page?.visualHeightPt ?: 841.89f
+        val r = shape.rect
+        val dxIn = (kotlin.math.abs(r.right - r.left) * pw) / 72f
+        val dyIn = (kotlin.math.abs(r.bottom - r.top) * ph) / 72f
+        val wU = dxIn * safeScale
+        val hU = dyIn * safeScale
+        when (shape.type) {
+            ShapeType.LINE, ShapeType.ARROW -> {
+                val len = kotlin.math.sqrt(wU * wU + hU * hU)
+                out += ShapeMeasurement(shape.pageIndex, if (shape.type == ShapeType.ARROW) "Arrow" else "Line", "Distance", len, null, unitLabel)
+            }
+            ShapeType.RECTANGLE -> {
+                val perim = 2f * (wU + hU)
+                val area = wU * hU
+                out += ShapeMeasurement(shape.pageIndex, "Rectangle", "Perimeter", perim, area, unitLabel)
+            }
+            ShapeType.ELLIPSE -> {
+                val a = wU * 0.5f
+                val b = hU * 0.5f
+                val perim = (kotlin.math.PI * (3.0 * (a + b) - kotlin.math.sqrt((3.0 * a + b) * (a + 3.0 * b)))).toFloat()
+                val area = (kotlin.math.PI * a * b).toFloat()
+                out += ShapeMeasurement(shape.pageIndex, "Ellipse", "Perimeter", perim, area, unitLabel)
+            }
+        }
+    }
+    return out.sortedBy { it.pageIndex }
+}
+
 data class BatesConfig(
     val format: String = "Page {page} of {total}",
     val position: BatesPosition = BatesPosition.BOTTOM_CENTER,
