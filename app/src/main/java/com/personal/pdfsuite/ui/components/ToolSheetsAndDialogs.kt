@@ -139,6 +139,7 @@ import com.personal.pdfsuite.model.DocumentMetadata
 import com.personal.pdfsuite.model.DocumentSecurityInfo
 import com.personal.pdfsuite.model.FloatingTextItem
 import com.personal.pdfsuite.model.FormFieldItem
+import com.personal.pdfsuite.model.HeaderFooterConfig
 import com.personal.pdfsuite.model.ImpositionMode
 import com.personal.pdfsuite.model.MaskBoxItem
 import com.personal.pdfsuite.model.NoteReply
@@ -513,6 +514,7 @@ fun ToolsHubBottomSheet(
     onOpenMerge: () -> Unit,
     onOpenWatermark: () -> Unit,
     onOpenBates: () -> Unit,
+    onOpenHeaderFooter: () -> Unit = {},
     onOpenProtect: () -> Unit,
     onOpenSecurityInfo: () -> Unit = {},
     onOpenDigitalSignatures: () -> Unit = {},
@@ -627,6 +629,9 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.Pin, "Page Numbers / Bates", "Header or footer numbering with custom prefix & format") {
                 onDismiss(); onOpenBates()
+            }
+            ToolTile(Icons.Filled.TextFields, "Header & Footer", "Left/center/right headers & footers with {page}, {date}, {title}") {
+                onDismiss(); onOpenHeaderFooter()
             }
             ToolTile(Icons.Filled.Lock, "Protect PDF (AES-256)", "Encrypt document with password and permissions") {
                 onDismiss(); onOpenProtect()
@@ -886,6 +891,70 @@ fun WatermarkDialog(
 }
 
 @OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun HeaderFooterDialog(
+    onApply: (HeaderFooterConfig) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var hLeft by remember { mutableStateOf("") }
+    var hCenter by remember { mutableStateOf("") }
+    var hRight by remember { mutableStateOf("") }
+    var fLeft by remember { mutableStateOf("") }
+    var fCenter by remember { mutableStateOf("Page {page} of {total}") }
+    var fRight by remember { mutableStateOf("") }
+    var fontSize by remember { mutableStateOf("9") }
+    val cfg = HeaderFooterConfig(hLeft, hCenter, hRight, fLeft, fCenter, fRight, fontSize.toIntOrNull()?.coerceIn(7, 24) ?: 9)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Header & Footer") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    "Placeholders: {page}, {total}, {date}, {title}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(
+                        selected = false,
+                        onClick = { hLeft = "{title}"; hCenter = ""; hRight = "{date}"; fLeft = ""; fCenter = "Page {page} of {total}"; fRight = "" },
+                        label = { Text("Title + Date + Page") }
+                    )
+                }
+                Text("Header", style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    OutlinedTextField(value = hLeft, onValueChange = { hLeft = it }, label = { Text("Left") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(value = hCenter, onValueChange = { hCenter = it }, label = { Text("Center") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(value = hRight, onValueChange = { hRight = it }, label = { Text("Right") }, singleLine = true, modifier = Modifier.weight(1f))
+                }
+                Text("Footer", style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    OutlinedTextField(value = fLeft, onValueChange = { fLeft = it }, label = { Text("Left") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(value = fCenter, onValueChange = { fCenter = it }, label = { Text("Center") }, singleLine = true, modifier = Modifier.weight(1f))
+                    OutlinedTextField(value = fRight, onValueChange = { fRight = it }, label = { Text("Right") }, singleLine = true, modifier = Modifier.weight(1f))
+                }
+                OutlinedTextField(
+                    value = fontSize,
+                    onValueChange = { fontSize = it.filter { ch -> ch.isDigit() } },
+                    label = { Text("Font Size (7–24 pt)") },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(enabled = cfg.hasContent, onClick = { onApply(cfg) }) { Text("Apply") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+
 @Composable
 fun BatesDialog(
     totalPages: Int = 1,

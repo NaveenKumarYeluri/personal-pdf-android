@@ -182,6 +182,7 @@ import com.personal.pdfsuite.ui.components.ExtractTextDialog
 import com.personal.pdfsuite.ui.components.FindReplaceDialog
 import com.personal.pdfsuite.ui.components.FloatingTextDialog
 import com.personal.pdfsuite.ui.components.FormFillerDialog
+import com.personal.pdfsuite.ui.components.HeaderFooterDialog
 import com.personal.pdfsuite.ui.components.ImpositionDialog
 import com.personal.pdfsuite.ui.components.LayersDialog
 import com.personal.pdfsuite.ui.components.MeasureDialog
@@ -235,6 +236,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showOrganizer by remember { mutableStateOf(false) }
     var showWatermarkDialog by remember { mutableStateOf(false) }
     var showBatesDialog by remember { mutableStateOf(false) }
+    var showHeaderFooterDialog by remember { mutableStateOf(false) }
     var showSplitDialog by remember { mutableStateOf(false) }
     var showMergeDialog by remember { mutableStateOf(false) }
     var showProtectDialog by remember { mutableStateOf(false) }
@@ -1176,6 +1178,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenMerge = { showMergeDialog = true },
                 onOpenWatermark = { showWatermarkDialog = true },
                 onOpenBates = { showBatesDialog = true },
+                onOpenHeaderFooter = { showHeaderFooterDialog = true },
                 onOpenProtect = { showProtectDialog = true },
                 onOpenSecurityInfo = { showSecurityInfoDialog = true },
                 onOpenDigitalSignatures = { viewModel.inspectDigitalSignatures() },
@@ -1292,6 +1295,16 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     viewModel.applyWatermark(cfg)
                 },
                 onDismiss = { showWatermarkDialog = false }
+            )
+        }
+
+        if (showHeaderFooterDialog) {
+            HeaderFooterDialog(
+                onApply = { cfg ->
+                    showHeaderFooterDialog = false
+                    viewModel.applyHeaderFooter(cfg)
+                },
+                onDismiss = { showHeaderFooterDialog = false }
             )
         }
 
@@ -1550,6 +1563,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Merge PDFs", "Combine multiple PDF documents") { showMergeDialog = true })
                     add(QuickCommandItem("Add Watermark", "Diagonal or horizontal text watermark") { showWatermarkDialog = true })
                     add(QuickCommandItem("Page Numbers / Bates", "Header or footer page numbering") { showBatesDialog = true })
+                    add(QuickCommandItem("Header & Footer", "Left/center/right header and footer text") { showHeaderFooterDialog = true })
                     if (viewModel.formFields.isNotEmpty()) {
                         add(QuickCommandItem("Fill Form Fields (${viewModel.formFields.size})", "Edit interactive AcroForm fields") { showFormFillerDialog = true })
                     }

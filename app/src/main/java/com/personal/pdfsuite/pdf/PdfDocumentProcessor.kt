@@ -13,6 +13,7 @@ import com.personal.pdfsuite.model.DocumentMetadata
 import com.personal.pdfsuite.model.DocumentSecurityInfo
 import com.personal.pdfsuite.model.FloatingTextItem
 import com.personal.pdfsuite.model.FormFieldItem
+import com.personal.pdfsuite.model.HeaderFooterConfig
 import com.personal.pdfsuite.model.ImpositionMode
 import com.personal.pdfsuite.model.InkStrokeItem
 import com.personal.pdfsuite.model.MaskBoxItem
@@ -532,6 +533,66 @@ object PdfDocumentProcessor {
                     cs.showText(label)
                     cs.endText()
                     cs.restoreGraphicsState()
+                }
+            }
+            doc.save(outputFile)
+        }
+    }
+
+    fun applyHeaderFooter(
+        sourceFile: File,
+        outputFile: File,
+        config: HeaderFooterConfig,
+        documentTitle: String
+    ) {
+        val font = PDType1Font.HELVETICA
+        val fontSize = config.fontSizePt.coerceIn(7, 24).toFloat()
+        val (r, g, b) = argbToFloats(config.colorArgb)
+        val dateStr = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+        val cleanTitle = PdfFileNames.stripPdfExtension(documentTitle, "Document")
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+            val total = doc.numberOfPages
+            for (idx in 0 until total) {
+                val page = doc.getPage(idx)
+                val bounds = pageBoxBounds(page)
+                val vw = bounds.visualWidthPt.coerceAtLeast(1f)
+                val vh = bounds.visualHeightPt.coerceAtLeast(1f)
+                val ccwAngle = PdfCoordinateMapper.pdfCcwRotationDegrees(bounds.normalizedRotation, 0f)
+                fun expand(raw: String): String = LigatureHealer.toWinAnsiSafe(
+                    raw.replace("{page}", (idx + 1).toString())
+                        .replace("{total}", total.toString())
+                        .replace("{date}", dateStr)
+                        .replace("{title}", cleanTitle)
+                ).trim()
+                val slots = listOf(
+                    Triple(expand(config.headerLeft), 28f, 22f),
+                    Triple(expand(config.headerCenter), vw * 0.5f, 22f),
+                    Triple(expand(config.headerRight), vw - 28f, 22f),
+                    Triple(expand(config.footerLeft), 28f, vh - 18f),
+                    Triple(expand(config.footerCenter), vw * 0.5f, vh - 18f),
+                    Triple(expand(config.footerRight), vw - 28f, vh - 18f)
+                )
+                PDPageContentStream(doc, page, PDPageContentStream.AppendMode.APPEND, true, true).use { cs ->
+                    cs.setNonStrokingColor(r, g, b)
+                    for ((slotIdx, triple) in slots.withIndex()) {
+                        val (text, vx, vy) = triple
+                        if (text.isEmpty()) continue
+                        val tw = font.getStringWidth(text) / 1000f * fontSize
+                        val adjVx = when (slotIdx % 3) {
+                            0 -> vx + tw * 0.5f
+                            2 -> vx - tw * 0.5f
+                            else -> vx
+                        }
+                        val pt = PdfCoordinateMapper.normToPdfPoint((adjVx / vw).coerceIn(0f, 1f), (vy / vh).coerceIn(0f, 1f), bounds)
+                        cs.saveGraphicsState()
+                        cs.transform(Matrix.getRotateInstance(Math.toRadians(ccwAngle), pt.x, pt.y))
+                        cs.beginText()
+                        cs.setFont(font, fontSize)
+                        cs.newLineAtOffset(-tw * 0.5f, -fontSize * 0.35f)
+                        cs.showText(text)
+                        cs.endText()
+                        cs.restoreGraphicsState()
+                    }
                 }
             }
             doc.save(outputFile)

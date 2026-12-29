@@ -783,6 +783,20 @@ data class BatesConfig(
     val colorArgb: Long = 0xFF334155
 )
 
+data class HeaderFooterConfig(
+    val headerLeft: String = "",
+    val headerCenter: String = "",
+    val headerRight: String = "",
+    val footerLeft: String = "",
+    val footerCenter: String = "Page {page} of {total}",
+    val footerRight: String = "",
+    val fontSizePt: Int = 9,
+    val colorArgb: Long = 0xFF334155
+) {
+    val hasContent: Boolean
+        get() = listOf(headerLeft, headerCenter, headerRight, footerLeft, footerCenter, footerRight).any { it.isNotBlank() }
+}
+
 data class RecentDocumentEntry(
     val uriString: String,
     val displayName: String,

@@ -29,6 +29,7 @@ import com.personal.pdfsuite.model.DocumentMetadata
 import com.personal.pdfsuite.model.DocumentSecurityInfo
 import com.personal.pdfsuite.model.FloatingTextItem
 import com.personal.pdfsuite.model.FormFieldItem
+import com.personal.pdfsuite.model.HeaderFooterConfig
 import com.personal.pdfsuite.model.ImpositionMode
 import com.personal.pdfsuite.model.InkStrokeItem
 import com.personal.pdfsuite.model.MaskBoxItem
@@ -2017,6 +2018,37 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 syncUndoFlags()
                 selectedOverlayId = null
                 showMessage("Watermark applied across all pages.")
+            }
+        }
+    }
+
+    fun applyHeaderFooter(config: HeaderFooterConfig) {
+        val currentFile = workingFile ?: return
+        if (!config.hasContent) {
+            showMessage("Enter at least one header or footer field.")
+            return
+        }
+        viewModelScope.launch {
+            runBusy("Applying header & footer...") {
+                val burned = bakePendingIfNeeded(currentFile)
+                val outFile = File(workDir, "hf_${System.nanoTime()}.pdf")
+                try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.applyHeaderFooter(burned, outFile, config, displayName)
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
+                } finally {
+                    if (burned.absolutePath != currentFile.absolutePath) burned.delete()
+                }
+                reloadWorkingFile(outFile, markModified = true)
+                annotations = DocumentAnnotationState()
+                undoStack.clear()
+                redoStack.clear()
+                syncUndoFlags()
+                selectedOverlayId = null
+                showMessage("Header & footer applied across all pages.")
             }
         }
     }
