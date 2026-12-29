@@ -290,7 +290,34 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `c133ea7` — **`MS-041`** Add **Zoom Presets** dialog (`60%–300%` slider + preset chips) accessible from overflow menu and Quick Commands.
 - `cbb0265` — **`MS-042`** Add **Delete Pages by Range** dialog (`DeletePagesRangeDialog`) with live remaining-page count validation and bookmark remapping.
 
-## Audited Code Areas (Up to `cbb0265`)
+### 10 Bug Fixes & 10 Features (`MS-043`..`MS-052`)
+
+**Bug Fixes:**
+- `22a88c9` — Zero the PKCS#12 password `CharArray` after loading the keystore in `PdfDigitalSigner.kt`.
+- `2ae2764` — Include `currentPageIndex`, `twoUpMode`, and `isDirty` in Quick Commands palette `remember` keys in `PdfSuiteApp.kt`.
+- `7078885` — Guard `Select All` / `Deselect` label and toggle in `OrganizerDialog.kt` when the page list is empty.
+- `a1c0e78` — Add a password visibility toggle icon button to `SignPdfPkcs12Dialog` in `ToolSheetsAndDialogs.kt`.
+- `bcc8282` — Parse escaped commas properly when extracting the X.500 `CN` in `PdfDigitalSigner.kt`.
+- `81b07c0` — Shift newly authored AcroForm fields into the next column after 10 stacked fields in `PdfDocumentProcessor.kt`.
+- `71c0550` — CSV-escape unit and label cells when exporting measurements in `PdfSuiteViewModel.kt`.
+- `7131452` — Pad Find & Replace whiteout boxes proportionally and guard box bounds in `PdfSuiteViewModel.kt`.
+- `be2dd1e` — Skip writing an intermediate temp file when burning annotations without redactions, and truncate overly long header/footer text with `...` to fit slot width in `PdfDocumentProcessor.kt`.
+- `1cdf36f` — Support IME **Done** submit inside `DeletePagesRangeDialog` in `ToolSheetsAndDialogs.kt`.
+- `50b5337` — Restore `@OptIn(ExperimentalLayoutApi::class)` and `@Suppress("DEPRECATION")` onto `WatermarkDialog` after inserting `PageBackgroundDialog` in `ToolSheetsAndDialogs.kt`.
+
+**Features (from [MILESTONES.md](MILESTONES.md)):**
+- `63d684f` — **`MS-043`** Add **Extract Odd** and **Extract Even** quick exports (`extractParityPagesAsPdf()`).
+- `ec5d7fd` — **`MS-044`** Show line count and estimated reading time in `ExtractTextDialog`.
+- `abe8f46` — **`MS-045`** Add **Rotate Multiple Pages** (`All` / `Odd` / `Even`) dialog (`RotateAllPagesDialog` + `rotatePagesByScope()`).
+- `c3fe81e` — **`MS-046`** Add one-tap **Reverse Page Order** action (`reversePageOrder()`).
+- `a720727` — **`MS-047`** Add **Export Grayscale PDF** (`exportGrayscalePdf()`) via zero-saturation `ColorMatrix` rendering for B&W printing.
+- `35c8782` — **`MS-048`** Add unit tests in `DocumentAnnotationStateTest.kt` for `PageInfo.displayLabel()`, `describeDeltaFrom()`, `computeShapeMeasurements()`, `HeaderFooterConfig`/`SanitizeOptions` flags, and review status/replies in `formatSummaryReport()`.
+- `2fe29f6` — **`MS-049`** Add **Copy File Info** action to the `TopAppBar` overflow menu.
+- `ed61eca` — **`MS-050`** Add **Copy** button to the drawer **Outline** header to copy combined TOC items as indented plain text.
+- `03df5fd` — **`MS-051`** Add **Page Background Tint** dialog (`PageBackgroundDialog` + `applyPageBackground()`) using `PDPageContentStream.AppendMode.PREPEND`.
+- `51ff0f6` — **`MS-052`** Add date-stamped quick presets (`Today`, `APPROVED + Date`, `RECEIVED + Date`, `PAID + Date`) to `CustomStampDialog`.
+
+## Audited Code Areas (Up to `50b5337`)
 - `ui/PdfSuiteApp.kt`: Navigation drawer close/Back/header/tabs (`Outline (N)`, `Notes (N)`), Outline search filter, Notes Show All button, `SelectedOverlayBar`, `HomeWelcomeView` recents header/actions/last-page/Clear Filter, `SearchTopPanel` (with history), `FloatingPageZoomPill`, `TopAppBar` subtitle & Redo button, pinch-zoom guard, snackbar action delivery, Add/Rename Bookmark dialogs, Clear All annotations confirmation.
 - `ui/PdfSuiteViewModel.kt`: **fully audited** core flows (`selectTool`/`selectStamp`/`selectSignatureForPlacement`, `adjustZoom`, `openLinkHotspot`, `closeDocument`, `runSearch`/`searchHistory`, `undo`/`redo`, `eraseNear`, `rotateSelectedOverlay`, `deleteSelectedOverlay`, `deleteAnnotationById`, `bringSelectedToFront`/`sendSelectedToBack`, `saveStickyNote`, `saveFloatingTextBox`, `updateSelectedOverlayProperties`, `addCustomBookmark`/`renameCustomBookmark`/`clearCustomBookmarks`, `applyPageOperations`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptAndExportPdf`, `exportCurrentPagePng`, `exportAllPagesPngZip`, `saveUnencryptedCopy`, `extractPagesAsNewPdf`, `exportCurrentPageAsPdf`, `splitDocument`, `extractAllTextPreview`, `saveExtractedTextAsTxt`, `shareExtractedText`, `shareAnnotationsSummary`, `printCurrentDocument`, `printCurrentPage`, `printPageRange`, `prepareSaveToSourceOrPrompt`, `writePendingFileToUri`, `clearPendingCreateDoc`, `triggerSaveSplitFile`, `dismissSplitResults`, `runBusy`, `loadRecentDocuments`, `clearRecentDocuments`, `getSavedLastPageForUri`, `customStampLabels`, snackbar actions).
 - `ui/components/SignatureStudioDialog.kt`: Draw tab (Undo/Redo/Clear/Save/hint), Type tab (trim/clear), Upload tab (loading state/threshold presets).

@@ -134,6 +134,26 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
   Slider and one-tap preset chips (`60%`, `75%`, `100%`, `125%`, `150%`, `200%`, `300%`) accessible from overflow menu and Quick Commands.
 - [x] **MS-042** **Batch Delete Pages by Range** *(Android companion)* (`cbb0265`) — `ui/PdfSuiteViewModel.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
   Delete multiple pages at once via range syntax (`2-4, 7`) with live remaining count validation and bookmark remapping.
+- [x] **MS-043** **Extract Odd & Extract Even Quick Exports** *(Android companion)* (`63d684f`) — `ui/PdfSuiteViewModel.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
+  One-tap exports extracting only odd or only even (1-based) pages into a new PDF via SAF.
+- [x] **MS-044** **Extract Text Line Count & Reading Time** *(Android companion)* (`ec5d7fd`) — `ui/components/ToolSheetsAndDialogs.kt`
+  Display line count and estimated reading time alongside word and character counts inside `ExtractTextDialog`.
+- [x] **MS-045** **Rotate Multiple Pages (All / Odd / Even) Dialog** *(Android companion)* (`abe8f46`) — `ui/PdfSuiteViewModel.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
+  Batch-rotate All, Odd, or Even pages by a chosen angle directly from the Tools sheet or Quick Commands.
+- [x] **MS-046** **Reverse Page Order Action** *(Android companion)* (`c3fe81e`) — `ui/PdfSuiteViewModel.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
+  One-tap action reversing the page order of multi-page documents and jumping to page 1.
+- [x] **MS-047** **Export Grayscale PDF** *(Android companion)* (`a720727`) — `pdf/PdfDocumentProcessor.kt`, `ui/PdfSuiteViewModel.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
+  Render pages through a zero-saturation `ColorMatrix` and export a B&W JPEG-backed PDF via SAF for ink-saving printing.
+- [x] **MS-048** **Model Unit Tests (Measurements, Labels, Delta, Replies)** *(Android companion)* (`35c8782`) — `app/src/test/java/com/personal/pdfsuite/DocumentAnnotationStateTest.kt`
+  Cover `PageInfo.displayLabel()`, `describeDeltaFrom()`, `computeShapeMeasurements()`, `HeaderFooterConfig`/`SanitizeOptions` flags, and `formatSummaryReport()` review status/replies.
+- [x] **MS-049** **Copy File Info Overflow Action** *(Android companion)* (`2fe29f6`) — `ui/PdfSuiteApp.kt`
+  Copy active filename, page count/current page, formatted file size, encryption status, and URI to the clipboard from the `TopAppBar` overflow menu.
+- [x] **MS-050** **Copy Table of Contents Action** *(Android companion)* (`ed61eca`) — `ui/PdfSuiteApp.kt`
+  Add a **Copy** button in the drawer **Outline** header exporting the combined PDF outline and custom bookmarks as indented plain text.
+- [x] **MS-051** **Page Background Tint Dialog (`PREPEND` Stream)** *(Android companion)* (`03df5fd`) — `pdf/PdfDocumentProcessor.kt`, `ui/PdfSuiteViewModel.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
+  Prepend a tinted background fill (e.g., Cream, Gray, Mint, White) beneath every page's content stream.
+- [x] **MS-052** **Date-Stamped Quick Presets in Custom Stamp Dialog** *(Android companion)* (`51ff0f6`) — `ui/components/ToolSheetsAndDialogs.kt`
+  Add one-tap date chips (`Today`, `APPROVED + Date`, `RECEIVED + Date`, `PAID + Date`) inside `CustomStampDialog`.
 
 ---
 
