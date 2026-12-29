@@ -2860,6 +2860,24 @@ private fun AppNavigationDrawerContent(
                                 TextButton(onClick = onEditOutline, enabled = viewModel.hasDocument) {
                                     Text("Edit", maxLines = 1, softWrap = false)
                                 }
+                                if (tocCount > 0) {
+                                    TextButton(
+                                        onClick = {
+                                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                            if (cm != null) {
+                                                val allNodes = viewModel.outline + viewModel.customBookmarks
+                                                val tocText = allNodes.joinToString("\n") { node ->
+                                                    val indent = "  ".repeat((node.level - 1).coerceIn(0, 5))
+                                                    "$indent- ${node.title} (p. ${node.pageIndex + 1})"
+                                                }
+                                                cm.setPrimaryClip(ClipData.newPlainText("Table of Contents", tocText))
+                                                viewModel.showMessage("Copied outline (${allNodes.size} items)")
+                                            }
+                                        }
+                                    ) {
+                                        Text("Copy", maxLines = 1, softWrap = false)
+                                    }
+                                }
                                 if (viewModel.customBookmarks.isNotEmpty()) {
                                     TextButton(onClick = { viewModel.clearCustomBookmarks() }) {
                                         Text("Clear", color = MaterialTheme.colorScheme.error, maxLines = 1, softWrap = false)
