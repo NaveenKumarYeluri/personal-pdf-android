@@ -843,8 +843,6 @@ fun PasswordUnlockDialog(
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
-@Suppress("DEPRECATION")
 @Composable
 fun PageBackgroundDialog(
     onApply: (colorArgb: Long, label: String) -> Unit,
@@ -902,6 +900,8 @@ fun PageBackgroundDialog(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Suppress("DEPRECATION")
 @Composable
 fun WatermarkDialog(
     onApply: (WatermarkConfig) -> Unit,
