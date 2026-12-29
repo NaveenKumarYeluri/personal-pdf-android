@@ -671,6 +671,12 @@ enum class PageSizePreset(val label: String, val widthPt: Float, val heightPt: F
     A5("A5 (148 × 210 mm)", 419.53f, 595.28f)
 }
 
+enum class ImpositionMode(val label: String, val subtitle: String) {
+    TWO_UP("2-Up (Side by Side)", "2 pages per landscape A4 sheet"),
+    FOUR_UP("4-Up (2×2 Grid)", "4 pages per landscape A4 sheet"),
+    BOOKLET("Booklet (Folded)", "Signature-ordered pairs for center-fold printing")
+}
+
 data class DigitalSignatureInfo(
     val fieldName: String,
     val signerName: String,

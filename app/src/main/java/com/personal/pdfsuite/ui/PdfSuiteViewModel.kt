@@ -29,6 +29,7 @@ import com.personal.pdfsuite.model.DocumentMetadata
 import com.personal.pdfsuite.model.DocumentSecurityInfo
 import com.personal.pdfsuite.model.FloatingTextItem
 import com.personal.pdfsuite.model.FormFieldItem
+import com.personal.pdfsuite.model.ImpositionMode
 import com.personal.pdfsuite.model.InkStrokeItem
 import com.personal.pdfsuite.model.MaskBoxItem
 import com.personal.pdfsuite.model.NormPoint
@@ -2052,6 +2053,35 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 } else {
                     showMessage("Imported $matched form field${if (matched == 1) "" else "s"}.")
                 }
+            }
+        }
+    }
+
+    fun exportImposedPdf(mode: ImpositionMode) {
+        val currentFile = workingFile ?: return
+        if (pages.isEmpty()) return
+        viewModelScope.launch {
+            runBusy("Creating ${mode.name.lowercase().replace('_', '-')} PDF...") {
+                val burned = bakePendingIfNeeded(currentFile)
+                val outFile = File(workDir, "imposed_${System.nanoTime()}.pdf")
+                val sheets = try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.imposePages(burned, outFile, mode)
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
+                } finally {
+                    if (burned.absolutePath != currentFile.absolutePath) burned.delete()
+                }
+                clearPendingCreateDoc()
+                pendingSaveUpdatesCurrentDoc = false
+                pendingSaveFileForCreateDoc = outFile
+                pendingCreateDocMime = "application/pdf"
+                val base = PdfFileNames.stripPdfExtension(displayName, "document")
+                val suffix = mode.name.lowercase()
+                pendingCreateDocTitle = "${base}_${suffix}.pdf"
+                showMessage("Prepared $sheets imposed sheet${if (sheets == 1) "" else "s"} to save.")
             }
         }
     }

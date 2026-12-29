@@ -13,6 +13,7 @@ import com.personal.pdfsuite.model.DocumentMetadata
 import com.personal.pdfsuite.model.DocumentSecurityInfo
 import com.personal.pdfsuite.model.FloatingTextItem
 import com.personal.pdfsuite.model.FormFieldItem
+import com.personal.pdfsuite.model.ImpositionMode
 import com.personal.pdfsuite.model.InkStrokeItem
 import com.personal.pdfsuite.model.MaskBoxItem
 import com.personal.pdfsuite.model.NormRect
@@ -667,6 +668,112 @@ object PdfDocumentProcessor {
             doc.save(outputFile)
         }
         return skipped
+    }
+
+    fun imposePages(
+        sourceFile: File,
+        outputFile: File,
+        mode: ImpositionMode
+    ): Int {
+        val sheetW = A4_HEIGHT // landscape A4 width
+        val sheetH = A4_WIDTH  // landscape A4 height
+        val margin = 18f
+        val gap = 12f
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { srcDoc ->
+            val srcCount = srcDoc.numberOfPages
+            if (srcCount <= 0) {
+                PDDocument().use { dstDoc ->
+                    dstDoc.addPage(PDPage(PDRectangle(sheetW, sheetH)))
+                    dstDoc.save(outputFile)
+                }
+                return 1
+            }
+            PDDocument().use { dstDoc ->
+                val layerUtil = com.tom_roush.pdfbox.multipdf.LayerUtility(dstDoc)
+                fun drawIntoCell(
+                    cs: PDPageContentStream,
+                    pageIdx: Int,
+                    cellX: Float,
+                    cellY: Float,
+                    cellW: Float,
+                    cellH: Float
+                ) {
+                    if (pageIdx !in 0 until srcCount) return
+                    val srcPage = srcDoc.getPage(pageIdx)
+                    val srcBox = srcPage.cropBox ?: srcPage.mediaBox ?: PDRectangle.A4
+                    val sw = srcBox.width.coerceAtLeast(1f)
+                    val sh = srcBox.height.coerceAtLeast(1f)
+                    val form = layerUtil.importPageAsForm(srcDoc, pageIdx)
+                    val scale = min(cellW / sw, cellH / sh)
+                    val scaledW = sw * scale
+                    val scaledH = sh * scale
+                    val tx = cellX + (cellW - scaledW) * 0.5f - srcBox.lowerLeftX * scale
+                    val ty = cellY + (cellH - scaledH) * 0.5f - srcBox.lowerLeftY * scale
+                    cs.saveGraphicsState()
+                    cs.transform(Matrix.getTranslateInstance(tx, ty))
+                    cs.transform(Matrix.getScaleInstance(scale, scale))
+                    cs.drawForm(form)
+                    cs.restoreGraphicsState()
+                }
+                when (mode) {
+                    ImpositionMode.TWO_UP -> {
+                        val cellW = (sheetW - margin * 2f - gap) * 0.5f
+                        val cellH = sheetH - margin * 2f
+                        var i = 0
+                        while (i < srcCount) {
+                            val sheet = PDPage(PDRectangle(sheetW, sheetH))
+                            dstDoc.addPage(sheet)
+                            PDPageContentStream(dstDoc, sheet).use { cs ->
+                                drawIntoCell(cs, i, margin, margin, cellW, cellH)
+                                if (i + 1 < srcCount) {
+                                    drawIntoCell(cs, i + 1, margin + cellW + gap, margin, cellW, cellH)
+                                }
+                            }
+                            i += 2
+                        }
+                    }
+                    ImpositionMode.FOUR_UP -> {
+                        val cellW = (sheetW - margin * 2f - gap) * 0.5f
+                        val cellH = (sheetH - margin * 2f - gap) * 0.5f
+                        var i = 0
+                        while (i < srcCount) {
+                            val sheet = PDPage(PDRectangle(sheetW, sheetH))
+                            dstDoc.addPage(sheet)
+                            PDPageContentStream(dstDoc, sheet).use { cs ->
+                                drawIntoCell(cs, i, margin, margin + cellH + gap, cellW, cellH)
+                                drawIntoCell(cs, i + 1, margin + cellW + gap, margin + cellH + gap, cellW, cellH)
+                                drawIntoCell(cs, i + 2, margin, margin, cellW, cellH)
+                                drawIntoCell(cs, i + 3, margin + cellW + gap, margin, cellW, cellH)
+                            }
+                            i += 4
+                        }
+                    }
+                    ImpositionMode.BOOKLET -> {
+                        val padded = ((srcCount + 3) / 4) * 4
+                        val cellW = (sheetW - margin * 2f - gap) * 0.5f
+                        val cellH = sheetH - margin * 2f
+                        var low = 0
+                        var high = padded - 1
+                        var front = true
+                        while (low < high) {
+                            val sheet = PDPage(PDRectangle(sheetW, sheetH))
+                            dstDoc.addPage(sheet)
+                            PDPageContentStream(dstDoc, sheet).use { cs ->
+                                val leftIdx = if (front) high else low
+                                val rightIdx = if (front) low else high
+                                drawIntoCell(cs, leftIdx, margin, margin, cellW, cellH)
+                                drawIntoCell(cs, rightIdx, margin + cellW + gap, margin, cellW, cellH)
+                            }
+                            low++
+                            high--
+                            front = !front
+                        }
+                    }
+                }
+                dstDoc.save(outputFile)
+                return dstDoc.numberOfPages
+            }
+        }
     }
 
     fun optimizePdfImages(

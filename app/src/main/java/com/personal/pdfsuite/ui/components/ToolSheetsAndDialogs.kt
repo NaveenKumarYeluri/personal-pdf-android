@@ -139,6 +139,7 @@ import com.personal.pdfsuite.model.DocumentMetadata
 import com.personal.pdfsuite.model.DocumentSecurityInfo
 import com.personal.pdfsuite.model.FloatingTextItem
 import com.personal.pdfsuite.model.FormFieldItem
+import com.personal.pdfsuite.model.ImpositionMode
 import com.personal.pdfsuite.model.MaskBoxItem
 import com.personal.pdfsuite.model.NoteReply
 import com.personal.pdfsuite.model.OcgLayerItem
@@ -523,6 +524,7 @@ fun ToolsHubBottomSheet(
     onOpenCropPages: () -> Unit = {},
     onOpenResizePages: () -> Unit = {},
     onOpenOptimizePdf: () -> Unit = {},
+    onOpenImposition: () -> Unit = {},
     onOpenMetadata: () -> Unit,
     onOpenLinks: () -> Unit = {},
     onExportCurrentPagePng: () -> Unit,
@@ -655,6 +657,9 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.FolderZip, "Optimize / Compress PDF", "Downsample oversized embedded images to shrink file size") {
                 onDismiss(); onOpenOptimizePdf()
+            }
+            ToolTile(Icons.Filled.GridView, "Booklet & N-Up Export", "Export 2-Up, 4-Up grid, or center-fold booklet PDF") {
+                onDismiss(); onOpenImposition()
             }
             if (wasEncrypted) {
                 ToolTile(Icons.Filled.LockOpen, "Save Unencrypted Copy", "Export an unlocked PDF without password protection") {
@@ -2894,6 +2899,49 @@ fun CropPagesDialog(
                 ) { Text("Reset Box") }
                 TextButton(onClick = onDismiss) { Text("Cancel") }
             }
+        }
+    )
+}
+
+@Composable
+fun ImpositionDialog(
+    onExport: (ImpositionMode) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var selected by remember { mutableStateOf(ImpositionMode.TWO_UP) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Booklet & N-Up Imposition") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(
+                    "Export a new landscape A4 PDF arranged for compact printing or booklet folding:",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(Modifier.height(4.dp))
+                ImpositionMode.entries.forEach { mode ->
+                    Surface(
+                        modifier = Modifier.fillMaxWidth().clickable { selected = mode },
+                        shape = RoundedCornerShape(10.dp),
+                        border = BorderStroke(
+                            if (selected == mode) 2.dp else 1.dp,
+                            if (selected == mode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+                        )
+                    ) {
+                        Column(modifier = Modifier.padding(10.dp)) {
+                            Text(mode.label, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                            Text(mode.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onExport(selected) }) { Text("Export PDF") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
 }

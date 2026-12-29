@@ -180,6 +180,7 @@ import com.personal.pdfsuite.ui.components.DocumentLinksDialog
 import com.personal.pdfsuite.ui.components.ExtractTextDialog
 import com.personal.pdfsuite.ui.components.FloatingTextDialog
 import com.personal.pdfsuite.ui.components.FormFillerDialog
+import com.personal.pdfsuite.ui.components.ImpositionDialog
 import com.personal.pdfsuite.ui.components.LayersDialog
 import com.personal.pdfsuite.ui.components.MergeDialog
 import com.personal.pdfsuite.ui.components.MetadataDialog
@@ -238,6 +239,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showCropPagesDialog by remember { mutableStateOf(false) }
     var showResizePagesDialog by remember { mutableStateOf(false) }
     var showOptimizePdfDialog by remember { mutableStateOf(false) }
+    var showImpositionDialog by remember { mutableStateOf(false) }
     var showMetadataDialog by remember { mutableStateOf(false) }
     var showLinksDialog by remember { mutableStateOf(false) }
     var showFormFillerDialog by remember { mutableStateOf(false) }
@@ -1155,6 +1157,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenCropPages = { showCropPagesDialog = true },
                 onOpenResizePages = { showResizePagesDialog = true },
                 onOpenOptimizePdf = { showOptimizePdfDialog = true },
+                onOpenImposition = { showImpositionDialog = true },
                 onOpenMetadata = { showMetadataDialog = true },
                 onOpenLinks = { showLinksDialog = true },
                 onExportCurrentPagePng = { viewModel.exportCurrentPagePng() },
@@ -1370,6 +1373,16 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
             )
         }
 
+        if (showImpositionDialog) {
+            ImpositionDialog(
+                onExport = { mode ->
+                    showImpositionDialog = false
+                    viewModel.exportImposedPdf(mode)
+                },
+                onDismiss = { showImpositionDialog = false }
+            )
+        }
+
         if (showOptimizePdfDialog) {
             OptimizePdfDialog(
                 currentSizeBytes = viewModel.metadata.fileSizeBytes,
@@ -1483,6 +1496,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Crop Pages", "Trim margins or reset CropBox to MediaBox") { showCropPagesDialog = true })
                     add(QuickCommandItem("Resize / Scale Pages", "Normalize pages to A4, Letter, Legal or A5") { showResizePagesDialog = true })
                     add(QuickCommandItem("Optimize / Compress PDF", "Downsample embedded images to shrink size") { showOptimizePdfDialog = true })
+                    add(QuickCommandItem("Booklet & N-Up Export", "Export 2-Up, 4-Up, or folded booklet PDF") { showImpositionDialog = true })
                     add(QuickCommandItem("Save As...", "Save a copy via Storage Access Framework") { viewModel.prepareSaveAsPrompt() })
                     add(QuickCommandItem("Share PDF", "Send document via Android Share sheet") { viewModel.shareCurrentDocument(context) })
                     if (viewModel.sourceUri != null) {
