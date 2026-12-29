@@ -557,6 +557,11 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             editingTextBox = null
             pendingNewTextBoxPosition = null
             extractedTextPreview = null
+            pageBoxesPreview = null
+            digitalSignaturesPreview = null
+            compareReport = null
+            ocgLayersPreview = null
+            attachmentsPreview = null
             pendingSplitOutputs.forEach { it.file.delete() }
             pendingSplitOutputs = emptyList()
             clearPendingCreateDoc()
