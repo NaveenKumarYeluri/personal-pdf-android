@@ -2298,6 +2298,44 @@ fun ExtractTextDialog(
 
 @Suppress("DEPRECATION")
 @Composable
+fun ZoomPresetsDialog(
+    currentZoom: Float,
+    onSelectZoom: (Float) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var zoom by remember(currentZoom) { mutableFloatStateOf(currentZoom.coerceIn(0.6f, 3.5f)) }
+    val presets = listOf(0.6f, 0.75f, 1.0f, 1.25f, 1.5f, 2.0f, 3.0f)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Zoom Level (${(zoom * 100).toInt()}%)") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Slider(
+                    value = zoom,
+                    onValueChange = { zoom = it },
+                    valueRange = 0.6f..3.5f
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    presets.forEach { p ->
+                        FilterChip(
+                            selected = kotlin.math.abs(zoom - p) < 0.03f,
+                            onClick = { onSelectZoom(p) },
+                            label = { Text("${(p * 100).toInt()}%") }
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onSelectZoom(zoom) }) { Text("Apply") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+
+@Composable
 fun PageJumpDialog(
     currentPage1Based: Int,
     totalPages: Int,

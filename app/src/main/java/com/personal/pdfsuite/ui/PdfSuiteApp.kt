@@ -212,6 +212,7 @@ import com.personal.pdfsuite.ui.components.SplitResultsDialog
 import com.personal.pdfsuite.ui.components.StickyNoteDialog
 import com.personal.pdfsuite.ui.components.ToolsHubBottomSheet
 import com.personal.pdfsuite.ui.components.WatermarkDialog
+import com.personal.pdfsuite.ui.components.ZoomPresetsDialog
 import com.personal.pdfsuite.ui.theme.PdfSuiteTheme
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -257,6 +258,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showAddFormFieldDialog by remember { mutableStateOf(false) }
     var showCustomStampDialog by remember { mutableStateOf(false) }
     var showPageJumpDialog by remember { mutableStateOf(false) }
+    var showZoomPresetsDialog by remember { mutableStateOf(false) }
     var showConfirmRedactions by remember { mutableStateOf(false) }
     var showConfirmClearAllAnns by remember { mutableStateOf(false) }
     var showConfirmDeletePage by remember { mutableStateOf(false) }
@@ -650,6 +652,14 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                             onClick = {
                                                 showOverflowMenu = false
                                                 showBookmarkPrompt = true
+                                            }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("Zoom Presets (${(viewModel.zoomScale * 100).toInt()}%)") },
+                                            leadingIcon = { Icon(Icons.Filled.ZoomIn, null) },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                showZoomPresetsDialog = true
                                             }
                                         )
                                         if (kotlin.math.abs(viewModel.zoomScale - 1f) > 0.03f) {
@@ -1555,6 +1565,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Fullscreen Reader", "Hide bars for distraction-free reading") { enterFullscreen() })
                     add(QuickCommandItem(if (viewModel.nightPaperMode) "Standard Paper Mode" else "Night Paper Mode", "Toggle inverted dark reading paper") { viewModel.toggleNightPaperMode() })
                     add(QuickCommandItem("Fit Width", "Default zoom to page width") { viewModel.updatePageFitMode(PageFitMode.FIT_WIDTH) })
+                    add(QuickCommandItem("Zoom Presets...", "Jump directly to 60%–300% zoom") { showZoomPresetsDialog = true })
                     add(QuickCommandItem("Fit Page", "Zoom out to see full page height") { viewModel.updatePageFitMode(PageFitMode.FIT_PAGE) })
                     add(QuickCommandItem("Actual Size (100%)", "Set reading scale to 125%") { viewModel.updatePageFitMode(PageFitMode.ACTUAL_SIZE) })
                     add(QuickCommandItem(if (viewModel.twoUpMode) "Single-Page View" else "Two-Up Spread View", "Toggle side-by-side two-page spreads") { viewModel.toggleTwoUpMode() })
@@ -1682,6 +1693,17 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 },
                 onShareTxt = { viewModel.shareExtractedText(context, it) },
                 onDismiss = { viewModel.extractedTextPreview = null }
+            )
+        }
+
+        if (showZoomPresetsDialog) {
+            ZoomPresetsDialog(
+                currentZoom = viewModel.zoomScale,
+                onSelectZoom = { z ->
+                    showZoomPresetsDialog = false
+                    viewModel.adjustZoom(z)
+                },
+                onDismiss = { showZoomPresetsDialog = false }
             )
         }
 
