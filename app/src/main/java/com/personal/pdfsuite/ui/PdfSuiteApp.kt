@@ -179,6 +179,7 @@ import com.personal.pdfsuite.ui.components.CustomStampDialog
 import com.personal.pdfsuite.ui.components.DigitalSignaturesDialog
 import com.personal.pdfsuite.ui.components.DocumentLinksDialog
 import com.personal.pdfsuite.ui.components.ExtractTextDialog
+import com.personal.pdfsuite.ui.components.FindReplaceDialog
 import com.personal.pdfsuite.ui.components.FloatingTextDialog
 import com.personal.pdfsuite.ui.components.FormFillerDialog
 import com.personal.pdfsuite.ui.components.ImpositionDialog
@@ -238,6 +239,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showSecurityInfoDialog by remember { mutableStateOf(false) }
     var showSanitizeDialog by remember { mutableStateOf(false) }
     var showSearchRedactDialog by remember { mutableStateOf(false) }
+    var showFindReplaceDialog by remember { mutableStateOf(false) }
     var showCropPagesDialog by remember { mutableStateOf(false) }
     var showResizePagesDialog by remember { mutableStateOf(false) }
     var showOptimizePdfDialog by remember { mutableStateOf(false) }
@@ -1175,6 +1177,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenDigitalSignatures = { viewModel.inspectDigitalSignatures() },
                 onOpenSanitize = { showSanitizeDialog = true },
                 onOpenSearchRedact = { showSearchRedactDialog = true },
+                onOpenFindReplace = { showFindReplaceDialog = true },
                 onOpenCompare = { compareDocLauncher.launch(arrayOf("application/pdf")) },
                 onOpenPageBoxes = { viewModel.inspectCurrentPageBoxes() },
                 onOpenLayers = { viewModel.inspectOcgLayers() },
@@ -1389,6 +1392,17 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
             )
         }
 
+        if (showFindReplaceDialog) {
+            FindReplaceDialog(
+                pageTexts = viewModel.pageTexts,
+                onReplace = { f, r, cs, ww ->
+                    showFindReplaceDialog = false
+                    viewModel.findAndReplaceText(f, r, cs, ww)
+                },
+                onDismiss = { showFindReplaceDialog = false }
+            )
+        }
+
         if (showSearchRedactDialog) {
             SearchRedactDialog(
                 pageTexts = viewModel.pageTexts,
@@ -1529,6 +1543,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Digital Signatures", "Inspect /Sig fields, signer details & byte ranges") { viewModel.inspectDigitalSignatures() })
                     add(QuickCommandItem("Sanitize Document", "Strip metadata, scripts, attachments or annotations") { showSanitizeDialog = true })
                     add(QuickCommandItem("Search & Redact Patterns", "Find emails, phones, URLs, SSNs or custom regex") { showSearchRedactDialog = true })
+                    add(QuickCommandItem("Find & Replace Text", "Whiteout and replace matched text with overlays") { showFindReplaceDialog = true })
                     add(QuickCommandItem("Compare with Another PDF", "Page-by-page text diff summary") { compareDocLauncher.launch(arrayOf("application/pdf")) })
                     add(QuickCommandItem("Page Boxes Inspector", "Inspect MediaBox, CropBox, Bleed/Trim/Art boxes") { viewModel.inspectCurrentPageBoxes() })
                     add(QuickCommandItem("PDF Layers (OCG)", "Toggle optional content group visibility") { viewModel.inspectOcgLayers() })

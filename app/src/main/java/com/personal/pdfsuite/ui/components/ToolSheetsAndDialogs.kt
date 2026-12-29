@@ -517,6 +517,7 @@ fun ToolsHubBottomSheet(
     onOpenDigitalSignatures: () -> Unit = {},
     onOpenSanitize: () -> Unit = {},
     onOpenSearchRedact: () -> Unit = {},
+    onOpenFindReplace: () -> Unit = {},
     onOpenCompare: () -> Unit = {},
     onOpenPageBoxes: () -> Unit = {},
     onOpenLayers: () -> Unit = {},
@@ -638,6 +639,9 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.AutoFixOff, "Search & Redact Patterns", "Find emails, phones, URLs, SSNs or custom regex to redact") {
                 onDismiss(); onOpenSearchRedact()
+            }
+            ToolTile(Icons.Filled.TextFields, "Find & Replace Text", "Cover matched text with whiteout and overlay replacement") {
+                onDismiss(); onOpenFindReplace()
             }
             ToolTile(Icons.AutoMirrored.Filled.TextSnippet, "Compare with Another PDF", "Page-by-page text diff summary against a second PDF") {
                 onDismiss(); onOpenCompare()
@@ -2870,6 +2874,78 @@ fun SanitizeDocumentDialog(
             Button(enabled = options.hasSelection, onClick = { onSanitize(options) }) {
                 Text("Sanitize")
             }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+
+@Composable
+fun FindReplaceDialog(
+    pageTexts: List<ExtractedPageText>,
+    onReplace: (find: String, replace: String, caseSensitive: Boolean, wholeWord: Boolean) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var findText by remember { mutableStateOf("") }
+    var replaceText by remember { mutableStateOf("") }
+    var caseSensitive by remember { mutableStateOf(false) }
+    var wholeWord by remember { mutableStateOf(false) }
+    val matchCount = remember(pageTexts, findText, caseSensitive, wholeWord) {
+        if (findText.isBlank()) 0
+        else PdfTextSearch.searchPages(pageTexts, findText, caseSensitive, wholeWord).sumOf { it.rects.size }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Find & Replace Text") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Covers matches with whiteout and places replacement text overlays (undoable; uses standard Helvetica font):",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = findText,
+                    onValueChange = { findText = it },
+                    label = { Text("Find") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = replaceText,
+                    onValueChange = { replaceText = it },
+                    label = { Text("Replace With (blank deletes)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(
+                        selected = caseSensitive,
+                        onClick = { caseSensitive = !caseSensitive },
+                        label = { Text("Match Case") }
+                    )
+                    FilterChip(
+                        selected = wholeWord,
+                        onClick = { wholeWord = !wholeWord },
+                        label = { Text("Whole Word") }
+                    )
+                }
+                if (findText.isNotBlank()) {
+                    Text(
+                        if (matchCount == 0) "No matching text locations found."
+                        else "$matchCount match${if (matchCount == 1) "" else "es"} ready to replace",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (matchCount > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = matchCount > 0,
+                onClick = { onReplace(findText, replaceText, caseSensitive, wholeWord) }
+            ) { Text("Replace All ($matchCount)") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }

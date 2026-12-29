@@ -1667,6 +1667,73 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
 
     // --- Document Operations (Bake, Redact, Organize, Split, Merge, Watermark, Bates, Security, Export, Print, Share) ---
 
+    fun findAndReplaceText(
+        findQuery: String,
+        replaceWith: String,
+        caseSensitive: Boolean,
+        wholeWord: Boolean
+    ) {
+        val cleanFind = findQuery.trim()
+        if (cleanFind.isEmpty()) {
+            showMessage("Enter text to find.")
+            return
+        }
+        val matches = PdfTextSearch.searchPages(
+            pages = pageTexts,
+            query = cleanFind,
+            caseSensitive = caseSensitive,
+            wholeWord = wholeWord
+        )
+        val newMasks = mutableListOf<MaskBoxItem>()
+        val newBoxes = mutableListOf<FloatingTextItem>()
+        for (match in matches) {
+            val pageInfo = pages.getOrNull(match.pageIndex)
+            val pageH = pageInfo?.visualHeightPt ?: 841.89f
+            for (r in match.rects) {
+                val nr = r.normalized()
+                val padRect = NormRect(
+                    left = (nr.left - 0.002f).coerceAtLeast(0f),
+                    top = (nr.top - 0.002f).coerceAtLeast(0f),
+                    right = (nr.right + 0.004f).coerceAtMost(1f),
+                    bottom = (nr.bottom + 0.002f).coerceAtMost(1f)
+                )
+                newMasks += MaskBoxItem(
+                    pageIndex = match.pageIndex,
+                    isRedaction = false,
+                    rect = padRect
+                )
+                if (replaceWith.isNotEmpty()) {
+                    val estPt = (nr.height * pageH * 0.78f).coerceIn(8f, 36f)
+                    newBoxes += FloatingTextItem(
+                        pageIndex = match.pageIndex,
+                        rect = NormRect(
+                            left = nr.left,
+                            top = nr.top,
+                            right = (nr.right + 0.14f).coerceAtMost(0.98f),
+                            bottom = (nr.bottom + 0.008f).coerceAtMost(0.98f)
+                        ),
+                        text = replaceWith,
+                        fontFamily = "Helvetica",
+                        fontSizePt = estPt,
+                        colorArgb = 0xFF000000
+                    )
+                }
+            }
+        }
+        if (newMasks.isEmpty()) {
+            showMessage("No matches with bounding boxes found for \"$cleanFind\".")
+            return
+        }
+        pushState(
+            annotations.copy(
+                masks = annotations.masks + newMasks,
+                textBoxes = annotations.textBoxes + newBoxes
+            )
+        )
+        if (pages.isNotEmpty()) jumpToPage(matches.first().pageIndex)
+        showMessage("Replaced ${newMasks.size} occurrence${if (newMasks.size == 1) "" else "s"} (overlay; Undo available).")
+    }
+
     fun markRedactionMatches(matches: List<SearchMatch>) {
         val newMasks = mutableListOf<MaskBoxItem>()
         for (match in matches) {
