@@ -2490,18 +2490,58 @@ private fun AppNavigationDrawerContent(
             }
             val outlineItemCount = viewModel.outline.size + viewModel.customBookmarks.size
             PrimaryTabRow(selectedTabIndex = drawerTab) {
-                Tab(selected = drawerTab == 0, onClick = { drawerTab = 0 }, text = { Text("Pages") })
+                Tab(
+                    selected = drawerTab == 0,
+                    onClick = { drawerTab = 0 },
+                    text = {
+                        Text(
+                            "Pages",
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                )
                 Tab(
                     selected = drawerTab == 1,
                     onClick = { drawerTab = 1 },
-                    text = { Text(if (outlineItemCount > 0) "Outline ($outlineItemCount)" else "Outline") }
+                    text = {
+                        Text(
+                            if (outlineItemCount > 0) "Outline ($outlineItemCount)" else "Outline",
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
                 )
                 Tab(
                     selected = drawerTab == 2,
                     onClick = { drawerTab = 2 },
-                    text = { Text(if (pendingAnnotationCount > 0) "Notes ($pendingAnnotationCount)" else "Notes") }
+                    text = {
+                        Text(
+                            if (pendingAnnotationCount > 0) "Notes ($pendingAnnotationCount)" else "Notes",
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
                 )
-                Tab(selected = drawerTab == 3, onClick = { drawerTab = 3 }, text = { Text("Theme") })
+                Tab(
+                    selected = drawerTab == 3,
+                    onClick = { drawerTab = 3 },
+                    text = {
+                        Text(
+                            "Theme",
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                )
             }
 
             when (drawerTab) {
@@ -2590,31 +2630,37 @@ private fun AppNavigationDrawerContent(
 
                 1 -> {
                     Column(modifier = Modifier.weight(1f)) {
-                        Row(
+                        val tocCount = viewModel.outline.size + viewModel.customBookmarks.size
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
                         ) {
-                            val tocCount = viewModel.outline.size + viewModel.customBookmarks.size
                             Text(
                                 if (tocCount > 0) "Table of Contents ($tocCount)" else "Table of Contents",
-                                style = MaterialTheme.typography.labelLarge
+                                style = MaterialTheme.typography.labelLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (viewModel.customBookmarks.isNotEmpty()) {
-                                    TextButton(onClick = { viewModel.clearCustomBookmarks() }) {
-                                        Text("Clear", color = MaterialTheme.colorScheme.error)
-                                    }
-                                }
-                                TextButton(onClick = onEditOutline, enabled = viewModel.hasDocument) {
-                                    Text("Edit")
-                                }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState()),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp)
+                            ) {
                                 TextButton(onClick = onAddBookmark, enabled = viewModel.hasDocument) {
                                     Icon(Icons.Filled.BookmarkAdd, null, Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Add")
+                                    Text("Add", maxLines = 1, softWrap = false)
+                                }
+                                TextButton(onClick = onEditOutline, enabled = viewModel.hasDocument) {
+                                    Text("Edit", maxLines = 1, softWrap = false)
+                                }
+                                if (viewModel.customBookmarks.isNotEmpty()) {
+                                    TextButton(onClick = { viewModel.clearCustomBookmarks() }) {
+                                        Text("Clear", color = MaterialTheme.colorScheme.error, maxLines = 1, softWrap = false)
+                                    }
                                 }
                             }
                         }
@@ -2762,28 +2808,50 @@ private fun AppNavigationDrawerContent(
                         if (statusFilter == null) byType else byType.filter { it.reviewStatus == statusFilter }
                     }
                     Column(modifier = Modifier.weight(1f)) {
-                        Row(
+                        Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(horizontal = 12.dp, vertical = 6.dp)
                         ) {
-                            Text("Pending Annotations (${items.size})", style = MaterialTheme.typography.labelLarge)
-                            if (items.isNotEmpty()) {
-                                val currentPageAnnCount = remember(viewModel.annotations, viewModel.currentPageIndex) {
-                                    viewModel.annotations.countOnPage(viewModel.currentPageIndex)
-                                }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "Pending Annotations (${items.size})",
+                                    style = MaterialTheme.typography.labelLarge,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                if (items.isNotEmpty()) {
                                     IconButton(
                                         onClick = onShareAnnotationsSummary,
                                         modifier = Modifier.size(32.dp)
                                     ) {
                                         Icon(Icons.Filled.Share, "Share annotations summary", Modifier.size(18.dp))
                                     }
+                                }
+                            }
+                            if (items.isNotEmpty()) {
+                                val currentPageAnnCount = remember(viewModel.annotations, viewModel.currentPageIndex) {
+                                    viewModel.annotations.countOnPage(viewModel.currentPageIndex)
+                                }
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .horizontalScroll(rememberScrollState()),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
                                     if (currentPageAnnCount > 0) {
                                         TextButton(onClick = { viewModel.clearCurrentPageAnnotations() }) {
-                                            Text("Clear P.${viewModel.currentPageIndex + 1} ($currentPageAnnCount)")
+                                            Text(
+                                                "Clear P.${viewModel.currentPageIndex + 1} ($currentPageAnnCount)",
+                                                maxLines = 1,
+                                                softWrap = false
+                                            )
                                         }
                                     }
                                     TextButton(
@@ -2795,7 +2863,12 @@ private fun AppNavigationDrawerContent(
                                             }
                                         }
                                     ) {
-                                        Text("Clear All", color = MaterialTheme.colorScheme.error)
+                                        Text(
+                                            "Clear All",
+                                            color = MaterialTheme.colorScheme.error,
+                                            maxLines = 1,
+                                            softWrap = false
+                                        )
                                     }
                                 }
                             }
