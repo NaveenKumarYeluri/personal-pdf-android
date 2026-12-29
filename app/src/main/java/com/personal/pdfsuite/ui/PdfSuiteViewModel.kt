@@ -114,6 +114,12 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     )
         private set
 
+    var twoUpMode by mutableStateOf(prefs.getBoolean("two_up_mode", false))
+        private set
+
+    var twoUpCoverPage by mutableStateOf(prefs.getBoolean("two_up_cover_page", true))
+        private set
+
     var recentDocuments by mutableStateOf(loadRecentDocuments())
         private set
 
@@ -274,12 +280,25 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         showMessage("View mode: ${mode.label}")
     }
 
+    fun toggleTwoUpMode() {
+        twoUpMode = !twoUpMode
+        prefs.edit().putBoolean("two_up_mode", twoUpMode).apply()
+        showMessage(if (twoUpMode) "Two-Up spread view enabled" else "Single-page scroll enabled")
+    }
+
+    fun toggleTwoUpCoverPage() {
+        twoUpCoverPage = !twoUpCoverPage
+        prefs.edit().putBoolean("two_up_cover_page", twoUpCoverPage).apply()
+    }
+
     fun resetReadingPreferences() {
         themeMode = ThemeMode.LIGHT
         accentPreset = AccentPreset.CRIMSON
         nightPaperMode = false
         keepScreenOn = false
         pageFitMode = PageFitMode.FIT_WIDTH
+        twoUpMode = false
+        twoUpCoverPage = true
         zoomScale = 1f
         prefs.edit()
             .remove("theme_mode")
@@ -287,6 +306,8 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             .remove("night_paper_mode")
             .remove("keep_screen_on")
             .remove("page_fit_mode")
+            .remove("two_up_mode")
+            .remove("two_up_cover_page")
             .apply()
         showMessage("Reading preferences reset to defaults")
     }

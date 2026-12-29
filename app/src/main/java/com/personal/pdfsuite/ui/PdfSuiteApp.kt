@@ -326,23 +326,39 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
         }
     }
 
+    val pageRows = remember(viewModel.pages, viewModel.twoUpMode, viewModel.twoUpCoverPage) {
+        val list = viewModel.pages
+        if (!viewModel.twoUpMode || list.size <= 1) {
+            list.map { listOf(it) }
+        } else if (viewModel.twoUpCoverPage) {
+            val rows = mutableListOf(listOf(list.first()))
+            rows.addAll(list.drop(1).chunked(2))
+            rows
+        } else {
+            list.chunked(2)
+        }
+    }
+
     // Programmatic scroll to page
     val scrollEvent = viewModel.scrollToPageEvent
-    LaunchedEffect(scrollEvent) {
-        if (scrollEvent != null && viewModel.pages.isNotEmpty()) {
-            val target = scrollEvent.first.coerceIn(0, viewModel.pages.lastIndex)
-            listState.animateScrollToItem(target)
+    LaunchedEffect(scrollEvent, pageRows) {
+        if (scrollEvent != null && pageRows.isNotEmpty()) {
+            val targetPage = scrollEvent.first.coerceIn(0, (viewModel.pages.size - 1).coerceAtLeast(0))
+            val targetRow = pageRows.indexOfFirst { row -> row.any { it.pageIndex == targetPage } }.coerceAtLeast(0)
+            listState.animateScrollToItem(targetRow)
             viewModel.clearScrollEvent()
         }
     }
 
     // Keep currentPageIndex synced with visible LazyColumn item
-    val firstVisiblePage by remember {
+    val firstVisibleRow by remember {
         derivedStateOf { listState.firstVisibleItemIndex }
     }
-    LaunchedEffect(firstVisiblePage, viewModel.hasDocument) {
-        if (viewModel.hasDocument && viewModel.pages.isNotEmpty()) {
-            viewModel.updateVisiblePage(firstVisiblePage)
+    LaunchedEffect(firstVisibleRow, pageRows, viewModel.hasDocument) {
+        if (viewModel.hasDocument && pageRows.isNotEmpty()) {
+            val row = pageRows.getOrNull(firstVisibleRow) ?: return@LaunchedEffect
+            val firstPageIdx = row.firstOrNull()?.pageIndex ?: return@LaunchedEffect
+            viewModel.updateVisiblePage(firstPageIdx)
         }
     }
 
@@ -852,51 +868,67 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                                 .fillMaxHeight()
                                         ) {
                                             items(
-                                                items = viewModel.pages,
-                                                key = { "${viewModel.renderRevision}_${it.pageIndex}" }
-                                            ) { page ->
-                                                val pageMatches = remember(viewModel.searchMatches, page.pageIndex) {
-                                                    viewModel.searchMatches.mapIndexedNotNull { idx, m ->
-                                                        if (m.pageIndex == page.pageIndex) idx to m else null
+                                                items = pageRows,
+                                                key = { row -> "row_${viewModel.renderRevision}_${row.joinToString("_") { it.pageIndex.toString() }}" }
+                                            ) { row ->
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                                    verticalAlignment = Alignment.Top
+                                                ) {
+                                                    if (viewModel.twoUpMode && row.size == 1 && viewModel.pages.size > 1) {
+                                                        Spacer(modifier = Modifier.weight(0.5f))
+                                                    }
+                                                    row.forEach { page ->
+                                                        Box(modifier = Modifier.weight(1f)) {
+                                                            val pageMatches = remember(viewModel.searchMatches, page.pageIndex) {
+                                                                viewModel.searchMatches.mapIndexedNotNull { idx, m ->
+                                                                    if (m.pageIndex == page.pageIndex) idx to m else null
+                                                                }
+                                                            }
+                                                            val pageLinks = remember(viewModel.pageLinks, page.pageIndex) {
+                                                                viewModel.pageLinks.filter { it.pageIndex == page.pageIndex }
+                                                            }
+                                                            PdfPageCanvas(
+                                                                pageInfo = page,
+                                                                renderRevision = viewModel.renderRevision,
+                                                                zoomScale = viewModel.zoomScale,
+                                                                nightPaperMode = viewModel.nightPaperMode,
+                                                                toolOptions = viewModel.toolOptions,
+                                                                annotations = viewModel.annotations,
+                                                                pageLinks = pageLinks,
+                                                                pageMatches = pageMatches,
+                                                                activeMatchIndex = viewModel.activeMatchIndex,
+                                                                selectedOverlayId = viewModel.selectedOverlayId,
+                                                                accentColor = accentColor,
+                                                                renderPage = { pIdx, widthPx ->
+                                                                    viewModel.renderPageBitmap(pIdx, widthPx)
+                                                                },
+                                                                onSelectOverlay = { viewModel.selectedOverlayId = it },
+                                                                onClickLink = { link -> viewModel.openLinkHotspot(context, link) },
+                                                                onDoubleTapZoom = {
+                                                                    viewModel.adjustZoom(if (viewModel.zoomScale > 1.25f) 1f else 2f)
+                                                                },
+                                                                onCommitStroke = { pIdx, pts -> viewModel.addInkStroke(pIdx, pts) },
+                                                                onCommitShape = { pIdx, type, s, e -> viewModel.addShape(pIdx, type, s, e) },
+                                                                onCommitMask = { pIdx, isRedact, s, e -> viewModel.addMaskBox(pIdx, isRedact, s, e) },
+                                                                onCommitTextMarkup = { pIdx, type, r -> viewModel.addTextMarkupFromDrag(pIdx, type, r) },
+                                                                onTapStickyNoteTool = { pIdx, pt -> viewModel.addOrEditStickyNoteAt(pIdx, pt) },
+                                                                onOpenStickyNote = { note -> viewModel.editingNote = note },
+                                                                onTapTextBoxTool = { pIdx, pt -> viewModel.requestNewTextBoxAt(pIdx, pt) },
+                                                                onEditFloatingText = { box -> viewModel.editingTextBox = box },
+                                                                onTapStampOrSignatureTool = { pIdx, pt -> viewModel.placeStampAt(pIdx, pt) },
+                                                                onEraseNear = { pIdx, pt -> viewModel.eraseNear(pIdx, pt) },
+                                                                onBeginOverlayTransform = { viewModel.snapshotForGestureUndo() },
+                                                                onMoveOverlay = { id, dx, dy -> viewModel.moveOverlayBy(id, dx, dy) },
+                                                                onResizeOverlay = { id, dw, dh -> viewModel.resizeOverlayBy(id, dw, dh) }
+                                                            )
+                                                        }
+                                                    }
+                                                    if (viewModel.twoUpMode && row.size == 1 && viewModel.pages.size > 1) {
+                                                        Spacer(modifier = Modifier.weight(0.5f))
                                                     }
                                                 }
-                                                val pageLinks = remember(viewModel.pageLinks, page.pageIndex) {
-                                                    viewModel.pageLinks.filter { it.pageIndex == page.pageIndex }
-                                                }
-                                                PdfPageCanvas(
-                                                    pageInfo = page,
-                                                    renderRevision = viewModel.renderRevision,
-                                                    zoomScale = viewModel.zoomScale,
-                                                    nightPaperMode = viewModel.nightPaperMode,
-                                                    toolOptions = viewModel.toolOptions,
-                                                    annotations = viewModel.annotations,
-                                                    pageLinks = pageLinks,
-                                                    pageMatches = pageMatches,
-                                                    activeMatchIndex = viewModel.activeMatchIndex,
-                                                    selectedOverlayId = viewModel.selectedOverlayId,
-                                                    accentColor = accentColor,
-                                                    renderPage = { pIdx, widthPx ->
-                                                        viewModel.renderPageBitmap(pIdx, widthPx)
-                                                    },
-                                                    onSelectOverlay = { viewModel.selectedOverlayId = it },
-                                                    onClickLink = { link -> viewModel.openLinkHotspot(context, link) },
-                                                    onDoubleTapZoom = {
-                                                        viewModel.adjustZoom(if (viewModel.zoomScale > 1.25f) 1f else 2f)
-                                                    },
-                                                    onCommitStroke = { pIdx, pts -> viewModel.addInkStroke(pIdx, pts) },
-                                                    onCommitShape = { pIdx, type, s, e -> viewModel.addShape(pIdx, type, s, e) },
-                                                    onCommitMask = { pIdx, isRedact, s, e -> viewModel.addMaskBox(pIdx, isRedact, s, e) },
-                                                    onCommitTextMarkup = { pIdx, type, r -> viewModel.addTextMarkupFromDrag(pIdx, type, r) },
-                                                    onTapStickyNoteTool = { pIdx, pt -> viewModel.addOrEditStickyNoteAt(pIdx, pt) },
-                                                    onOpenStickyNote = { note -> viewModel.editingNote = note },
-                                                    onTapTextBoxTool = { pIdx, pt -> viewModel.requestNewTextBoxAt(pIdx, pt) },
-                                                    onEditFloatingText = { box -> viewModel.editingTextBox = box },
-                                                    onTapStampOrSignatureTool = { pIdx, pt -> viewModel.placeStampAt(pIdx, pt) },
-                                                    onEraseNear = { pIdx, pt -> viewModel.eraseNear(pIdx, pt) },
-                                                    onBeginOverlayTransform = { viewModel.snapshotForGestureUndo() },
-                                                    onMoveOverlay = { id, dx, dy -> viewModel.moveOverlayBy(id, dx, dy) },
-                                                    onResizeOverlay = { id, dw, dh -> viewModel.resizeOverlayBy(id, dw, dh) }
-                                                )
                                             }
                                         }
                                     }
@@ -1365,6 +1397,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Fit Width", "Default zoom to page width") { viewModel.updatePageFitMode(PageFitMode.FIT_WIDTH) })
                     add(QuickCommandItem("Fit Page", "Zoom out to see full page height") { viewModel.updatePageFitMode(PageFitMode.FIT_PAGE) })
                     add(QuickCommandItem("Actual Size (100%)", "Set reading scale to 125%") { viewModel.updatePageFitMode(PageFitMode.ACTUAL_SIZE) })
+                    add(QuickCommandItem(if (viewModel.twoUpMode) "Single-Page View" else "Two-Up Spread View", "Toggle side-by-side two-page spreads") { viewModel.toggleTwoUpMode() })
                     if (viewModel.canUndo) add(QuickCommandItem("Undo", "Revert last annotation change") { viewModel.undo() })
                     if (viewModel.canRedo) add(QuickCommandItem("Redo", "Reapply undone annotation change") { viewModel.redo() })
                     add(QuickCommandItem("Visual Page Organizer", "Reorder, rotate, duplicate, blank, extract & delete pages") { showOrganizer = true })
@@ -2841,6 +2874,50 @@ private fun AppNavigationDrawerContent(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .clickable { viewModel.toggleTwoUpMode() }
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Two-Up Spread View", style = MaterialTheme.typography.labelLarge)
+                                Text(
+                                    "Display pages side by side (tablets / landscape)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = viewModel.twoUpMode,
+                                onCheckedChange = { viewModel.toggleTwoUpMode() }
+                            )
+                        }
+                        if (viewModel.twoUpMode) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { viewModel.toggleTwoUpCoverPage() }
+                                    .padding(horizontal = 16.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text("Separate Cover Page", style = MaterialTheme.typography.labelLarge)
+                                    Text(
+                                        "Show page 1 centered alone before spreads",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                                Switch(
+                                    checked = viewModel.twoUpCoverPage,
+                                    onCheckedChange = { viewModel.toggleTwoUpCoverPage() }
+                                )
+                            }
+                        }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
                                 .clickable { viewModel.toggleKeepScreenOn() }
                                 .padding(horizontal = 16.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
@@ -2864,6 +2941,8 @@ private fun AppNavigationDrawerContent(
                             viewModel.nightPaperMode ||
                             viewModel.keepScreenOn ||
                             viewModel.pageFitMode != PageFitMode.FIT_WIDTH ||
+                            viewModel.twoUpMode ||
+                            !viewModel.twoUpCoverPage ||
                             viewModel.zoomScale != 1f
                         TextButton(
                             enabled = hasCustomPrefs,
