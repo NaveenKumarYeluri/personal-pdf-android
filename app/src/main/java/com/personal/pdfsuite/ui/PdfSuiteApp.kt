@@ -176,6 +176,7 @@ import com.personal.pdfsuite.ui.components.ConfirmDeletePageDialog
 import com.personal.pdfsuite.ui.components.ConfirmRedactionDialog
 import com.personal.pdfsuite.ui.components.CropPagesDialog
 import com.personal.pdfsuite.ui.components.CustomStampDialog
+import com.personal.pdfsuite.ui.components.DeletePagesRangeDialog
 import com.personal.pdfsuite.ui.components.DigitalSignaturesDialog
 import com.personal.pdfsuite.ui.components.DocumentLinksDialog
 import com.personal.pdfsuite.ui.components.ExtractTextDialog
@@ -247,6 +248,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showSearchRedactDialog by remember { mutableStateOf(false) }
     var showFindReplaceDialog by remember { mutableStateOf(false) }
     var showCropPagesDialog by remember { mutableStateOf(false) }
+    var showDeleteRangeDialog by remember { mutableStateOf(false) }
     var showResizePagesDialog by remember { mutableStateOf(false) }
     var showOptimizePdfDialog by remember { mutableStateOf(false) }
     var showImpositionDialog by remember { mutableStateOf(false) }
@@ -1202,6 +1204,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenLayers = { viewModel.inspectOcgLayers() },
                 onOpenAttachments = { viewModel.inspectAttachments() },
                 onOpenCropPages = { showCropPagesDialog = true },
+                onOpenDeleteRange = { showDeleteRangeDialog = true },
                 onOpenResizePages = { showResizePagesDialog = true },
                 onOpenOptimizePdf = { showOptimizePdfDialog = true },
                 onOpenImposition = { showImpositionDialog = true },
@@ -1605,6 +1608,9 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("PDF Layers (OCG)", "Toggle optional content group visibility") { viewModel.inspectOcgLayers() })
                     add(QuickCommandItem("Embedded Attachments", "Inspect, attach, extract, or delete files") { viewModel.inspectAttachments() })
                     add(QuickCommandItem("Crop Pages", "Trim margins or reset CropBox to MediaBox") { showCropPagesDialog = true })
+                    if (viewModel.pages.size > 1) {
+                        add(QuickCommandItem("Delete Pages by Range", "Batch delete specific pages or ranges") { showDeleteRangeDialog = true })
+                    }
                     add(QuickCommandItem("Resize / Scale Pages", "Normalize pages to A4, Letter, Legal or A5") { showResizePagesDialog = true })
                     add(QuickCommandItem("Optimize / Compress PDF", "Downsample embedded images to shrink size") { showOptimizePdfDialog = true })
                     add(QuickCommandItem("Booklet & N-Up Export", "Export 2-Up, 4-Up, or folded booklet PDF") { showImpositionDialog = true })
@@ -1749,6 +1755,17 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 dismissButton = {
                     TextButton(onClick = { showConfirmClearAllAnns = false }) { Text("Cancel") }
                 }
+            )
+        }
+
+        if (showDeleteRangeDialog) {
+            DeletePagesRangeDialog(
+                totalPages = viewModel.pages.size.coerceAtLeast(1),
+                onDeleteRange = { spec ->
+                    showDeleteRangeDialog = false
+                    viewModel.deletePagesByRange(spec)
+                },
+                onDismiss = { showDeleteRangeDialog = false }
             )
         }
 

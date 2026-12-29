@@ -1880,6 +1880,35 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         extractPagesAsNewPdf(listOf(PageOperation(originalIndex = currentPageIndex)))
     }
 
+    fun deletePagesByRange(rangeSpec: String) {
+        if (pages.size <= 1) {
+            showMessage("Cannot delete the last remaining page.")
+            return
+        }
+        val ranges = try {
+            PdfCoordinateMapper.parsePageRanges(rangeSpec, pages.size)
+        } catch (e: IllegalArgumentException) {
+            showMessage(e.message ?: "Invalid page range.")
+            return
+        }
+        val toDelete = HashSet<Int>()
+        for (r in ranges) {
+            for (p1 in r) toDelete += (p1 - 1)
+        }
+        val keepOps = (0 until pages.size)
+            .filter { it !in toDelete }
+            .map { PageOperation(originalIndex = it) }
+        if (keepOps.isEmpty()) {
+            showMessage("Cannot delete every page in the document.")
+            return
+        }
+        if (keepOps.size == pages.size) {
+            showMessage("No pages matched that range.")
+            return
+        }
+        applyPageOperations(keepOps)
+    }
+
     fun deleteCurrentPage() {
         if (pages.size <= 1) {
             showMessage("Cannot delete the last remaining page.")

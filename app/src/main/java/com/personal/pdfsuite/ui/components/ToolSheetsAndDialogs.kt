@@ -527,6 +527,7 @@ fun ToolsHubBottomSheet(
     onOpenLayers: () -> Unit = {},
     onOpenAttachments: () -> Unit = {},
     onOpenCropPages: () -> Unit = {},
+    onOpenDeleteRange: () -> Unit = {},
     onOpenResizePages: () -> Unit = {},
     onOpenOptimizePdf: () -> Unit = {},
     onOpenImposition: () -> Unit = {},
@@ -669,6 +670,11 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.CropSquare, "Crop Pages", "Trim page margins or reset CropBox to MediaBox") {
                 onDismiss(); onOpenCropPages()
+            }
+            if (totalPages > 1) {
+                ToolTile(Icons.Filled.Delete, "Delete Pages by Range", "Remove multiple pages at once (e.g. 2-4, 7)") {
+                    onDismiss(); onOpenDeleteRange()
+                }
             }
             ToolTile(Icons.Filled.GridView, "Resize / Scale Pages", "Normalize pages to A4, Letter, Legal or A5") {
                 onDismiss(); onOpenResizePages()
@@ -2447,6 +2453,65 @@ fun ConfirmRedactionDialog(
             ) { Text("Apply Permanently") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+    )
+}
+
+@Composable
+fun DeletePagesRangeDialog(
+    totalPages: Int,
+    onDeleteRange: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var rangeText by remember { mutableStateOf("") }
+    val previewResult = remember(rangeText, totalPages) {
+        if (rangeText.isBlank()) null
+        else try {
+            val ranges = PdfCoordinateMapper.parsePageRanges(rangeText, totalPages)
+            val set = HashSet<Int>()
+            for (r in ranges) for (p in r) set += p
+            Result.success(set.size)
+        } catch (e: IllegalArgumentException) {
+            Result.failure(e)
+        }
+    }
+    val deleteCount = previewResult?.getOrNull() ?: 0
+    val errMsg = previewResult?.exceptionOrNull()?.message
+    val canDelete = deleteCount in 1 until totalPages
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Delete Pages by Range") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Enter 1-based pages or ranges to remove from this $totalPages-page PDF (e.g. 2-4, 7):",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = rangeText,
+                    onValueChange = { rangeText = it },
+                    label = { Text("Pages to delete") },
+                    placeholder = { Text("e.g. 2-4, 7") },
+                    singleLine = true,
+                    isError = errMsg != null || deleteCount >= totalPages,
+                    supportingText = when {
+                        errMsg != null -> ({ Text(errMsg) })
+                        deleteCount >= totalPages -> ({ Text("At least 1 page must remain.") })
+                        deleteCount > 0 -> ({ Text("Deletes $deleteCount page(s); ${totalPages - deleteCount} will remain.") })
+                        else -> null
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(enabled = canDelete, onClick = { onDeleteRange(rangeText) }) {
+                Text(if (canDelete) "Delete ($deleteCount)" else "Delete")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
     )
 }
 
