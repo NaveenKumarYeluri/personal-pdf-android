@@ -870,9 +870,10 @@ object PdfDocumentProcessor {
     }
 
     private fun writeOutlineTree(doc: PDDocument, bookmarks: List<OutlineNode>) {
+        if (doc.numberOfPages <= 0) return
         val root = PDDocumentOutline()
         val stack = mutableListOf<Pair<Int, PDOutlineItem>>()
-        val maxPageIdx = (doc.numberOfPages - 1).coerceAtLeast(0)
+        val maxPageIdx = doc.numberOfPages - 1
         for (node in bookmarks) {
             val pIdx = node.pageIndex.coerceIn(0, maxPageIdx)
             val dest = PDPageFitWidthDestination().apply {
