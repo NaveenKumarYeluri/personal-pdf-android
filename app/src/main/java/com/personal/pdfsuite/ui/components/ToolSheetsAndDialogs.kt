@@ -536,6 +536,7 @@ fun ToolsHubBottomSheet(
     onExportContactSheet: () -> Unit = {},
     onOpenMeasurements: () -> Unit = {},
     onOpenMirrorPages: () -> Unit = {},
+    onOpenRotateAll: () -> Unit = {},
     onOpenFormAuthoring: () -> Unit = {},
     onOpenMetadata: () -> Unit,
     onOpenLinks: () -> Unit = {},
@@ -701,6 +702,9 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.AutoMirrored.Filled.RotateRight, "Mirror / Flip Pages", "Flip current page or all pages horizontally/vertically") {
                 onDismiss(); onOpenMirrorPages()
+            }
+            ToolTile(Icons.AutoMirrored.Filled.RotateRight, "Rotate Multiple Pages", "Rotate all, odd, or even pages by ±90° or 180°") {
+                onDismiss(); onOpenRotateAll()
             }
             if (wasEncrypted) {
                 ToolTile(Icons.Filled.LockOpen, "Save Unencrypted Copy", "Export an unlocked PDF without password protection") {
@@ -3479,6 +3483,52 @@ fun MeasureDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Close") }
+        }
+    )
+}
+
+@Composable
+fun RotateAllPagesDialog(
+    totalPages: Int,
+    onApply: (deltaDeg: Int, scope: String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var angle by remember { mutableIntStateOf(90) }
+    var scope by remember { mutableStateOf("All") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Rotate Multiple Pages") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Angle", style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(90 to "90° CW", -90 to "90° CCW", 180 to "180°").forEach { (deg, label) ->
+                        FilterChip(
+                            selected = angle == deg,
+                            onClick = { angle = deg },
+                            label = { Text(label) }
+                        )
+                    }
+                }
+                if (totalPages > 1) {
+                    Text("Pages", style = MaterialTheme.typography.labelLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf("All", "Odd", "Even").forEach { s ->
+                            FilterChip(
+                                selected = scope == s,
+                                onClick = { scope = s },
+                                label = { Text(s) }
+                            )
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onApply(angle, scope) }) { Text("Rotate") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
 }

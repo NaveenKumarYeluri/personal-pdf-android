@@ -1864,6 +1864,19 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         applyPageOperations(ops)
     }
 
+    fun rotatePagesByScope(deltaDeg: Int, scope: String) {
+        if (pages.isEmpty()) return
+        val ops = pages.indices.map { idx ->
+            val rotate = when (scope) {
+                "Odd" -> (idx + 1) % 2 == 1
+                "Even" -> (idx + 1) % 2 == 0
+                else -> true
+            }
+            PageOperation(originalIndex = idx, rotationDelta = if (rotate) deltaDeg else 0)
+        }
+        applyPageOperations(ops)
+    }
+
     fun insertBlankPageAfterCurrent() {
         if (pages.isEmpty()) return
         val targetIdx = currentPageIndex + 1

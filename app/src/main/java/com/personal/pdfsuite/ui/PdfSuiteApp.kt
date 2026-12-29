@@ -202,6 +202,7 @@ import com.personal.pdfsuite.ui.components.PrintPageRangeDialog
 import com.personal.pdfsuite.ui.components.ProtectPdfDialog
 import com.personal.pdfsuite.ui.components.QuickCommandItem
 import com.personal.pdfsuite.ui.components.ResizePagesDialog
+import com.personal.pdfsuite.ui.components.RotateAllPagesDialog
 import com.personal.pdfsuite.ui.components.SanitizeDocumentDialog
 import com.personal.pdfsuite.ui.components.SearchRedactDialog
 import com.personal.pdfsuite.ui.components.SecurityInfoDialog
@@ -254,6 +255,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showImpositionDialog by remember { mutableStateOf(false) }
     var showMeasureDialog by remember { mutableStateOf(false) }
     var showMirrorPagesDialog by remember { mutableStateOf(false) }
+    var showRotateAllDialog by remember { mutableStateOf(false) }
     var showMetadataDialog by remember { mutableStateOf(false) }
     var showLinksDialog by remember { mutableStateOf(false) }
     var showFormFillerDialog by remember { mutableStateOf(false) }
@@ -1213,6 +1215,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onExportContactSheet = { viewModel.exportContactSheetPdf() },
                 onOpenMeasurements = { showMeasureDialog = true },
                 onOpenMirrorPages = { showMirrorPagesDialog = true },
+                onOpenRotateAll = { showRotateAllDialog = true },
                 onOpenFormAuthoring = { showAddFormFieldDialog = true },
                 onOpenMetadata = { showMetadataDialog = true },
                 onOpenLinks = { showLinksDialog = true },
@@ -1472,6 +1475,17 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
             )
         }
 
+        if (showRotateAllDialog) {
+            RotateAllPagesDialog(
+                totalPages = viewModel.pages.size.coerceAtLeast(1),
+                onApply = { deg, scope ->
+                    showRotateAllDialog = false
+                    viewModel.rotatePagesByScope(deg, scope)
+                },
+                onDismiss = { showRotateAllDialog = false }
+            )
+        }
+
         if (showMirrorPagesDialog) {
             MirrorPagesDialog(
                 currentPage1Based = viewModel.currentPageIndex + 1,
@@ -1624,6 +1638,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Contact Sheet PDF (3×4)", "Export labeled thumbnail overview grid PDF") { viewModel.exportContactSheetPdf() })
                     add(QuickCommandItem("Measure Shapes (2D CSV)", "Calculate calibrated distances/areas and export CSV") { showMeasureDialog = true })
                     add(QuickCommandItem("Mirror / Flip Pages", "Flip pages horizontally or vertically") { showMirrorPagesDialog = true })
+                    add(QuickCommandItem("Rotate Multiple Pages", "Rotate all, odd, or even pages by ±90° or 180°") { showRotateAllDialog = true })
                     add(QuickCommandItem("Save As...", "Save a copy via Storage Access Framework") { viewModel.prepareSaveAsPrompt() })
                     add(QuickCommandItem("Share PDF", "Send document via Android Share sheet") { viewModel.shareCurrentDocument(context) })
                     if (viewModel.sourceUri != null) {
