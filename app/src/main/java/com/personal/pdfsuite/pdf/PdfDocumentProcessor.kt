@@ -1903,7 +1903,7 @@ object PdfDocumentProcessor {
                 .trim()
                 .ifEmpty { "APPROVED" }
             val font = PDType1Font.HELVETICA_BOLD
-            var fontSize = min(item.fontSizePt.coerceIn(8f, 64f), visH * 0.55f)
+            var fontSize = min(item.fontSizePt.coerceIn(8f, 72f), visH * 0.55f)
             var tw = font.getStringWidth(label) / 1000f * fontSize
             val maxTw = visW * 0.88f
             if (tw > maxTw && tw > 0f) {
