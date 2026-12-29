@@ -312,6 +312,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         pageFitMode = PageFitMode.FIT_WIDTH
         twoUpMode = false
         twoUpCoverPage = true
+        saveIncrementalMode = false
         zoomScale = 1f
         prefs.edit()
             .remove("theme_mode")
@@ -321,6 +322,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             .remove("page_fit_mode")
             .remove("two_up_mode")
             .remove("two_up_cover_page")
+            .remove("save_incremental_mode")
             .apply()
         showMessage("Reading preferences reset to defaults")
     }
@@ -790,6 +792,9 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                         put("night_paper_mode", nightPaperMode)
                         put("keep_screen_on", keepScreenOn)
                         put("page_fit_mode", pageFitMode.key)
+                        put("two_up_mode", twoUpMode)
+                        put("two_up_cover_page", twoUpCoverPage)
+                        put("save_incremental_mode", saveIncrementalMode)
                         put("custom_stamps", JSONArray().apply { customStampLabels.forEach { put(it) } })
                         put("search_history", JSONArray().apply { searchHistory.forEach { put(it) } })
                     }
@@ -854,6 +859,21 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                     pageFitMode = pfm
                     editor.putString("page_fit_mode", pfm.key)
                     adjustZoom(pfm.zoomScale)
+                    appliedCount++
+                }
+                if (root.has("two_up_mode")) {
+                    twoUpMode = root.optBoolean("two_up_mode", false)
+                    editor.putBoolean("two_up_mode", twoUpMode)
+                    appliedCount++
+                }
+                if (root.has("two_up_cover_page")) {
+                    twoUpCoverPage = root.optBoolean("two_up_cover_page", true)
+                    editor.putBoolean("two_up_cover_page", twoUpCoverPage)
+                    appliedCount++
+                }
+                if (root.has("save_incremental_mode")) {
+                    saveIncrementalMode = root.optBoolean("save_incremental_mode", false)
+                    editor.putBoolean("save_incremental_mode", saveIncrementalMode)
                     appliedCount++
                 }
                 root.optJSONArray("custom_stamps")?.let { arr ->
