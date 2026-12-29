@@ -3184,6 +3184,7 @@ private fun AppNavigationDrawerContent(
                             viewModel.pageFitMode != PageFitMode.FIT_WIDTH ||
                             viewModel.twoUpMode ||
                             !viewModel.twoUpCoverPage ||
+                            viewModel.saveIncrementalMode ||
                             viewModel.zoomScale != 1f
                         TextButton(
                             enabled = hasCustomPrefs,
