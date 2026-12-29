@@ -2573,6 +2573,7 @@ private fun AppNavigationDrawerContent(
     onImportSettings: () -> Unit = {},
     onOpenAbout: () -> Unit
 ) {
+    val context = LocalContext.current
     var drawerTab by remember { mutableIntStateOf(0) }
     ModalDrawerSheet(
         modifier = Modifier
@@ -2941,11 +2942,26 @@ private fun AppNavigationDrawerContent(
                                     modifier = Modifier.weight(1f)
                                 )
                                 if (items.isNotEmpty()) {
-                                    IconButton(
-                                        onClick = onShareAnnotationsSummary,
-                                        modifier = Modifier.size(32.dp)
-                                    ) {
-                                        Icon(Icons.Filled.Share, "Share annotations summary", Modifier.size(18.dp))
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        IconButton(
+                                            onClick = {
+                                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                                if (cm != null) {
+                                                    val report = viewModel.annotations.formatSummaryReport(viewModel.displayName)
+                                                    cm.setPrimaryClip(ClipData.newPlainText("Annotations Summary", report))
+                                                    viewModel.showMessage("Copied annotations summary")
+                                                }
+                                            },
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Icon(Icons.Filled.ContentCopy, "Copy annotations summary", Modifier.size(18.dp))
+                                        }
+                                        IconButton(
+                                            onClick = onShareAnnotationsSummary,
+                                            modifier = Modifier.size(32.dp)
+                                        ) {
+                                            Icon(Icons.Filled.Share, "Share annotations summary", Modifier.size(18.dp))
+                                        }
                                     }
                                 }
                             }
