@@ -1566,6 +1566,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     showFormFillerDialog = false
                     importFormDataLauncher.launch(arrayOf("application/json", "*/*"))
                 },
+                onUpdateFieldProperties = { updated -> viewModel.updateFormFieldProperties(updated) },
                 onSaveFields = { updated ->
                     showFormFillerDialog = false
                     viewModel.updateFormFields(updated)

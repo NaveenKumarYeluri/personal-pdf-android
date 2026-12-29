@@ -1436,11 +1436,23 @@ fun FormFillerDialog(
     fields: List<FormFieldItem>,
     onExportJson: (List<FormFieldItem>) -> Unit = {},
     onImportJson: () -> Unit = {},
+    onUpdateFieldProperties: (FormFieldItem) -> Unit = {},
     onSaveFields: (List<FormFieldItem>) -> Unit,
     onDismiss: () -> Unit
 ) {
     var editable by remember(fields) { mutableStateOf(fields) }
     var filterQuery by remember(fields) { mutableStateOf("") }
+    var inspectingField by remember(fields) { mutableStateOf<FormFieldItem?>(null) }
+    inspectingField?.let { target ->
+        FormFieldPropertiesDialog(
+            field = target,
+            onSave = { updated ->
+                inspectingField = null
+                onUpdateFieldProperties(updated)
+            },
+            onDismiss = { inspectingField = null }
+        )
+    }
     val hasChanges = editable != fields
     val readOnlyCount = remember(fields) { fields.count { it.isReadOnly } }
     val missingRequiredCount = remember(editable) {
@@ -1557,27 +1569,46 @@ fun FormFillerDialog(
                                             isMissingReq -> MaterialTheme.colorScheme.error
                                             field.isReadOnly -> MaterialTheme.colorScheme.onSurfaceVariant
                                             else -> Color.Unspecified
-                                        }
+                                        },
+                                        modifier = Modifier.weight(1f)
                                     )
+                                    IconButton(
+                                        onClick = { inspectingField = field },
+                                        modifier = Modifier.size(32.dp)
+                                    ) {
+                                        Icon(Icons.Filled.Info, contentDescription = "Field properties", modifier = Modifier.size(18.dp))
+                                    }
                                 }
                             } else {
-                                OutlinedTextField(
-                                    value = field.value,
-                                    onValueChange = { v ->
-                                        editable = editable.toMutableList().apply {
-                                            set(idx, field.copy(value = v))
-                                        }
-                                    },
-                                    enabled = !field.isReadOnly,
-                                    isError = isMissingReq,
-                                    label = { Text(displayName) },
-                                    supportingText = when {
-                                        field.isReadOnly -> ({ Text("Read-only field") })
-                                        isMissingReq -> ({ Text("Required field") })
-                                        else -> null
-                                    },
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)
-                                )
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    OutlinedTextField(
+                                        value = field.value,
+                                        onValueChange = { v ->
+                                            editable = editable.toMutableList().apply {
+                                                set(idx, field.copy(value = v))
+                                            }
+                                        },
+                                        enabled = !field.isReadOnly,
+                                        isError = isMissingReq,
+                                        label = { Text(displayName) },
+                                        supportingText = when {
+                                            field.isReadOnly -> ({ Text("Read-only field") })
+                                            isMissingReq -> ({ Text("Required field") })
+                                            field.tooltip.isNotBlank() -> ({ Text(field.tooltip) })
+                                            else -> null
+                                        },
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    IconButton(
+                                        onClick = { inspectingField = field },
+                                        modifier = Modifier.size(32.dp)
+                                    ) {
+                                        Icon(Icons.Filled.Info, contentDescription = "Field properties", modifier = Modifier.size(18.dp))
+                                    }
+                                }
                             }
                         }
                     }
@@ -1603,6 +1634,100 @@ fun FormFillerDialog(
                 }
                 TextButton(onClick = onDismiss) { Text("Cancel") }
             }
+        }
+    )
+}
+
+@Composable
+fun FormFieldPropertiesDialog(
+    field: FormFieldItem,
+    onSave: (FormFieldItem) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var tooltip by remember(field.qualifiedName) { mutableStateOf(field.tooltip) }
+    var isReadOnly by remember(field.qualifiedName) { mutableStateOf(field.isReadOnly) }
+    var isRequired by remember(field.qualifiedName) { mutableStateOf(field.isRequired) }
+    var maxLenText by remember(field.qualifiedName) { mutableStateOf(if (field.maxLength > 0) field.maxLength.toString() else "") }
+    var optionsText by remember(field.qualifiedName) { mutableStateOf(field.options.joinToString("\n")) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Field Properties") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(field.qualifiedName, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                Text(
+                    "Type: ${field.fieldType}" +
+                        if (field.defaultValue.isNotBlank()) " • Default: ${field.defaultValue}" else "",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = tooltip,
+                    onValueChange = { tooltip = it },
+                    label = { Text("Tooltip (/TU)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { isRequired = !isRequired },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(checked = isRequired, onCheckedChange = { isRequired = it })
+                    Text("Required field")
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { isReadOnly = !isReadOnly },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(checked = isReadOnly, onCheckedChange = { isReadOnly = it })
+                    Text("Read-only field")
+                }
+                if (field.fieldType == "Text") {
+                    OutlinedTextField(
+                        value = maxLenText,
+                        onValueChange = { maxLenText = it.filter { ch -> ch.isDigit() } },
+                        label = { Text("Max Length (0 = unlimited)") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (field.fieldType == "Choice") {
+                    OutlinedTextField(
+                        value = optionsText,
+                        onValueChange = { optionsText = it },
+                        label = { Text("Options (one per line)") },
+                        minLines = 3,
+                        maxLines = 6,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                val parsedOpts = if (field.fieldType == "Choice") {
+                    optionsText.lines().map { it.trim() }.filter { it.isNotEmpty() }
+                } else {
+                    field.options
+                }
+                onSave(
+                    field.copy(
+                        tooltip = tooltip.trim(),
+                        isReadOnly = isReadOnly,
+                        isRequired = isRequired,
+                        maxLength = maxLenText.toIntOrNull() ?: 0,
+                        options = parsedOpts
+                    )
+                )
+            }) { Text("Save") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
 }

@@ -562,7 +562,9 @@ data class FormFieldItem(
     val isRequired: Boolean = false,
     val defaultValue: String = "",
     val defaultChecked: Boolean = false,
-    val options: List<String> = emptyList()
+    val options: List<String> = emptyList(),
+    val tooltip: String = "",
+    val maxLength: Int = 0
 )
 
 data class PageLinkHotspot(

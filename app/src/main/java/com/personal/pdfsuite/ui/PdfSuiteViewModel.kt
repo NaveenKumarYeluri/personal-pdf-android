@@ -1937,6 +1937,30 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun updateFormFieldProperties(updated: FormFieldItem) {
+        val currentFile = workingFile ?: return
+        viewModelScope.launch {
+            runBusy("Updating field properties...") {
+                val outFile = File(workDir, "formprops_${System.nanoTime()}.pdf")
+                val ok = try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.updateFormFieldProperties(currentFile, outFile, updated)
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
+                }
+                if (!ok) {
+                    outFile.delete()
+                    showMessage("Field \"${updated.qualifiedName}\" not found.")
+                    return@runBusy
+                }
+                reloadWorkingFile(outFile, markModified = true)
+                showMessage("Updated properties for \"${updated.qualifiedName}\".")
+            }
+        }
+    }
+
     fun updateFormFields(updatedFields: List<FormFieldItem>) {
         val currentFile = workingFile ?: return
         viewModelScope.launch {

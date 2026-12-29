@@ -1541,6 +1541,35 @@ object PdfDocumentProcessor {
         return out
     }
 
+    fun updateFormFieldProperties(
+        sourceFile: File,
+        outputFile: File,
+        updated: FormFieldItem
+    ): Boolean {
+        var found = false
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+            val acroForm = doc.documentCatalog?.acroForm ?: return false
+            val field = acroForm.getField(updated.qualifiedName) ?: return false
+            field.alternateFieldName = updated.tooltip.ifBlank { null }
+            field.isReadOnly = updated.isReadOnly
+            val nextFlags = if (updated.isRequired) (field.fieldFlags or 2) else (field.fieldFlags and 2.inv())
+            field.fieldFlags = nextFlags
+            if (field is PDTextField) {
+                if (updated.maxLength > 0) {
+                    field.maxLen = updated.maxLength
+                } else {
+                    field.cosObject.removeItem(com.tom_roush.pdfbox.cos.COSName.MAX_LEN)
+                }
+            }
+            if (field is PDChoice && updated.options.isNotEmpty()) {
+                field.options = updated.options
+            }
+            found = true
+            doc.save(outputFile)
+        }
+        return found
+    }
+
     private fun extractFormFields(doc: PDDocument): List<FormFieldItem> {
         val acroForm = doc.documentCatalog?.acroForm ?: return emptyList()
         val out = mutableListOf<FormFieldItem>()
@@ -1548,6 +1577,7 @@ object PdfDocumentProcessor {
             val name = field.fullyQualifiedName ?: continue
             val readOnly = field.isReadOnly
             val required = (field.fieldFlags and 2) != 0
+            val tip = field.alternateFieldName.orEmpty()
             when (field) {
                 is PDCheckBox -> {
                     val dv = field.cosObject.getNameAsString(com.tom_roush.pdfbox.cos.COSName.DV)
@@ -1561,7 +1591,8 @@ object PdfDocumentProcessor {
                         isReadOnly = readOnly,
                         isRequired = required,
                         defaultValue = if (defChecked) "Yes" else "Off",
-                        defaultChecked = defChecked
+                        defaultChecked = defChecked,
+                        tooltip = tip
                     )
                 }
                 is PDTextField -> out += FormFieldItem(
@@ -1570,7 +1601,9 @@ object PdfDocumentProcessor {
                     value = field.value.orEmpty(),
                     isReadOnly = readOnly,
                     isRequired = required,
-                    defaultValue = field.defaultValue.orEmpty()
+                    defaultValue = field.defaultValue.orEmpty(),
+                    tooltip = tip,
+                    maxLength = field.maxLen.coerceAtLeast(0)
                 )
                 is PDChoice -> out += FormFieldItem(
                     qualifiedName = name,
@@ -1579,14 +1612,16 @@ object PdfDocumentProcessor {
                     isReadOnly = readOnly,
                     isRequired = required,
                     defaultValue = field.cosObject.getString(com.tom_roush.pdfbox.cos.COSName.DV).orEmpty(),
-                    options = field.options ?: emptyList()
+                    options = field.options ?: emptyList(),
+                    tooltip = tip
                 )
                 else -> out += FormFieldItem(
                     qualifiedName = name,
                     fieldType = field.fieldType ?: "Field",
                     value = field.valueAsString.orEmpty(),
                     isReadOnly = readOnly,
-                    isRequired = required
+                    isRequired = required,
+                    tooltip = tip
                 )
             }
         }
