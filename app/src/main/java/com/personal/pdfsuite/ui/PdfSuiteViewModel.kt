@@ -641,6 +641,15 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 searchMatches = emptyList()
                 activeMatchIndex = -1
                 isSearchOpen = false
+                editingNote = null
+                editingTextBox = null
+                pendingNewTextBoxPosition = null
+                extractedTextPreview = null
+                pageBoxesPreview = null
+                digitalSignaturesPreview = null
+                compareReport = null
+                ocgLayersPreview = null
+                attachmentsPreview = null
                 hasDocument = true
                 renderRevision++
 
