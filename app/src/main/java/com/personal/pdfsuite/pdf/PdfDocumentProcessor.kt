@@ -750,7 +750,10 @@ object PdfDocumentProcessor {
 
     fun inspectPageBoxes(sourceFile: File, pageIndex: Int): PageBoxesInfo {
         PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
-            val safeIdx = pageIndex.coerceIn(0, (doc.numberOfPages - 1).coerceAtLeast(0))
+            if (doc.numberOfPages <= 0) {
+                return PageBoxesInfo(pageIndex = 0, rotationDeg = 0, boxes = emptyList())
+            }
+            val safeIdx = pageIndex.coerceIn(0, doc.numberOfPages - 1)
             val page = doc.getPage(safeIdx)
             fun toMetrics(name: String, rect: PDRectangle?): PageBoxMetrics? = rect?.let {
                 PageBoxMetrics(
