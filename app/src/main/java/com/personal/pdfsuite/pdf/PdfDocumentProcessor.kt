@@ -688,6 +688,7 @@ object PdfDocumentProcessor {
     ): Int {
         var count = 0
         PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+            if (doc.numberOfPages <= 0) return 0
             val indices = if (config.applyAllPages) {
                 0 until doc.numberOfPages
             } else {
