@@ -60,10 +60,10 @@ object PdfDigitalSigner {
         require(chain.isNotEmpty()) { "No X.509 certificate found in the PKCS#12 file." }
 
         val signingCert = chain.first()
-        val signerName = signingCert.subjectX500Principal?.name
-            ?.split(',')
-            ?.firstOrNull { it.trim().startsWith("CN=", ignoreCase = true) }
-            ?.substringAfter('=')
+        val rawDn = signingCert.subjectX500Principal?.name.orEmpty()
+        val cnMatch = Regex("""(?:^|,)\s*CN=((?:\\.|[^,])+)""", RegexOption.IGNORE_CASE).find(rawDn)
+        val signerName = cnMatch?.groupValues?.get(1)
+            ?.replace(Regex("""\\(.)"""), "$1")
             ?.trim()
             ?.ifEmpty { alias }
             ?: alias
