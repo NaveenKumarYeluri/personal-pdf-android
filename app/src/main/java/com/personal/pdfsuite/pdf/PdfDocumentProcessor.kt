@@ -599,7 +599,32 @@ object PdfDocumentProcessor {
         }
     }
 
-    fun updateMetadata(sourceFile: File, outputFile: File, metadata: DocumentMetadata) {
+    fun updateMetadata(
+        sourceFile: File,
+        outputFile: File,
+        metadata: DocumentMetadata,
+        preferIncremental: Boolean = false
+    ): Boolean {
+        if (preferIncremental) {
+            try {
+                PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+                    val info = doc.documentInformation
+                    info.title = metadata.title
+                    info.author = metadata.author
+                    info.subject = metadata.subject
+                    info.keywords = metadata.keywords
+                    doc.documentInformation = info
+                    info.cosObject.isNeedToBeUpdated = true
+                    doc.documentCatalog.cosObject.isNeedToBeUpdated = true
+                    FileOutputStream(outputFile).use { out ->
+                        doc.saveIncremental(out)
+                    }
+                    return true
+                }
+            } catch (_: Throwable) {
+                outputFile.delete()
+            }
+        }
         PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
             val info = doc.documentInformation
             info.title = metadata.title
@@ -609,6 +634,7 @@ object PdfDocumentProcessor {
             doc.documentInformation = info
             doc.save(outputFile)
         }
+        return false
     }
 
     fun updateFormFields(

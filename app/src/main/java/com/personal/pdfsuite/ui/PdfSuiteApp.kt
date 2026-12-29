@@ -2968,6 +2968,27 @@ private fun AppNavigationDrawerContent(
                                 onCheckedChange = { viewModel.toggleKeepScreenOn() }
                             )
                         }
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { viewModel.toggleSaveIncrementalMode() }
+                                .padding(horizontal = 16.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("Incremental Save Mode", style = MaterialTheme.typography.labelLarge)
+                                Text(
+                                    "Append updates when safe to preserve original bytes",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Switch(
+                                checked = viewModel.saveIncrementalMode,
+                                onCheckedChange = { viewModel.toggleSaveIncrementalMode() }
+                            )
+                        }
                         val hasCustomPrefs = viewModel.themeMode != ThemeMode.LIGHT ||
                             viewModel.accentPreset != AccentPreset.CRIMSON ||
                             viewModel.nightPaperMode ||

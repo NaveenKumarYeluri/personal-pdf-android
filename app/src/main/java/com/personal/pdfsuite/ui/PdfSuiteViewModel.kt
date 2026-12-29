@@ -122,6 +122,9 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     var twoUpCoverPage by mutableStateOf(prefs.getBoolean("two_up_cover_page", true))
         private set
 
+    var saveIncrementalMode by mutableStateOf(prefs.getBoolean("save_incremental_mode", false))
+        private set
+
     var recentDocuments by mutableStateOf(loadRecentDocuments())
         private set
 
@@ -293,6 +296,11 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     fun toggleTwoUpCoverPage() {
         twoUpCoverPage = !twoUpCoverPage
         prefs.edit().putBoolean("two_up_cover_page", twoUpCoverPage).apply()
+    }
+
+    fun toggleSaveIncrementalMode() {
+        saveIncrementalMode = !saveIncrementalMode
+        prefs.edit().putBoolean("save_incremental_mode", saveIncrementalMode).apply()
     }
 
     fun resetReadingPreferences() {
@@ -1882,16 +1890,24 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             runBusy("Updating document properties...") {
                 val outFile = File(workDir, "meta_${System.nanoTime()}.pdf")
-                try {
+                val usedIncremental = try {
                     withContext(Dispatchers.IO) {
-                        PdfDocumentProcessor.updateMetadata(currentFile, outFile, updated)
+                        PdfDocumentProcessor.updateMetadata(
+                            currentFile,
+                            outFile,
+                            updated,
+                            preferIncremental = saveIncrementalMode && !wasEncrypted
+                        )
                     }
                 } catch (t: Throwable) {
                     outFile.delete()
                     throw t
                 }
                 reloadWorkingFile(outFile, markModified = true)
-                showMessage("Document properties updated.")
+                showMessage(
+                    if (usedIncremental) "Document properties updated (incremental save)."
+                    else "Document properties updated."
+                )
             }
         }
     }
