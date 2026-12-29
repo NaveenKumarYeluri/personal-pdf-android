@@ -1776,9 +1776,19 @@ fun FloatingTextDialog(
                     FilterChip(selected = align == TextBoxAlign.CENTER, onClick = { align = TextBoxAlign.CENTER }, label = { Icon(Icons.Filled.FormatAlignCenter, contentDescription = "Align center") })
                     FilterChip(selected = align == TextBoxAlign.RIGHT, onClick = { align = TextBoxAlign.RIGHT }, label = { Icon(Icons.AutoMirrored.Filled.FormatAlignRight, contentDescription = "Align right") })
                 }
-                Text("Size: ${fontSize.toInt()} pt", style = MaterialTheme.typography.labelMedium)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("Size: ${fontSize.toInt()} pt", style = MaterialTheme.typography.labelMedium)
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                        TextButton(onClick = { fontSize = (fontSize - 2f).coerceAtLeast(8f) }) { Text("-2") }
+                        TextButton(onClick = { fontSize = (fontSize + 2f).coerceAtMost(72f) }) { Text("+2") }
+                    }
+                }
                 @Suppress("DEPRECATION")
-                Slider(value = fontSize, onValueChange = { fontSize = it }, valueRange = 8f..42f)
+                Slider(value = fontSize.coerceIn(8f, 72f), onValueChange = { fontSize = it }, valueRange = 8f..72f)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ColorSwatches.forEach { argb ->
                         Surface(
@@ -3684,7 +3694,7 @@ fun PageBoxesDialog(
 @Composable
 fun OverlayPropertiesDialog(
     overlay: SelectableOverlay,
-    onApply: (colorArgb: Long?, opacity: Float?, strokeWidthPt: Float?, rotationDeg: Float?) -> Unit,
+    onApply: (colorArgb: Long?, opacity: Float?, strokeWidthPt: Float?, rotationDeg: Float?, fontSizePt: Float?) -> Unit,
     onBringToFront: () -> Unit,
     onSendToBack: () -> Unit,
     onDismiss: () -> Unit
@@ -3717,6 +3727,15 @@ fun OverlayPropertiesDialog(
         val normalized = (((raw + 180f) % 360f) + 360f) % 360f - 180f
         mutableFloatStateOf(normalized)
     }
+    var fontSizePt by remember(overlay.id) {
+        mutableFloatStateOf(
+            when (overlay) {
+                is FloatingTextItem -> overlay.fontSizePt
+                is StampOverlayItem -> overlay.fontSizePt
+                else -> 14f
+            }
+        )
+    }
 
     val supportsColor = overlay is ShapeAnnotationItem ||
         (overlay is StampOverlayItem && overlay.kind == StampKind.TEXT_STAMP) ||
@@ -3725,6 +3744,8 @@ fun OverlayPropertiesDialog(
     val supportsOpacity = overlay is ShapeAnnotationItem || overlay is StampOverlayItem
     val supportsStroke = overlay is ShapeAnnotationItem
     val supportsRotation = overlay is StampOverlayItem
+    val supportsFontSize = overlay is FloatingTextItem ||
+        (overlay is StampOverlayItem && overlay.kind == StampKind.TEXT_STAMP)
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -3755,6 +3776,28 @@ fun OverlayPropertiesDialog(
                         }
                     }
                     Spacer(Modifier.height(10.dp))
+                }
+                if (supportsFontSize) {
+                    Text("Font Size (${fontSizePt.toInt()} pt)", style = MaterialTheme.typography.labelMedium)
+                    Slider(
+                        value = fontSizePt.coerceIn(8f, 72f),
+                        onValueChange = { if (!overlay.locked) fontSizePt = it },
+                        enabled = !overlay.locked,
+                        valueRange = 8f..72f
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(bottom = 4.dp)
+                    ) {
+                        listOf(12, 16, 20, 28, 36).forEach { presetPt ->
+                            FilterChip(
+                                selected = fontSizePt.toInt() == presetPt,
+                                enabled = !overlay.locked,
+                                onClick = { fontSizePt = presetPt.toFloat() },
+                                label = { Text("${presetPt}pt") }
+                            )
+                        }
+                    }
                 }
                 if (supportsOpacity) {
                     Text("Opacity (${(opacity * 100).toInt()}%)", style = MaterialTheme.typography.labelMedium)
@@ -3821,7 +3864,8 @@ fun OverlayPropertiesDialog(
                         if (supportsColor) colorArgb else null,
                         if (supportsOpacity) opacity else null,
                         if (supportsStroke) strokeWidth else null,
-                        if (supportsRotation) rotation else null
+                        if (supportsRotation) rotation else null,
+                        if (supportsFontSize) fontSizePt else null
                     )
                 }
             ) { Text("Apply") }

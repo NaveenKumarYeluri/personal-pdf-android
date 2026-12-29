@@ -851,6 +851,8 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                     SelectedOverlayBar(
                                         overlay = selectedOverlay,
                                         onEdit = { viewModel.editSelectedOverlay() },
+                                        onDecreaseFontSize = { viewModel.adjustSelectedFontSize(-2f) },
+                                        onIncreaseFontSize = { viewModel.adjustSelectedFontSize(2f) },
                                         onRotateLeft90 = { viewModel.rotateSelectedOverlay(-90f) },
                                         onRotate90 = { viewModel.rotateSelectedOverlay(90f) },
                                         onDuplicate = { viewModel.duplicateSelectedOverlay() },
@@ -1791,9 +1793,9 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
             if (activeSelected != null) {
                 OverlayPropertiesDialog(
                     overlay = activeSelected,
-                    onApply = { color, opacity, stroke, rot ->
+                    onApply = { color, opacity, stroke, rot, fontSize ->
                         showOverlayProperties = false
-                        viewModel.updateSelectedOverlayProperties(color, opacity, stroke, rot)
+                        viewModel.updateSelectedOverlayProperties(color, opacity, stroke, rot, fontSize)
                     },
                     onBringToFront = { viewModel.bringSelectedToFront() },
                     onSendToBack = { viewModel.sendSelectedToBack() },
@@ -2264,6 +2266,8 @@ private fun ActiveToolBanner(
 private fun SelectedOverlayBar(
     overlay: com.personal.pdfsuite.model.SelectableOverlay,
     onEdit: () -> Unit,
+    onDecreaseFontSize: () -> Unit = {},
+    onIncreaseFontSize: () -> Unit = {},
     onRotateLeft90: () -> Unit,
     onRotate90: () -> Unit,
     onDuplicate: () -> Unit,
@@ -2299,6 +2303,28 @@ private fun SelectedOverlayBar(
                     onClick = onEdit,
                     label = { Text("Edit") },
                     leadingIcon = { Icon(Icons.Filled.Edit, null, Modifier.size(16.dp)) }
+                )
+            }
+            if (overlay is FloatingTextItem || (overlay is StampOverlayItem && overlay.kind == StampKind.TEXT_STAMP)) {
+                val currPt = when (overlay) {
+                    is FloatingTextItem -> overlay.fontSizePt.toInt()
+                    is StampOverlayItem -> overlay.fontSizePt.toInt()
+                    else -> 14
+                }
+                AssistChip(
+                    enabled = !overlay.locked && currPt > 8,
+                    onClick = onDecreaseFontSize,
+                    label = { Text("A-") }
+                )
+                Text(
+                    "${currPt}pt",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                AssistChip(
+                    enabled = !overlay.locked && currPt < 72,
+                    onClick = onIncreaseFontSize,
+                    label = { Text("A+") }
                 )
             }
             if (overlay is StampOverlayItem) {

@@ -1510,11 +1510,38 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         if (next != annotations) pushState(next)
     }
 
+    fun adjustSelectedFontSize(deltaPt: Float) {
+        val id = selectedOverlayId ?: return
+        val current = findOverlayById(id) ?: return
+        if (current.locked) return
+        val next = when (current) {
+            is FloatingTextItem -> annotations.copy(
+                textBoxes = annotations.textBoxes.map {
+                    if (it.id == id) it.copy(fontSizePt = (it.fontSizePt + deltaPt).coerceIn(8f, 72f)) else it
+                }
+            )
+            is StampOverlayItem -> if (current.kind == StampKind.TEXT_STAMP) {
+                annotations.copy(
+                    stamps = annotations.stamps.map {
+                        if (it.id == id) it.copy(fontSizePt = (it.fontSizePt + deltaPt).coerceIn(8f, 72f)) else it
+                    }
+                )
+            } else {
+                annotations
+            }
+            else -> annotations
+        }
+        if (next != annotations) {
+            pushState(next)
+        }
+    }
+
     fun updateSelectedOverlayProperties(
         colorArgb: Long? = null,
         opacity: Float? = null,
         strokeWidthPt: Float? = null,
-        rotationDeg: Float? = null
+        rotationDeg: Float? = null,
+        fontSizePt: Float? = null
     ) {
         val id = selectedOverlayId ?: return
         val current = findOverlayById(id) ?: return
@@ -1534,7 +1561,12 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                     if (it.id == id) it.copy(
                         colorArgb = colorArgb ?: it.colorArgb,
                         opacity = opacity ?: it.opacity,
-                        rotationDeg = rotationDeg ?: it.rotationDeg
+                        rotationDeg = rotationDeg ?: it.rotationDeg,
+                        fontSizePt = if (it.kind == StampKind.TEXT_STAMP && fontSizePt != null) {
+                            fontSizePt.coerceIn(8f, 72f)
+                        } else {
+                            it.fontSizePt
+                        }
                     ) else it
                 }
             )
@@ -1545,7 +1577,10 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             )
             is FloatingTextItem -> annotations.copy(
                 textBoxes = annotations.textBoxes.map {
-                    if (it.id == id) it.copy(colorArgb = colorArgb ?: it.colorArgb) else it
+                    if (it.id == id) it.copy(
+                        colorArgb = colorArgb ?: it.colorArgb,
+                        fontSizePt = fontSizePt?.coerceIn(8f, 72f) ?: it.fontSizePt
+                    ) else it
                 }
             )
             is MaskBoxItem -> annotations
