@@ -530,6 +530,7 @@ fun ToolsHubBottomSheet(
     onOpenResizePages: () -> Unit = {},
     onOpenOptimizePdf: () -> Unit = {},
     onOpenImposition: () -> Unit = {},
+    onExportContactSheet: () -> Unit = {},
     onOpenMeasurements: () -> Unit = {},
     onOpenMirrorPages: () -> Unit = {},
     onOpenFormAuthoring: () -> Unit = {},
@@ -677,6 +678,9 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.GridView, "Booklet & N-Up Export", "Export 2-Up, 4-Up grid, or center-fold booklet PDF") {
                 onDismiss(); onOpenImposition()
+            }
+            ToolTile(Icons.Filled.GridView, "Contact Sheet PDF (3×4)", "Export labeled thumbnail grid sheets for quick overview") {
+                onDismiss(); onExportContactSheet()
             }
             ToolTile(Icons.Filled.HorizontalRule, "Measure Shapes (2D CSV)", "Calibrated distance, perimeter & area from drawn shapes") {
                 onDismiss(); onOpenMeasurements()

@@ -731,6 +731,86 @@ object PdfDocumentProcessor {
         return skipped
     }
 
+    fun exportContactSheetPdf(
+        sourceFile: File,
+        outputFile: File,
+        columns: Int = 3,
+        rows: Int = 4
+    ): Int {
+        val cols = columns.coerceIn(2, 5)
+        val rws = rows.coerceIn(2, 6)
+        val perSheet = cols * rws
+        val margin = 24f
+        val gapX = 12f
+        val gapY = 18f
+        val labelH = 14f
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { srcDoc ->
+            val srcCount = srcDoc.numberOfPages
+            if (srcCount <= 0) {
+                PDDocument().use { dst ->
+                    dst.addPage(PDPage(PDRectangle.A4))
+                    dst.save(outputFile)
+                }
+                return 1
+            }
+            PDDocument().use { dstDoc ->
+                val layerUtil = com.tom_roush.pdfbox.multipdf.LayerUtility(dstDoc)
+                val cellW = (A4_WIDTH - margin * 2f - gapX * (cols - 1)) / cols
+                val cellH = (A4_HEIGHT - margin * 2f - gapY * (rws - 1)) / rws - labelH
+                val font = PDType1Font.HELVETICA
+                var start = 0
+                while (start < srcCount) {
+                    val sheet = PDPage(PDRectangle.A4)
+                    dstDoc.addPage(sheet)
+                    PDPageContentStream(dstDoc, sheet).use { cs ->
+                        for (slot in 0 until perSheet) {
+                            val pageIdx = start + slot
+                            if (pageIdx >= srcCount) break
+                            val col = slot % cols
+                            val row = slot / cols
+                            val x = margin + col * (cellW + gapX)
+                            val yTop = A4_HEIGHT - margin - row * (cellH + labelH + gapY)
+                            val yBot = yTop - cellH
+                            val srcPage = srcDoc.getPage(pageIdx)
+                            val srcBox = srcPage.cropBox ?: srcPage.mediaBox ?: PDRectangle.A4
+                            val sw = srcBox.width.coerceAtLeast(1f)
+                            val sh = srcBox.height.coerceAtLeast(1f)
+                            val rot = ((srcPage.rotation % 360) + 360) % 360
+                            val visW = if (rot == 90 || rot == 270) sh else sw
+                            val visH = if (rot == 90 || rot == 270) sw else sh
+                            val scale = min(cellW / visW, cellH / visH)
+                            val form = layerUtil.importPageAsForm(srcDoc, pageIdx)
+                            cs.saveGraphicsState()
+                            cs.transform(Matrix.getTranslateInstance(x + cellW * 0.5f, yBot + cellH * 0.5f))
+                            if (rot != 0) {
+                                cs.transform(Matrix.getRotateInstance(Math.toRadians(-rot.toDouble()), 0f, 0f))
+                            }
+                            cs.transform(Matrix.getScaleInstance(scale, scale))
+                            cs.transform(Matrix.getTranslateInstance(-(srcBox.lowerLeftX + sw * 0.5f), -(srcBox.lowerLeftY + sh * 0.5f)))
+                            cs.drawForm(form)
+                            cs.restoreGraphicsState()
+                            cs.setStrokingColor(0.75f, 0.78f, 0.82f)
+                            cs.setLineWidth(0.6f)
+                            cs.addRect(x, yBot, cellW, cellH)
+                            cs.stroke()
+                            val label = "Page ${pageIdx + 1}"
+                            val tw = font.getStringWidth(label) / 1000f * 8f
+                            cs.beginText()
+                            cs.setNonStrokingColor(0.25f, 0.28f, 0.33f)
+                            cs.setFont(font, 8f)
+                            cs.newLineAtOffset(x + (cellW - tw) * 0.5f, yBot - 10f)
+                            cs.showText(label)
+                            cs.endText()
+                        }
+                    }
+                    start += perSheet
+                }
+                dstDoc.save(outputFile)
+                return dstDoc.numberOfPages
+            }
+        }
+    }
+
     fun mirrorPages(
         sourceFile: File,
         outputFile: File,

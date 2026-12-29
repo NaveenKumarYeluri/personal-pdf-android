@@ -1195,6 +1195,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenResizePages = { showResizePagesDialog = true },
                 onOpenOptimizePdf = { showOptimizePdfDialog = true },
                 onOpenImposition = { showImpositionDialog = true },
+                onExportContactSheet = { viewModel.exportContactSheetPdf() },
                 onOpenMeasurements = { showMeasureDialog = true },
                 onOpenMirrorPages = { showMirrorPagesDialog = true },
                 onOpenFormAuthoring = { showAddFormFieldDialog = true },
@@ -1596,6 +1597,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Resize / Scale Pages", "Normalize pages to A4, Letter, Legal or A5") { showResizePagesDialog = true })
                     add(QuickCommandItem("Optimize / Compress PDF", "Downsample embedded images to shrink size") { showOptimizePdfDialog = true })
                     add(QuickCommandItem("Booklet & N-Up Export", "Export 2-Up, 4-Up, or folded booklet PDF") { showImpositionDialog = true })
+                    add(QuickCommandItem("Contact Sheet PDF (3×4)", "Export labeled thumbnail overview grid PDF") { viewModel.exportContactSheetPdf() })
                     add(QuickCommandItem("Measure Shapes (2D CSV)", "Calculate calibrated distances/areas and export CSV") { showMeasureDialog = true })
                     add(QuickCommandItem("Mirror / Flip Pages", "Flip pages horizontally or vertically") { showMirrorPagesDialog = true })
                     add(QuickCommandItem("Save As...", "Save a copy via Storage Access Framework") { viewModel.prepareSaveAsPrompt() })

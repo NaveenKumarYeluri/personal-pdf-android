@@ -2322,6 +2322,34 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun exportContactSheetPdf() {
+        val currentFile = workingFile ?: return
+        if (pages.isEmpty()) return
+        viewModelScope.launch {
+            runBusy("Generating contact sheet PDF...") {
+                val burned = bakePendingIfNeeded(currentFile)
+                val outFile = File(workDir, "contact_${System.nanoTime()}.pdf")
+                val sheets = try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.exportContactSheetPdf(burned, outFile, columns = 3, rows = 4)
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
+                } finally {
+                    if (burned.absolutePath != currentFile.absolutePath) burned.delete()
+                }
+                clearPendingCreateDoc()
+                pendingSaveUpdatesCurrentDoc = false
+                pendingSaveFileForCreateDoc = outFile
+                pendingCreateDocMime = "application/pdf"
+                val base = PdfFileNames.stripPdfExtension(displayName, "document")
+                pendingCreateDocTitle = "${base}_contact_sheet.pdf"
+                showMessage("Prepared $sheets contact sheet page${if (sheets == 1) "" else "s"} to save.")
+            }
+        }
+    }
+
     fun applyMirrorPages(horizontal: Boolean, applyAllPages: Boolean) {
         val currentFile = workingFile ?: return
         if (pages.isEmpty()) return
