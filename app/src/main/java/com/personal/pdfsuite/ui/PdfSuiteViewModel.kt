@@ -2230,11 +2230,17 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 val csvFile = File(workDir, "measurements_${System.nanoTime()}.csv")
                 try {
                     val sb = StringBuilder()
+                    fun csvCell(raw: String): String {
+                        val cleaned = raw.replace('\r', ' ').replace('\n', ' ')
+                        return if (cleaned.contains(',') || cleaned.contains('"')) {
+                            "\"${cleaned.replace("\"", "\"\"")}\""
+                        } else cleaned
+                    }
                     sb.appendLine("Page,Shape,Metric,Value,Area,Unit")
                     for (m in rows) {
                         val areaStr = if (m.areaValue != null) String.format(java.util.Locale.US, "%.2f", m.areaValue) else ""
                         sb.appendLine(
-                            "${m.pageIndex + 1},${m.kind},${m.lengthLabel},${String.format(java.util.Locale.US, "%.2f", m.lengthValue)},$areaStr,${m.unit}"
+                            "${m.pageIndex + 1},${csvCell(m.kind)},${csvCell(m.lengthLabel)},${String.format(java.util.Locale.US, "%.2f", m.lengthValue)},$areaStr,${csvCell(m.unit)}"
                         )
                     }
                     withContext(Dispatchers.IO) {
