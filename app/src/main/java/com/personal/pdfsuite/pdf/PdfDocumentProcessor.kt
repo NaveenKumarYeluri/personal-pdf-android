@@ -1726,12 +1726,13 @@ object PdfDocumentProcessor {
 
             val box = page.cropBox ?: page.mediaBox ?: PDRectangle.A4
             val existingCount = acroForm.fieldTree.count()
+            val col = (existingCount / 10).coerceAtMost(2)
             val yOffset = ((existingCount % 10) * 34f)
-            val rect = if (isCheckBox) {
-                PDRectangle(box.lowerLeftX + 54f, (box.upperRightY - 84f - yOffset).coerceAtLeast(box.lowerLeftY + 24f), 18f, 18f)
-            } else {
-                PDRectangle(box.lowerLeftX + 54f, (box.upperRightY - 90f - yOffset).coerceAtLeast(box.lowerLeftY + 24f), 200f, 24f)
-            }
+            val fieldW = if (isCheckBox) 18f else 200f
+            val fieldH = if (isCheckBox) 18f else 24f
+            val baseX = (box.lowerLeftX + 54f + col * 180f).coerceAtMost((box.upperRightX - fieldW - 18f).coerceAtLeast(box.lowerLeftX + 12f))
+            val baseY = (box.upperRightY - (if (isCheckBox) 84f else 90f) - yOffset).coerceAtLeast(box.lowerLeftY + 24f)
+            val rect = PDRectangle(baseX, baseY, fieldW, fieldH)
 
             val field: com.tom_roush.pdfbox.pdmodel.interactive.form.PDTerminalField = if (isCheckBox) {
                 PDCheckBox(acroForm)
