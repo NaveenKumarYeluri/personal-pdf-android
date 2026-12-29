@@ -1864,6 +1864,15 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         applyPageOperations(ops)
     }
 
+    fun reversePageOrder() {
+        if (pages.size <= 1) {
+            showMessage("At least 2 pages are required to reverse order.")
+            return
+        }
+        val ops = pages.indices.reversed().map { PageOperation(originalIndex = it) }
+        applyPageOperations(ops, jumpToPageAfter = 0)
+    }
+
     fun rotatePagesByScope(deltaDeg: Int, scope: String) {
         if (pages.isEmpty()) return
         val ops = pages.indices.map { idx ->

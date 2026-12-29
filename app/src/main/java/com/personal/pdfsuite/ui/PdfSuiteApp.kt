@@ -1216,6 +1216,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenMeasurements = { showMeasureDialog = true },
                 onOpenMirrorPages = { showMirrorPagesDialog = true },
                 onOpenRotateAll = { showRotateAllDialog = true },
+                onReversePages = { viewModel.reversePageOrder() },
                 onOpenFormAuthoring = { showAddFormFieldDialog = true },
                 onOpenMetadata = { showMetadataDialog = true },
                 onOpenLinks = { showLinksDialog = true },
@@ -1639,6 +1640,9 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Measure Shapes (2D CSV)", "Calculate calibrated distances/areas and export CSV") { showMeasureDialog = true })
                     add(QuickCommandItem("Mirror / Flip Pages", "Flip pages horizontally or vertically") { showMirrorPagesDialog = true })
                     add(QuickCommandItem("Rotate Multiple Pages", "Rotate all, odd, or even pages by ±90° or 180°") { showRotateAllDialog = true })
+                    if (viewModel.pages.size > 1) {
+                        add(QuickCommandItem("Reverse Page Order", "Reorder document from last page to first") { viewModel.reversePageOrder() })
+                    }
                     add(QuickCommandItem("Save As...", "Save a copy via Storage Access Framework") { viewModel.prepareSaveAsPrompt() })
                     add(QuickCommandItem("Share PDF", "Send document via Android Share sheet") { viewModel.shareCurrentDocument(context) })
                     if (viewModel.sourceUri != null) {

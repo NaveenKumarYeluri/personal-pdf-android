@@ -537,6 +537,7 @@ fun ToolsHubBottomSheet(
     onOpenMeasurements: () -> Unit = {},
     onOpenMirrorPages: () -> Unit = {},
     onOpenRotateAll: () -> Unit = {},
+    onReversePages: () -> Unit = {},
     onOpenFormAuthoring: () -> Unit = {},
     onOpenMetadata: () -> Unit,
     onOpenLinks: () -> Unit = {},
@@ -705,6 +706,11 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.AutoMirrored.Filled.RotateRight, "Rotate Multiple Pages", "Rotate all, odd, or even pages by ±90° or 180°") {
                 onDismiss(); onOpenRotateAll()
+            }
+            if (totalPages > 1) {
+                ToolTile(Icons.Filled.GridView, "Reverse Page Order", "Flip the entire document order from last page to first") {
+                    onDismiss(); onReversePages()
+                }
             }
             if (wasEncrypted) {
                 ToolTile(Icons.Filled.LockOpen, "Save Unencrypted Copy", "Export an unlocked PDF without password protection") {
