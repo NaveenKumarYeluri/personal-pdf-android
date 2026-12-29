@@ -263,7 +263,34 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `99d6378` — **`MS-019`** Add **Mirror / Flip Pages** dialog (`MirrorPagesDialog`) with horizontal/vertical vector transform and Current/All scope.
 - `2b7df1d` — **`MS-021`** Add **Form Field Properties** inspector & editor (`FormFieldPropertiesDialog`) for tooltip (`/TU`), required, read-only, max length, and choice options.
 
-## Audited Code Areas (Up to `2b7df1d`)
+### 10 Bug Fixes & 10 Features (`MS-022`, `MS-025`, `MS-027`, `MS-031`, `MS-037`..`MS-042`)
+*(Following green CI runs `52474748112` at `37252c0` and `52477036228` at `e5f8ada`.)*
+
+**Bug Fixes:**
+- `e4d0092` — Clear stale preview/editor dialog states (`pageBoxesPreview`, `digitalSignaturesPreview`, `compareReport`, `ocgLayersPreview`, `attachmentsPreview`, `extractedTextPreview`, note/text editors) in `closeDocument()`.
+- `735ee3d` — Account for page rotation (`90°`/`270°`) when mirroring horizontally or vertically in `PdfDocumentProcessor.mirrorPages()`.
+- `6171fa0` — Clear stale preview/editor dialog states in `loadLocalPdf()` when switching PDFs.
+- `53e2cdb` — Orient rotated pages upright inside `2-Up`, `4-Up`, and `Booklet` imposition cells using 3-arg `Matrix.getRotateInstance(theta, 0f, 0f)`.
+- `4d29def` — Enforce a 25 MB streaming size cap in `attachFileFromUri()` to prevent OOM on huge SAF files.
+- `8047196` — Report honestly in `applyOptimizePdf()` when images were already compact and file size did not shrink.
+- `efafb57` — Match PDF export stamp `fontSizePt` upper bound (`72f`) to the UI slider range.
+- `f1dec33` — Delete partial `outputFile` if `PdfDocumentProcessor.extractAttachment()` fails mid-stream.
+- `5ff3cb5` — Sync `two_up_mode`, `two_up_cover_page`, and `save_incremental_mode` in JSON settings backup/restore and `resetReadingPreferences()`.
+- `0ca4e1a` — Include `viewModel.saveIncrementalMode` in `hasCustomPrefs` in the drawer **Theme** tab.
+
+**Features (from [MILESTONES.md](MILESTONES.md)):**
+- `3d3d377` — **`MS-022`** Add **Interactive Form Authoring** (`AddFormFieldDialog` + `addAcroFormField()`) to add new Text or CheckBox AcroForm fields onto any page.
+- `20e9a1e` — **`MS-025`** Add **Find & Replace Text** overlay dialog (`FindReplaceDialog`) covering matches with whiteout and Helvetica replacement text overlays (undoable).
+- `23a5e5f` — **`MS-027`** Add **Local PKCS#12 (`.pfx` / `.p12`) Digital Signing** (`PdfDigitalSigner.kt` + `SignPdfPkcs12Dialog`) using bundled BouncyCastle 1.87 + `addSignature()` / `saveIncremental()`.
+- `29ae826` — **`MS-031`** Add **Calibrated 2D Measurements** dialog (`MeasureDialog` + `computeShapeMeasurements()`) calculating distances/perimeters/areas from drawn shapes with CSV export via SAF.
+- `bcb8529` — **`MS-037`** Add **Header & Footer** generator dialog (`HeaderFooterDialog`) with Left/Center/Right slots and `{page}`, `{total}`, `{date}`, `{title}` placeholders.
+- `f46a658` — **`MS-038`** Add **Reset to Page 1** action in Home Recent Documents card overflow menus when a saved resume page exists.
+- `e54270a` — **`MS-039`** Add **Contact Sheet (`3×4`) PDF** export (`exportContactSheetPdf()`) generating labeled thumbnail overview sheets via SAF.
+- `8b78d63` — **`MS-040`** Add **Copy Summary** icon button inside the drawer **Notes** tab header beside Share.
+- `c133ea7` — **`MS-041`** Add **Zoom Presets** dialog (`60%–300%` slider + preset chips) accessible from overflow menu and Quick Commands.
+- `cbb0265` — **`MS-042`** Add **Delete Pages by Range** dialog (`DeletePagesRangeDialog`) with live remaining-page count validation and bookmark remapping.
+
+## Audited Code Areas (Up to `cbb0265`)
 - `ui/PdfSuiteApp.kt`: Navigation drawer close/Back/header/tabs (`Outline (N)`, `Notes (N)`), Outline search filter, Notes Show All button, `SelectedOverlayBar`, `HomeWelcomeView` recents header/actions/last-page/Clear Filter, `SearchTopPanel` (with history), `FloatingPageZoomPill`, `TopAppBar` subtitle & Redo button, pinch-zoom guard, snackbar action delivery, Add/Rename Bookmark dialogs, Clear All annotations confirmation.
 - `ui/PdfSuiteViewModel.kt`: **fully audited** core flows (`selectTool`/`selectStamp`/`selectSignatureForPlacement`, `adjustZoom`, `openLinkHotspot`, `closeDocument`, `runSearch`/`searchHistory`, `undo`/`redo`, `eraseNear`, `rotateSelectedOverlay`, `deleteSelectedOverlay`, `deleteAnnotationById`, `bringSelectedToFront`/`sendSelectedToBack`, `saveStickyNote`, `saveFloatingTextBox`, `updateSelectedOverlayProperties`, `addCustomBookmark`/`renameCustomBookmark`/`clearCustomBookmarks`, `applyPageOperations`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptAndExportPdf`, `exportCurrentPagePng`, `exportAllPagesPngZip`, `saveUnencryptedCopy`, `extractPagesAsNewPdf`, `exportCurrentPageAsPdf`, `splitDocument`, `extractAllTextPreview`, `saveExtractedTextAsTxt`, `shareExtractedText`, `shareAnnotationsSummary`, `printCurrentDocument`, `printCurrentPage`, `printPageRange`, `prepareSaveToSourceOrPrompt`, `writePendingFileToUri`, `clearPendingCreateDoc`, `triggerSaveSplitFile`, `dismissSplitResults`, `runBusy`, `loadRecentDocuments`, `clearRecentDocuments`, `getSavedLastPageForUri`, `customStampLabels`, snackbar actions).
 - `ui/components/SignatureStudioDialog.kt`: Draw tab (Undo/Redo/Clear/Save/hint), Type tab (trim/clear), Upload tab (loading state/threshold presets).

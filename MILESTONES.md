@@ -83,7 +83,7 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
   Export AcroForm values to JSON/FDF/XFDF via SAF and import them back into matching fields.
 - [x] **MS-021** **Form Field Properties Inspector** *(Windows `MS-020`)* (`2b7df1d`) — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Inspect and edit field name, tooltip, default value, required/read-only flags, max length, and combo/list options.
-- [ ] **MS-022** **Interactive Form Authoring** *(Windows `MS-021`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/PdfPageCanvas.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+- [x] **MS-022** **Interactive Form Authoring** *(Windows `MS-021`)* (`3d3d377`) — `pdf/PdfDocumentProcessor.kt`, `ui/components/PdfPageCanvas.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Place new text fields, checkboxes, radio groups, dropdowns, and signature fields directly on pages.
 - [x] **MS-023** **Reset Form & Required-Field Validation** *(Windows `MS-022`)* (`1559653`) — `model/PdfModels.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   One-click reset of AcroForm fields to their PDF defaults and visual highlight for empty required fields.
@@ -92,12 +92,12 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
 
 - [x] **MS-024** **Search-and-Redact (Pattern Finder)** *(Windows `MS-023`)* (`be09575`) — `pdf/PdfTextExtractor.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteViewModel.kt`
   Find all text/regex hits (e.g., emails, phone numbers, SSNs, custom regex) across pages, preview hits, mark redactions, and burn permanently.
-- [ ] **MS-025** **Find & Replace Text** *(Windows baseline `Ctrl+H`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+- [x] **MS-025** **Find & Replace Text** *(Windows baseline `Ctrl+H`)* (`20e9a1e`) — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Android adaptation for replacing matched words/phrases (via overlay whiteout+text placement or PDFBox content-stream edit where supported; note font subset limits).
 - [x] **MS-026** **Digital Signature Inspector & Verification** *(Windows `MS-024`)* (`074c895`) — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Detect `/Sig` fields, display signer subject, timestamp, byte-range coverage, and modification status since signing.
-- [ ] **MS-027** **Local PKCS#12 (`.pfx`) Digital Signing** *(Windows `MS-025`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
-  Sign PDFs offline using a user-supplied `.pfx`/`.p12` certificate via SAF with visible or invisible signature field (requires BouncyCastle/PDFBox signing dependency check).
+- [x] **MS-027** **Local PKCS#12 (`.pfx`) Digital Signing** *(Windows `MS-025`)* (`23a5e5f`) — `pdf/PdfDigitalSigner.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+  Sign PDFs offline using a user-supplied `.pfx`/`.p12` certificate via SAF using bundled BouncyCastle 1.87 + PDFBox `addSignature` / `saveIncremental`.
 - [x] **MS-028** **Security & Permissions Inspector** *(Windows `MS-026`)* (`7e9ca84`) — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Display encryption scheme, key length, owner/user protection state, and permission flags (complementing existing **Save Unencrypted Copy** export).
 
@@ -107,7 +107,7 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
   Pick a second PDF via SAF, compute text diffs and rasterized page-pair diffs, and show summary counts with jump-to-change navigation.
 - [ ] **MS-030** **Local Offline OCR** *(Windows `MS-028`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Detect scanned/image-only pages and run opt-in offline OCR (e.g., bundled Tesseract / on-device model, zero network upload) to embed a searchable invisible text layer.
-- [ ] **MS-031** **Calibrated 2D Measurement Tools & CSV Export** *(Windows `MS-029`)* — `model/PdfModels.kt`, `ui/components/PdfPageCanvas.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+- [x] **MS-031** **Calibrated 2D Measurement Tools & CSV Export** *(Windows `MS-029`)* (`29ae826`) — `model/PdfModels.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Distance, perimeter, and area overlays with user-calibrated scale ratio (e.g., `1 in = 10 ft`) and CSV export via SAF.
 
 ## M8 — Android Mobile UX, Caching & Backup
@@ -122,6 +122,18 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
   Include a brief label in snackbar feedback describing which annotation was undone or redone.
 - [ ] **MS-036** **In-Place Vector Text Editing & Word-Flow Mode** *(Windows signature feature — long-term)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/PdfPageCanvas.kt`
   Evaluate block-level text editing and continuous document authoring on Android; note that Windows relies on PyMuPDF `Story`/`insert_htmlbox` while Android uses PDFBox-Android (requires separate design for font metrics, subsetting, and mobile ergonomics).
+- [x] **MS-037** **Header & Footer Generator Dialog** *(Android companion)* (`bcb8529`) — `model/PdfModels.kt`, `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+  Add Left/Center/Right header & footer text with `{page}`, `{total}`, `{date}`, and `{title}` placeholders across all pages.
+- [x] **MS-038** **Reset Reading Position on Recents** *(Android companion)* (`f46a658`) — `ui/PdfSuiteViewModel.kt`, `ui/PdfSuiteApp.kt`
+  Add **Reset to Page 1** inside Home Recent Documents card overflow menus when a saved resume page exists.
+- [x] **MS-039** **Contact Sheet (`3×4`) PDF Export** *(Android companion)* (`e54270a`) — `pdf/PdfDocumentProcessor.kt`, `ui/PdfSuiteViewModel.kt`, `ui/PdfSuiteApp.kt`
+  Export labeled `3×4` page thumbnail grid sheets as a printable overview PDF via SAF.
+- [x] **MS-040** **Copy Annotations Summary** *(Android companion)* (`8b78d63`) — `ui/PdfSuiteApp.kt`
+  One-tap **Copy Summary** icon button inside the drawer **Notes** tab header beside Share.
+- [x] **MS-041** **Zoom Presets Dialog (`60%–300%`)** *(Android companion)* (`c133ea7`) — `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
+  Slider and one-tap preset chips (`60%`, `75%`, `100%`, `125%`, `150%`, `200%`, `300%`) accessible from overflow menu and Quick Commands.
+- [x] **MS-042** **Batch Delete Pages by Range** *(Android companion)* (`cbb0265`) — `ui/PdfSuiteViewModel.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
+  Delete multiple pages at once via range syntax (`2-4, 7`) with live remaining count validation and bookmark remapping.
 
 ---
 
