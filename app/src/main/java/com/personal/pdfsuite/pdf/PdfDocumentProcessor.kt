@@ -702,7 +702,9 @@ object PdfDocumentProcessor {
                         val form = layerUtil.importPageAsForm(srcDoc, idx)
                         PDPageContentStream(dstDoc, newPage).use { cs ->
                             cs.saveGraphicsState()
-                            if (horizontal) {
+                            val rotNorm = ((srcPage.rotation % 360) + 360) % 360
+                            val flipX = if (rotNorm == 90 || rotNorm == 270) !horizontal else horizontal
+                            if (flipX) {
                                 cs.transform(Matrix.getTranslateInstance(w + box.lowerLeftX, -box.lowerLeftY))
                                 cs.transform(Matrix.getScaleInstance(-1f, 1f))
                             } else {
