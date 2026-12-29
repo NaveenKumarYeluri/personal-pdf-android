@@ -368,15 +368,31 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
         }
     }
 
-    // Keep currentPageIndex synced with visible LazyColumn item
-    val firstVisibleRow by remember {
-        derivedStateOf { listState.firstVisibleItemIndex }
+    // Keep currentPageIndex synced with visible LazyColumn item (and detect end-of-document)
+    val visibleRowState by remember {
+        derivedStateOf {
+            val info = listState.layoutInfo
+            val lastVisible = info.visibleItemsInfo.lastOrNull()
+            val lastPageFullyVisible = lastVisible != null &&
+                info.totalItemsCount > 0 &&
+                lastVisible.index == info.totalItemsCount - 1 &&
+                lastVisible.offset + lastVisible.size <= info.viewportEndOffset
+            val reachedEnd = info.totalItemsCount > 0 &&
+                listState.canScrollBackward &&
+                (!listState.canScrollForward || lastPageFullyVisible)
+            listState.firstVisibleItemIndex to reachedEnd
+        }
     }
-    LaunchedEffect(firstVisibleRow, pageRows, viewModel.hasDocument) {
+    LaunchedEffect(visibleRowState, pageRows, viewModel.hasDocument) {
         if (viewModel.hasDocument && pageRows.isNotEmpty()) {
-            val row = pageRows.getOrNull(firstVisibleRow) ?: return@LaunchedEffect
-            val firstPageIdx = row.firstOrNull()?.pageIndex ?: return@LaunchedEffect
-            viewModel.updateVisiblePage(firstPageIdx)
+            val (firstRow, reachedEnd) = visibleRowState
+            val targetPageIdx = if (reachedEnd) {
+                viewModel.pages.lastIndex
+            } else {
+                val row = pageRows.getOrNull(firstRow) ?: return@LaunchedEffect
+                row.firstOrNull()?.pageIndex ?: return@LaunchedEffect
+            }
+            viewModel.updateVisiblePage(targetPageIdx)
         }
     }
 
@@ -774,10 +790,13 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     } else {
                         Column(modifier = Modifier.fillMaxSize()) {
                             if (viewModel.pages.size > 1) {
+                                val targetProgress = if (visibleRowState.second) {
+                                    1f
+                                } else {
+                                    ((viewModel.currentPageIndex + 1f) / viewModel.pages.size.toFloat()).coerceIn(0f, 1f)
+                                }
                                 LinearProgressIndicator(
-                                    progress = {
-                                        ((viewModel.currentPageIndex + 1f) / viewModel.pages.size.toFloat()).coerceIn(0f, 1f)
-                                    },
+                                    progress = { targetProgress },
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(2.5.dp),
