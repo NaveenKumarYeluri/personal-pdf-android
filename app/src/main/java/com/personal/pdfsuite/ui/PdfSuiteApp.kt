@@ -164,6 +164,7 @@ import com.personal.pdfsuite.model.StickyNoteItem
 import com.personal.pdfsuite.model.ThemeMode
 import com.personal.pdfsuite.model.ToolMode
 import com.personal.pdfsuite.ui.components.AboutDialog
+import com.personal.pdfsuite.ui.components.AddFormFieldDialog
 import com.personal.pdfsuite.ui.components.AnnotateBottomSheet
 import com.personal.pdfsuite.ui.components.AppLogoBadge
 import com.personal.pdfsuite.ui.components.AttachmentsDialog
@@ -245,6 +246,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showMetadataDialog by remember { mutableStateOf(false) }
     var showLinksDialog by remember { mutableStateOf(false) }
     var showFormFillerDialog by remember { mutableStateOf(false) }
+    var showAddFormFieldDialog by remember { mutableStateOf(false) }
     var showCustomStampDialog by remember { mutableStateOf(false) }
     var showPageJumpDialog by remember { mutableStateOf(false) }
     var showConfirmRedactions by remember { mutableStateOf(false) }
@@ -1182,6 +1184,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenOptimizePdf = { showOptimizePdfDialog = true },
                 onOpenImposition = { showImpositionDialog = true },
                 onOpenMirrorPages = { showMirrorPagesDialog = true },
+                onOpenFormAuthoring = { showAddFormFieldDialog = true },
                 onOpenMetadata = { showMetadataDialog = true },
                 onOpenLinks = { showLinksDialog = true },
                 onExportCurrentPagePng = { viewModel.exportCurrentPagePng() },
@@ -1508,6 +1511,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     if (viewModel.formFields.isNotEmpty()) {
                         add(QuickCommandItem("Fill Form Fields (${viewModel.formFields.size})", "Edit interactive AcroForm fields") { showFormFillerDialog = true })
                     }
+                    add(QuickCommandItem("Add Form Field", "Author a new Text or CheckBox AcroForm field") { showAddFormFieldDialog = true })
                     add(QuickCommandItem("Document Properties", "View or edit PDF metadata & stats") { showMetadataDialog = true })
                     if (viewModel.pageLinks.isNotEmpty()) {
                         add(QuickCommandItem("Document Links (${viewModel.pageLinks.size})", "Browse, open, or copy links") { showLinksDialog = true })
@@ -1576,6 +1580,17 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     viewModel.openLinkHotspot(context, link)
                 },
                 onDismiss = { showLinksDialog = false }
+            )
+        }
+
+        if (showAddFormFieldDialog) {
+            AddFormFieldDialog(
+                currentPage1Based = viewModel.currentPageIndex + 1,
+                onAdd = { name, isChk, req, tip, def ->
+                    showAddFormFieldDialog = false
+                    viewModel.addFormField(name, isChk, req, tip, def)
+                },
+                onDismiss = { showAddFormFieldDialog = false }
             )
         }
 

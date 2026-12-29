@@ -2006,6 +2006,42 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun addFormField(
+        fieldName: String,
+        isCheckBox: Boolean,
+        isRequired: Boolean,
+        tooltip: String,
+        defaultValue: String
+    ) {
+        val currentFile = workingFile ?: return
+        if (pages.isEmpty()) return
+        val pageIdx = currentPageIndex.coerceIn(0, pages.lastIndex)
+        viewModelScope.launch {
+            runBusy("Adding form field...") {
+                val outFile = File(workDir, "addfield_${System.nanoTime()}.pdf")
+                try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.addAcroFormField(
+                            sourceFile = currentFile,
+                            outputFile = outFile,
+                            pageIndex = pageIdx,
+                            fieldName = fieldName,
+                            isCheckBox = isCheckBox,
+                            isRequired = isRequired,
+                            tooltip = tooltip,
+                            defaultValue = defaultValue
+                        )
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
+                }
+                reloadWorkingFile(outFile, markModified = true)
+                showMessage("Added ${if (isCheckBox) "checkbox" else "text field"} \"$fieldName\" on page ${pageIdx + 1}.")
+            }
+        }
+    }
+
     fun updateFormFieldProperties(updated: FormFieldItem) {
         val currentFile = workingFile ?: return
         viewModelScope.launch {

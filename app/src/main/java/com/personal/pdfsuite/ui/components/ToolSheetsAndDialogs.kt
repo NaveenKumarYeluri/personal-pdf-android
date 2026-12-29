@@ -526,6 +526,7 @@ fun ToolsHubBottomSheet(
     onOpenOptimizePdf: () -> Unit = {},
     onOpenImposition: () -> Unit = {},
     onOpenMirrorPages: () -> Unit = {},
+    onOpenFormAuthoring: () -> Unit = {},
     onOpenMetadata: () -> Unit,
     onOpenLinks: () -> Unit = {},
     onExportCurrentPagePng: () -> Unit,
@@ -672,6 +673,9 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.Info, "Document Properties", "View or update Title, Author, Subject & Keywords") {
                 onDismiss(); onOpenMetadata()
+            }
+            ToolTile(Icons.Filled.EditNote, "Add Form Field", "Author a new Text or CheckBox AcroForm field on this page") {
+                onDismiss(); onOpenFormAuthoring()
             }
             if (linkCount > 0) {
                 ToolTile(Icons.Filled.Link, "Document Links ($linkCount)", "Browse, jump to, open, or copy links in this PDF") {
@@ -1634,6 +1638,81 @@ fun FormFillerDialog(
                 }
                 TextButton(onClick = onDismiss) { Text("Cancel") }
             }
+        }
+    )
+}
+
+@Composable
+fun AddFormFieldDialog(
+    currentPage1Based: Int,
+    onAdd: (name: String, isCheckBox: Boolean, isRequired: Boolean, tooltip: String, defaultValue: String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var name by remember { mutableStateOf("") }
+    var isCheckBox by remember { mutableStateOf(false) }
+    var isRequired by remember { mutableStateOf(false) }
+    var tooltip by remember { mutableStateOf("") }
+    var defaultValue by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Add Form Field (Page $currentPage1Based)") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(
+                        selected = !isCheckBox,
+                        onClick = { isCheckBox = false },
+                        label = { Text("Text Field") }
+                    )
+                    FilterChip(
+                        selected = isCheckBox,
+                        onClick = { isCheckBox = true },
+                        label = { Text("CheckBox") }
+                    )
+                }
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Field Name") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = tooltip,
+                    onValueChange = { tooltip = it },
+                    label = { Text("Tooltip (optional)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (!isCheckBox) {
+                    OutlinedTextField(
+                        value = defaultValue,
+                        onValueChange = { defaultValue = it },
+                        label = { Text("Default Value (optional)") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { isRequired = !isRequired },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(checked = isRequired, onCheckedChange = { isRequired = it })
+                    Text("Required field")
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = name.isNotBlank(),
+                onClick = { onAdd(name.trim(), isCheckBox, isRequired, tooltip.trim(), defaultValue) }
+            ) { Text("Add Field") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
 }

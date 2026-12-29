@@ -1555,6 +1555,77 @@ object PdfDocumentProcessor {
         return out
     }
 
+    fun addAcroFormField(
+        sourceFile: File,
+        outputFile: File,
+        pageIndex: Int,
+        fieldName: String,
+        isCheckBox: Boolean,
+        isRequired: Boolean,
+        tooltip: String,
+        defaultValue: String
+    ) {
+        val cleanName = fieldName.trim().ifEmpty { "Field_${System.nanoTime() % 10000}" }
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+            require(doc.numberOfPages > 0) { "The PDF document contains no pages." }
+            val safeIdx = pageIndex.coerceIn(0, doc.numberOfPages - 1)
+            val page = doc.getPage(safeIdx)
+            val catalog = doc.documentCatalog
+            val acroForm = catalog.acroForm ?: com.tom_roush.pdfbox.pdmodel.interactive.form.PDAcroForm(doc).also {
+                catalog.acroForm = it
+            }
+            val res = acroForm.defaultResources ?: com.tom_roush.pdfbox.pdmodel.PDResources().also {
+                acroForm.defaultResources = it
+            }
+            val helvName = com.tom_roush.pdfbox.cos.COSName.getPDFName("Helv")
+            if (res.getFont(helvName) == null) {
+                res.put(helvName, PDType1Font.HELVETICA)
+            }
+            require(acroForm.getField(cleanName) == null) { "A field named \"$cleanName\" already exists." }
+
+            val box = page.cropBox ?: page.mediaBox ?: PDRectangle.A4
+            val existingCount = acroForm.fieldTree.count()
+            val yOffset = ((existingCount % 10) * 34f)
+            val rect = if (isCheckBox) {
+                PDRectangle(box.lowerLeftX + 54f, (box.upperRightY - 84f - yOffset).coerceAtLeast(box.lowerLeftY + 24f), 18f, 18f)
+            } else {
+                PDRectangle(box.lowerLeftX + 54f, (box.upperRightY - 90f - yOffset).coerceAtLeast(box.lowerLeftY + 24f), 200f, 24f)
+            }
+
+            val field: com.tom_roush.pdfbox.pdmodel.interactive.form.PDTerminalField = if (isCheckBox) {
+                PDCheckBox(acroForm)
+            } else {
+                PDTextField(acroForm).apply {
+                    defaultAppearance = "/Helv 11 Tf 0 g"
+                    if (defaultValue.isNotBlank()) {
+                        setDefaultValue(LigatureHealer.toWinAnsiSafe(defaultValue))
+                        setValue(LigatureHealer.toWinAnsiSafe(defaultValue))
+                    }
+                }
+            }
+            field.partialName = cleanName
+            if (tooltip.isNotBlank()) {
+                field.alternateFieldName = tooltip.trim()
+            }
+            if (isRequired) {
+                field.fieldFlags = field.fieldFlags or 2
+            }
+            val widget = if (field.widgets.isNotEmpty()) {
+                field.widgets[0]
+            } else {
+                com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAnnotationWidget().also {
+                    field.widgets = listOf(it)
+                }
+            }
+            widget.rectangle = rect
+            widget.page = page
+            widget.isPrinted = true
+            page.annotations.add(widget)
+            acroForm.fields.add(field)
+            doc.save(outputFile)
+        }
+    }
+
     fun updateFormFieldProperties(
         sourceFile: File,
         outputFile: File,
