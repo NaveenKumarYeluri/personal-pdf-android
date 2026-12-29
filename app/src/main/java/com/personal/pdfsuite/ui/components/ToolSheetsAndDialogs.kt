@@ -2247,6 +2247,26 @@ fun CustomStampDialog(
                         )
                     }
                 }
+                val todayStr = remember {
+                    java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(top = 2.dp)
+                ) {
+                    listOf(
+                        "Today" to todayStr,
+                        "APPROVED + Date" to "APPROVED $todayStr",
+                        "RECEIVED + Date" to "RECEIVED $todayStr",
+                        "PAID + Date" to "PAID $todayStr"
+                    ).forEach { (chipLabel, stampVal) ->
+                        FilterChip(
+                            selected = text.trim().equals(stampVal, ignoreCase = true),
+                            onClick = { text = stampVal },
+                            label = { Text(chipLabel) }
+                        )
+                    }
+                }
                 if (savedLabels.isNotEmpty()) {
                     Text(
                         text = "Saved Stamps",
