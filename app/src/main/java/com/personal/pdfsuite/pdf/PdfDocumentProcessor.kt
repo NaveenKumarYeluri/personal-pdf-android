@@ -670,6 +670,57 @@ object PdfDocumentProcessor {
         return skipped
     }
 
+    fun mirrorPages(
+        sourceFile: File,
+        outputFile: File,
+        currentPageIndex: Int,
+        horizontal: Boolean,
+        applyAllPages: Boolean
+    ): Int {
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { srcDoc ->
+            val srcCount = srcDoc.numberOfPages
+            if (srcCount <= 0) return 0
+            val targetIdx = currentPageIndex.coerceIn(0, srcCount - 1)
+            PDDocument().use { dstDoc ->
+                val layerUtil = com.tom_roush.pdfbox.multipdf.LayerUtility(dstDoc)
+                var flipped = 0
+                for (idx in 0 until srcCount) {
+                    val srcPage = srcDoc.getPage(idx)
+                    val shouldFlip = applyAllPages || idx == targetIdx
+                    if (!shouldFlip) {
+                        val imported = dstDoc.importPage(srcPage)
+                        imported.mediaBox = srcPage.mediaBox
+                        if (srcPage.cropBox != null) imported.cropBox = srcPage.cropBox
+                        imported.rotation = srcPage.rotation
+                    } else {
+                        val box = srcPage.cropBox ?: srcPage.mediaBox ?: PDRectangle.A4
+                        val w = box.width.coerceAtLeast(1f)
+                        val h = box.height.coerceAtLeast(1f)
+                        val newPage = PDPage(PDRectangle(w, h))
+                        newPage.rotation = srcPage.rotation
+                        dstDoc.addPage(newPage)
+                        val form = layerUtil.importPageAsForm(srcDoc, idx)
+                        PDPageContentStream(dstDoc, newPage).use { cs ->
+                            cs.saveGraphicsState()
+                            if (horizontal) {
+                                cs.transform(Matrix.getTranslateInstance(w + box.lowerLeftX, -box.lowerLeftY))
+                                cs.transform(Matrix.getScaleInstance(-1f, 1f))
+                            } else {
+                                cs.transform(Matrix.getTranslateInstance(-box.lowerLeftX, h + box.lowerLeftY))
+                                cs.transform(Matrix.getScaleInstance(1f, -1f))
+                            }
+                            cs.drawForm(form)
+                            cs.restoreGraphicsState()
+                        }
+                        flipped++
+                    }
+                }
+                dstDoc.save(outputFile)
+                return flipped
+            }
+        }
+    }
+
     fun imposePages(
         sourceFile: File,
         outputFile: File,

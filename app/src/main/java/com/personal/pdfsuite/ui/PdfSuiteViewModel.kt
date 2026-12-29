@@ -2057,6 +2057,36 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun applyMirrorPages(horizontal: Boolean, applyAllPages: Boolean) {
+        val currentFile = workingFile ?: return
+        if (pages.isEmpty()) return
+        val pageIdx = currentPageIndex.coerceIn(0, pages.lastIndex)
+        viewModelScope.launch {
+            runBusy(if (horizontal) "Flipping pages horizontally..." else "Flipping pages vertically...") {
+                val burned = bakePendingIfNeeded(currentFile)
+                val outFile = File(workDir, "mirror_${System.nanoTime()}.pdf")
+                val count = try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.mirrorPages(burned, outFile, pageIdx, horizontal, applyAllPages)
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
+                } finally {
+                    if (burned.absolutePath != currentFile.absolutePath) burned.delete()
+                }
+                reloadWorkingFile(outFile, markModified = true)
+                annotations = DocumentAnnotationState()
+                undoStack.clear()
+                redoStack.clear()
+                syncUndoFlags()
+                selectedOverlayId = null
+                val dirLabel = if (horizontal) "horizontally" else "vertically"
+                showMessage("Mirrored $count page${if (count == 1) "" else "s"} $dirLabel.")
+            }
+        }
+    }
+
     fun exportImposedPdf(mode: ImpositionMode) {
         val currentFile = workingFile ?: return
         if (pages.isEmpty()) return

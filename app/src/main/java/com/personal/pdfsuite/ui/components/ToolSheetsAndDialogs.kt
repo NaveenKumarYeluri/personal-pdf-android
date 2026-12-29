@@ -525,6 +525,7 @@ fun ToolsHubBottomSheet(
     onOpenResizePages: () -> Unit = {},
     onOpenOptimizePdf: () -> Unit = {},
     onOpenImposition: () -> Unit = {},
+    onOpenMirrorPages: () -> Unit = {},
     onOpenMetadata: () -> Unit,
     onOpenLinks: () -> Unit = {},
     onExportCurrentPagePng: () -> Unit,
@@ -660,6 +661,9 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.GridView, "Booklet & N-Up Export", "Export 2-Up, 4-Up grid, or center-fold booklet PDF") {
                 onDismiss(); onOpenImposition()
+            }
+            ToolTile(Icons.AutoMirrored.Filled.RotateRight, "Mirror / Flip Pages", "Flip current page or all pages horizontally/vertically") {
+                onDismiss(); onOpenMirrorPages()
             }
             if (wasEncrypted) {
                 ToolTile(Icons.Filled.LockOpen, "Save Unencrypted Copy", "Export an unlocked PDF without password protection") {
@@ -2899,6 +2903,59 @@ fun CropPagesDialog(
                 ) { Text("Reset Box") }
                 TextButton(onClick = onDismiss) { Text("Cancel") }
             }
+        }
+    )
+}
+
+@Composable
+fun MirrorPagesDialog(
+    currentPage1Based: Int,
+    totalPages: Int,
+    onApply: (horizontal: Boolean, applyAll: Boolean) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var horizontal by remember { mutableStateOf(true) }
+    var applyAll by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Mirror / Flip Pages") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Direction", style = MaterialTheme.typography.labelLarge)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(
+                        selected = horizontal,
+                        onClick = { horizontal = true },
+                        label = { Text("Horizontal (↔)") }
+                    )
+                    FilterChip(
+                        selected = !horizontal,
+                        onClick = { horizontal = false },
+                        label = { Text("Vertical (↕)") }
+                    )
+                }
+                if (totalPages > 1) {
+                    Text("Scope", style = MaterialTheme.typography.labelLarge)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(
+                            selected = !applyAll,
+                            onClick = { applyAll = false },
+                            label = { Text("Page $currentPage1Based") }
+                        )
+                        FilterChip(
+                            selected = applyAll,
+                            onClick = { applyAll = true },
+                            label = { Text("All ($totalPages)") }
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onApply(horizontal, applyAll) }) { Text("Flip") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
 }
