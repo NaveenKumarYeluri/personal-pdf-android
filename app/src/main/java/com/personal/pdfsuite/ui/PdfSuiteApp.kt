@@ -794,6 +794,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                     viewModel.showMessage("Copied document URI")
                                 }
                             },
+                            onResetRecentPage = { entry -> viewModel.resetSavedLastPage(entry.uriString) },
                             onRemoveRecent = { entry -> viewModel.removeRecentDocument(entry.uriString) },
                             onClearRecents = { viewModel.clearRecentDocuments() }
                         )
@@ -1894,6 +1895,7 @@ private fun HomeWelcomeView(
     onOpenRecent: (com.personal.pdfsuite.model.RecentDocumentEntry) -> Unit,
     onCopyRecentName: (com.personal.pdfsuite.model.RecentDocumentEntry) -> Unit,
     onCopyRecentUri: (com.personal.pdfsuite.model.RecentDocumentEntry) -> Unit,
+    onResetRecentPage: (com.personal.pdfsuite.model.RecentDocumentEntry) -> Unit = {},
     onRemoveRecent: (com.personal.pdfsuite.model.RecentDocumentEntry) -> Unit,
     onClearRecents: () -> Unit
 ) {
@@ -2036,13 +2038,13 @@ private fun HomeWelcomeView(
                 ) {
                     Column {
                         filteredRecents.forEachIndexed { idx, entry ->
+                            var savedPage0 by remember(entry.uriString) { mutableIntStateOf(getLastPage0(entry)) }
                             ListItem(
                                 headlineContent = {
                                     Text(entry.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 },
                                 supportingContent = {
                                     val sizeLabel = com.personal.pdfsuite.pdf.PdfFileNames.formatFileSize(entry.fileSizeBytes)
-                                    val savedPage0 = remember(entry.uriString) { getLastPage0(entry) }
                                     val pagePart = if (savedPage0 > 0) " • p. ${savedPage0 + 1}" else ""
                                     Text("$sizeLabel$pagePart • ${dateFmt.format(Date(entry.lastOpenedMs))}")
                                 },
@@ -2104,6 +2106,17 @@ private fun HomeWelcomeView(
                                                     onCopyRecentUri(entry)
                                                 }
                                             )
+                                            if (savedPage0 > 0) {
+                                                DropdownMenuItem(
+                                                    text = { Text("Reset to Page 1") },
+                                                    leadingIcon = { Icon(Icons.Filled.Refresh, null) },
+                                                    onClick = {
+                                                        showMenu = false
+                                                        savedPage0 = 0
+                                                        onResetRecentPage(entry)
+                                                    }
+                                                )
+                                            }
                                             HorizontalDivider()
                                             DropdownMenuItem(
                                                 text = { Text("Remove") },

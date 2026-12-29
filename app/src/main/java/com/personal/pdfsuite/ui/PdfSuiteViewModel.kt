@@ -3483,6 +3483,11 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun resetSavedLastPage(uriStr: String) {
+        removeSavedLastPage(uriStr)
+        showMessage("Reset saved reading position to page 1")
+    }
+
     fun removeRecentDocument(uriStr: String) {
         val updated = recentDocuments.filterNot { it.uriString == uriStr }
         recentDocuments = updated
