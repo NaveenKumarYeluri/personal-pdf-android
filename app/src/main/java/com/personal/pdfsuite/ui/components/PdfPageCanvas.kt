@@ -587,10 +587,10 @@ fun PdfPageCanvas(
                     .offset { IntOffset(xPx, yPx) }
                     .size(wDp, hDp)
                     .then(
-                        if (isSelected) {
-                            Modifier.border(1.5.dp, accentColor, RoundedCornerShape(3.dp))
-                        } else {
-                            Modifier.border(0.75.dp, Color.Gray.copy(alpha = 0.35f), RoundedCornerShape(3.dp))
+                        when {
+                            box.locked -> Modifier
+                            isSelected -> Modifier.border(1.5.dp, Color(0xFF2563EB), RoundedCornerShape(3.dp))
+                            else -> Modifier.border(0.75.dp, Color.Gray.copy(alpha = 0.35f), RoundedCornerShape(3.dp))
                         }
                     )
                     .clickable(enabled = toolOptions.activeTool == ToolMode.READ) {
@@ -640,7 +640,7 @@ fun PdfPageCanvas(
                 shape = CircleShape,
                 color = Color(note.colorArgb),
                 shadowElevation = 3.dp,
-                border = if (isSelected) BorderStroke(2.dp, accentColor) else BorderStroke(1.dp, Color(0xFF854D0E))
+                border = if (isSelected && !note.locked) BorderStroke(2.dp, Color(0xFF2563EB)) else BorderStroke(1.dp, Color(0xFF854D0E))
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
@@ -670,11 +670,15 @@ fun PdfPageCanvas(
                 val wDp = with(density) { max(32f, selRect.width * boxWidthPx).toDp() }
                 val hDp = with(density) { max(32f, selRect.height * boxHeightPx).toDp() }
 
+                val selectionColor = Color(0xFF2563EB)
                 Box(
                     modifier = Modifier
                         .offset { IntOffset(xPx, yPx) }
                         .size(wDp, hDp)
-                        .border(2.dp, accentColor, RoundedCornerShape(4.dp))
+                        .then(
+                            if (selected.locked) Modifier
+                            else Modifier.border(1.5.dp, selectionColor, RoundedCornerShape(4.dp))
+                        )
                         .pointerInput(selected.id, selected.locked, boxWidthPx, boxHeightPx) {
                             if (!selected.locked) {
                                 detectDragGestures(
@@ -694,7 +698,7 @@ fun PdfPageCanvas(
                     if (selected.locked) {
                         Surface(
                             shape = CircleShape,
-                            color = accentColor,
+                            color = Color(0xCC334155),
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
                                 .offset(x = 6.dp, y = (-6).dp)
@@ -716,7 +720,7 @@ fun PdfPageCanvas(
                         val handleHalfPx = with(density) { (handleSize / 2).roundToPx() }
                         Surface(
                             shape = CircleShape,
-                            color = accentColor,
+                            color = selectionColor,
                             border = BorderStroke(2.dp, Color.White),
                             shadowElevation = 3.dp,
                             modifier = Modifier
