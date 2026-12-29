@@ -37,11 +37,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.CallMerge
 import androidx.compose.material.icons.automirrored.filled.CallSplit
+import androidx.compose.material.icons.automirrored.filled.Comment
 import androidx.compose.material.icons.automirrored.filled.FormatAlignLeft
 import androidx.compose.material.icons.automirrored.filled.FormatAlignRight
 import androidx.compose.material.icons.automirrored.filled.NoteAdd
 import androidx.compose.material.icons.automirrored.filled.Redo
 import androidx.compose.material.icons.automirrored.filled.RotateRight
+import androidx.compose.material.icons.automirrored.filled.TextSnippet
 import androidx.compose.material.icons.automirrored.filled.Undo
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
@@ -51,7 +53,6 @@ import androidx.compose.material.icons.filled.BorderColor
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CleaningServices
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Comment
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.CropSquare
 import androidx.compose.material.icons.filled.Delete
@@ -80,7 +81,6 @@ import androidx.compose.material.icons.filled.SaveAs
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.TextFields
-import androidx.compose.material.icons.filled.TextSnippet
 import androidx.compose.material.icons.filled.Verified
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -255,7 +255,7 @@ fun AnnotateBottomSheet(
                 ToolChip(ToolMode.STRIKETHROUGH_TEXT, Icons.Filled.FormatStrikethrough, "Strike", toolOptions.activeTool) {
                     onSelectTool(ToolMode.STRIKETHROUGH_TEXT); onDismiss()
                 }
-                ToolChip(ToolMode.STICKY_NOTE, Icons.Filled.Comment, "Sticky Note", toolOptions.activeTool) {
+                ToolChip(ToolMode.STICKY_NOTE, Icons.AutoMirrored.Filled.Comment, "Sticky Note", toolOptions.activeTool) {
                     onSelectTool(ToolMode.STICKY_NOTE); onDismiss()
                 }
                 ToolChip(ToolMode.TEXT_BOX, Icons.Filled.TextFields, "Text Box", toolOptions.activeTool) {
@@ -629,7 +629,7 @@ fun ToolsHubBottomSheet(
             ToolTile(Icons.Filled.AutoFixOff, "Search & Redact Patterns", "Find emails, phones, URLs, SSNs or custom regex to redact") {
                 onDismiss(); onOpenSearchRedact()
             }
-            ToolTile(Icons.Filled.TextSnippet, "Compare with Another PDF", "Page-by-page text diff summary against a second PDF") {
+            ToolTile(Icons.AutoMirrored.Filled.TextSnippet, "Compare with Another PDF", "Page-by-page text diff summary against a second PDF") {
                 onDismiss(); onOpenCompare()
             }
             ToolTile(Icons.Filled.CropSquare, "Page Boxes Inspector", "Inspect MediaBox, CropBox, BleedBox, TrimBox & ArtBox") {
@@ -663,7 +663,7 @@ fun ToolsHubBottomSheet(
             ToolTile(Icons.Filled.FolderZip, "Export All Pages (PNG ZIP)", "Render every page to PNG inside a ZIP archive") {
                 onDismiss(); onExportAllPagesPng()
             }
-            ToolTile(Icons.Filled.TextSnippet, "Extract Full Text (.txt)", "Clean ligature-healed document text") {
+            ToolTile(Icons.AutoMirrored.Filled.TextSnippet, "Extract Full Text (.txt)", "Clean ligature-healed document text") {
                 onDismiss(); onExtractText()
             }
             ToolTile(Icons.Filled.Print, "Print Document", "Native Android Print Spooler") {
