@@ -248,7 +248,7 @@ object PdfDocumentProcessor {
                     }
 
                     notes.forEach { note ->
-                        addStickyNoteAnnotation(page, note, bounds)
+                        addStickyNoteAnnotation(doc, page, note, bounds)
                     }
                 }
 
@@ -1725,6 +1725,7 @@ object PdfDocumentProcessor {
     }
 
     private fun addStickyNoteAnnotation(
+        doc: PDDocument,
         page: PDPage,
         note: StickyNoteItem,
         bounds: PdfBoxBounds
@@ -1741,6 +1742,41 @@ object PdfDocumentProcessor {
                 cosObject.setString(com.tom_roush.pdfbox.cos.COSName.getPDFName("State"), note.reviewStatus.label)
                 cosObject.setString(com.tom_roush.pdfbox.cos.COSName.getPDFName("StateModel"), "Review")
             }
+            val apStream = com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAppearanceStream(doc).apply {
+                bBox = PDRectangle(0f, 0f, 20f, 20f)
+                resources = com.tom_roush.pdfbox.pdmodel.PDResources()
+            }
+            PDPageContentStream(doc, apStream).use { cs ->
+                // Draw explicit normal appearance stream (/AP) note icon bubble
+                cs.setNonStrokingColor(r, g, b)
+                cs.setStrokingColor(r * 0.55f, g * 0.55f, b * 0.55f)
+                cs.setLineWidth(1.0f)
+                cs.moveTo(3f, 5f)
+                cs.lineTo(17f, 5f)
+                cs.lineTo(17f, 17f)
+                cs.lineTo(3f, 17f)
+                cs.closePath()
+                cs.fillAndStroke()
+                // Tail triangle
+                cs.setNonStrokingColor(r, g, b)
+                cs.moveTo(5f, 5f)
+                cs.lineTo(9f, 5f)
+                cs.lineTo(5f, 1.5f)
+                cs.closePath()
+                cs.fill()
+                // Subtle text lines
+                cs.setStrokingColor(r * 0.45f, g * 0.45f, b * 0.45f)
+                cs.setLineWidth(0.9f)
+                cs.moveTo(6f, 13f)
+                cs.lineTo(14f, 13f)
+                cs.moveTo(6f, 9.5f)
+                cs.lineTo(12f, 9.5f)
+                cs.stroke()
+            }
+            val apDict = com.tom_roush.pdfbox.pdmodel.interactive.annotation.PDAppearanceDictionary().apply {
+                setNormalAppearance(apStream)
+            }
+            appearance = apDict
         }
         page.annotations.add(annot)
     }
