@@ -1000,8 +1000,13 @@ object PdfDocumentProcessor {
                 k == targetName || fs.filename == targetName
             } ?: return false
             val emb = entry.value.embeddedFile ?: return false
-            emb.createInputStream().use { input ->
-                FileOutputStream(outputFile).use { out -> input.copyTo(out) }
+            try {
+                emb.createInputStream().use { input ->
+                    FileOutputStream(outputFile).use { out -> input.copyTo(out) }
+                }
+            } catch (t: Throwable) {
+                outputFile.delete()
+                throw t
             }
             return true
         }
