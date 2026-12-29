@@ -16,6 +16,7 @@ import com.personal.pdfsuite.model.FormFieldItem
 import com.personal.pdfsuite.model.InkStrokeItem
 import com.personal.pdfsuite.model.MaskBoxItem
 import com.personal.pdfsuite.model.NormRect
+import com.personal.pdfsuite.model.OcgLayerItem
 import com.personal.pdfsuite.model.OutlineNode
 import com.personal.pdfsuite.model.PageBoxMetrics
 import com.personal.pdfsuite.model.PageBoxesInfo
@@ -716,6 +717,44 @@ object PdfDocumentProcessor {
             doc.save(outputFile)
         }
         return count
+    }
+
+    fun listOcgLayers(sourceFile: File): List<OcgLayerItem> {
+        val out = mutableListOf<OcgLayerItem>()
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+            val oc = doc.documentCatalog?.ocProperties ?: return emptyList()
+            val groups = oc.optionalContentGroups ?: return emptyList()
+            for (group in groups) {
+                val name = group.name?.trim().orEmpty()
+                if (name.isEmpty()) continue
+                out += OcgLayerItem(name = name, isEnabled = oc.isGroupEnabled(group))
+            }
+        }
+        return out
+    }
+
+    fun applyOcgLayerVisibility(
+        sourceFile: File,
+        outputFile: File,
+        enabledByName: Map<String, Boolean>
+    ): Int {
+        var changed = 0
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+            val oc = doc.documentCatalog?.ocProperties
+            val groups = oc?.optionalContentGroups
+            if (oc != null && groups != null) {
+                for (group in groups) {
+                    val name = group.name?.trim().orEmpty()
+                    val desired = enabledByName[name] ?: continue
+                    if (oc.isGroupEnabled(group) != desired) {
+                        oc.setGroupEnabled(group, desired)
+                        changed++
+                    }
+                }
+            }
+            doc.save(outputFile)
+        }
+        return changed
     }
 
     fun inspectDigitalSignatures(sourceFile: File): List<DigitalSignatureInfo> {

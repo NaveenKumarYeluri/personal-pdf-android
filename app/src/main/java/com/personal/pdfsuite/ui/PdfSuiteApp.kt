@@ -179,6 +179,7 @@ import com.personal.pdfsuite.ui.components.DocumentLinksDialog
 import com.personal.pdfsuite.ui.components.ExtractTextDialog
 import com.personal.pdfsuite.ui.components.FloatingTextDialog
 import com.personal.pdfsuite.ui.components.FormFillerDialog
+import com.personal.pdfsuite.ui.components.LayersDialog
 import com.personal.pdfsuite.ui.components.MergeDialog
 import com.personal.pdfsuite.ui.components.MetadataDialog
 import com.personal.pdfsuite.ui.components.OrganizerDialog
@@ -1132,6 +1133,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenSearchRedact = { showSearchRedactDialog = true },
                 onOpenCompare = { compareDocLauncher.launch(arrayOf("application/pdf")) },
                 onOpenPageBoxes = { viewModel.inspectCurrentPageBoxes() },
+                onOpenLayers = { viewModel.inspectOcgLayers() },
                 onOpenCropPages = { showCropPagesDialog = true },
                 onOpenResizePages = { showResizePagesDialog = true },
                 onOpenMetadata = { showMetadataDialog = true },
@@ -1298,6 +1300,14 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
             )
         }
 
+        viewModel.ocgLayersPreview?.let { layers ->
+            LayersDialog(
+                layers = layers,
+                onApply = { map -> viewModel.applyOcgLayers(map) },
+                onDismiss = { viewModel.ocgLayersPreview = null }
+            )
+        }
+
         viewModel.compareReport?.let { report ->
             ComparePdfsDialog(
                 report = report,
@@ -1427,6 +1437,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Search & Redact Patterns", "Find emails, phones, URLs, SSNs or custom regex") { showSearchRedactDialog = true })
                     add(QuickCommandItem("Compare with Another PDF", "Page-by-page text diff summary") { compareDocLauncher.launch(arrayOf("application/pdf")) })
                     add(QuickCommandItem("Page Boxes Inspector", "Inspect MediaBox, CropBox, Bleed/Trim/Art boxes") { viewModel.inspectCurrentPageBoxes() })
+                    add(QuickCommandItem("PDF Layers (OCG)", "Toggle optional content group visibility") { viewModel.inspectOcgLayers() })
                     add(QuickCommandItem("Crop Pages", "Trim margins or reset CropBox to MediaBox") { showCropPagesDialog = true })
                     add(QuickCommandItem("Resize / Scale Pages", "Normalize pages to A4, Letter, Legal or A5") { showResizePagesDialog = true })
                     add(QuickCommandItem("Save As...", "Save a copy via Storage Access Framework") { viewModel.prepareSaveAsPrompt() })

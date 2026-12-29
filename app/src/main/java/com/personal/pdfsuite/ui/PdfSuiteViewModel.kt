@@ -33,6 +33,7 @@ import com.personal.pdfsuite.model.InkStrokeItem
 import com.personal.pdfsuite.model.MaskBoxItem
 import com.personal.pdfsuite.model.NormPoint
 import com.personal.pdfsuite.model.NormRect
+import com.personal.pdfsuite.model.OcgLayerItem
 import com.personal.pdfsuite.model.OutlineNode
 import com.personal.pdfsuite.model.PageBoxesInfo
 import com.personal.pdfsuite.model.PageDiffStatus
@@ -228,6 +229,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     var pageBoxesPreview by mutableStateOf<PageBoxesInfo?>(null)
     var digitalSignaturesPreview by mutableStateOf<List<DigitalSignatureInfo>?>(null)
     var compareReport by mutableStateOf<CompareDiffReport?>(null)
+    var ocgLayersPreview by mutableStateOf<List<OcgLayerItem>?>(null)
 
     // Pending document action needing user SAF CreateDocument destination
     var pendingSaveFileForCreateDoc by mutableStateOf<File?>(null)
@@ -2068,6 +2070,38 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                     if (config.resetToMediaBox) "Reset crop box on $count page${if (count == 1) "" else "s"}."
                     else "Cropped $count page${if (count == 1) "" else "s"}."
                 )
+            }
+        }
+    }
+
+    fun inspectOcgLayers() {
+        val currentFile = workingFile ?: return
+        viewModelScope.launch {
+            runBusy("Reading PDF layers...") {
+                val layers = withContext(Dispatchers.IO) {
+                    PdfDocumentProcessor.listOcgLayers(currentFile)
+                }
+                ocgLayersPreview = layers
+            }
+        }
+    }
+
+    fun applyOcgLayers(enabledByName: Map<String, Boolean>) {
+        val currentFile = workingFile ?: return
+        viewModelScope.launch {
+            runBusy("Updating PDF layer visibility...") {
+                val outFile = File(workDir, "layers_${System.nanoTime()}.pdf")
+                val changed = try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.applyOcgLayerVisibility(currentFile, outFile, enabledByName)
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
+                }
+                reloadWorkingFile(outFile, markModified = true)
+                ocgLayersPreview = null
+                showMessage("Updated $changed layer${if (changed == 1) "" else "s"}.")
             }
         }
     }

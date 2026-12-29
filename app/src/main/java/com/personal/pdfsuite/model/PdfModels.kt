@@ -708,6 +708,11 @@ data class CompareDiffReport(
     val diffs: List<ComparePageDiff>
 )
 
+data class OcgLayerItem(
+    val name: String,
+    val isEnabled: Boolean
+)
+
 data class BatesConfig(
     val format: String = "Page {page} of {total}",
     val position: BatesPosition = BatesPosition.BOTTOM_CENTER,

@@ -141,6 +141,7 @@ import com.personal.pdfsuite.model.FloatingTextItem
 import com.personal.pdfsuite.model.FormFieldItem
 import com.personal.pdfsuite.model.MaskBoxItem
 import com.personal.pdfsuite.model.NoteReply
+import com.personal.pdfsuite.model.OcgLayerItem
 import com.personal.pdfsuite.model.PageBoxesInfo
 import com.personal.pdfsuite.model.PageDiffStatus
 import com.personal.pdfsuite.model.PageLinkHotspot
@@ -515,6 +516,7 @@ fun ToolsHubBottomSheet(
     onOpenSearchRedact: () -> Unit = {},
     onOpenCompare: () -> Unit = {},
     onOpenPageBoxes: () -> Unit = {},
+    onOpenLayers: () -> Unit = {},
     onOpenCropPages: () -> Unit = {},
     onOpenResizePages: () -> Unit = {},
     onOpenMetadata: () -> Unit,
@@ -634,6 +636,9 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.CropSquare, "Page Boxes Inspector", "Inspect MediaBox, CropBox, BleedBox, TrimBox & ArtBox") {
                 onDismiss(); onOpenPageBoxes()
+            }
+            ToolTile(Icons.Filled.Layers, "PDF Layers (OCG)", "Inspect and toggle optional content group visibility") {
+                onDismiss(); onOpenLayers()
             }
             ToolTile(Icons.Filled.CropSquare, "Crop Pages", "Trim page margins or reset CropBox to MediaBox") {
                 onDismiss(); onOpenCropPages()
@@ -2880,6 +2885,69 @@ fun CropPagesDialog(
                 TextButton(onClick = onDismiss) { Text("Cancel") }
             }
         }
+    )
+}
+
+@Composable
+fun LayersDialog(
+    layers: List<OcgLayerItem>,
+    onApply: (Map<String, Boolean>) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var states by remember(layers) { mutableStateOf(layers.associate { it.name to it.isEnabled }) }
+    val hasChanges = remember(layers, states) { layers.any { states[it.name] != it.isEnabled } }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(if (layers.isEmpty()) "PDF Layers" else "PDF Layers (${layers.size})") },
+        text = {
+            if (layers.isEmpty()) {
+                Text(
+                    "No Optional Content Groups (OCG layers) were found in this PDF.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(
+                            selected = false,
+                            onClick = { states = layers.associate { it.name to true } },
+                            label = { Text("All On") }
+                        )
+                        FilterChip(
+                            selected = false,
+                            onClick = { states = layers.associate { it.name to false } },
+                            label = { Text("All Off") }
+                        )
+                    }
+                    HorizontalDivider()
+                    LazyColumn(modifier = Modifier.heightIn(max = 260.dp)) {
+                        itemsIndexed(layers) { _, layer ->
+                            val checked = states[layer.name] ?: layer.isEnabled
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { states = states + (layer.name to !checked) }
+                                    .padding(vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = checked,
+                                    onCheckedChange = { states = states + (layer.name to it) }
+                                )
+                                Text(layer.name, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            if (layers.isNotEmpty()) {
+                Button(enabled = hasChanges, onClick = { onApply(states) }) { Text("Apply") }
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } }
     )
 }
 
