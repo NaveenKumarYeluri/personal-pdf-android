@@ -2216,9 +2216,15 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 redoStack.clear()
                 syncUndoFlags()
                 selectedOverlayId = null
-                showMessage(
-                    "Optimized: ${PdfFileNames.formatFileSize(beforeBytes)} → ${PdfFileNames.formatFileSize(afterBytes)}"
-                )
+                if (afterBytes < beforeBytes) {
+                    showMessage(
+                        "Optimized: ${PdfFileNames.formatFileSize(beforeBytes)} → ${PdfFileNames.formatFileSize(afterBytes)}"
+                    )
+                } else {
+                    showMessage(
+                        "Rewritten with edits applied (${PdfFileNames.formatFileSize(afterBytes)}; images already compact)."
+                    )
+                }
             }
         }
     }
