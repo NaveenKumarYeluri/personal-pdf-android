@@ -2302,8 +2302,20 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             runBusy("Attaching $name...") {
                 val bytes = withContext(Dispatchers.IO) {
-                    appContext.contentResolver.openInputStream(uri)?.use { it.readBytes() }
-                        ?: throw IllegalStateException("Unable to read selected file.")
+                    appContext.contentResolver.openInputStream(uri)?.use { input ->
+                        val maxBytes = 25 * 1024 * 1024
+                        val out = java.io.ByteArrayOutputStream()
+                        val buf = ByteArray(16 * 1024)
+                        var total = 0
+                        while (true) {
+                            val read = input.read(buf)
+                            if (read < 0) break
+                            total += read
+                            require(total <= maxBytes) { "Attachment exceeds 25 MB limit." }
+                            out.write(buf, 0, read)
+                        }
+                        out.toByteArray()
+                    } ?: throw IllegalStateException("Unable to read selected file.")
                 }
                 val outFile = File(workDir, "attached_${System.nanoTime()}.pdf")
                 try {
