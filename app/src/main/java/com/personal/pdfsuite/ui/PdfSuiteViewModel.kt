@@ -1694,11 +1694,12 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             val pageH = pageInfo?.visualHeightPt ?: 841.89f
             for (r in match.rects) {
                 val nr = r.normalized()
+                val vPad = (nr.height * 0.08f).coerceAtLeast(0.002f)
                 val padRect = NormRect(
                     left = (nr.left - 0.002f).coerceAtLeast(0f),
-                    top = (nr.top - 0.002f).coerceAtLeast(0f),
+                    top = (nr.top - vPad).coerceAtLeast(0f),
                     right = (nr.right + 0.004f).coerceAtMost(1f),
-                    bottom = (nr.bottom + 0.002f).coerceAtMost(1f)
+                    bottom = (nr.bottom + vPad).coerceAtMost(1f)
                 )
                 newMasks += MaskBoxItem(
                     pageIndex = match.pageIndex,
@@ -1707,13 +1708,15 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                 )
                 if (replaceWith.isNotEmpty()) {
                     val estPt = (nr.height * pageH * 0.78f).coerceIn(8f, 36f)
+                    val boxRight = maxOf(nr.right, (nr.right + 0.14f).coerceAtMost(0.98f)).coerceAtMost(1f)
+                    val boxBottom = maxOf(nr.bottom, (nr.bottom + 0.008f).coerceAtMost(0.98f)).coerceAtMost(1f)
                     newBoxes += FloatingTextItem(
                         pageIndex = match.pageIndex,
                         rect = NormRect(
                             left = nr.left,
                             top = nr.top,
-                            right = (nr.right + 0.14f).coerceAtMost(0.98f),
-                            bottom = (nr.bottom + 0.008f).coerceAtMost(0.98f)
+                            right = boxRight,
+                            bottom = boxBottom
                         ),
                         text = replaceWith,
                         fontFamily = "Helvetica",
