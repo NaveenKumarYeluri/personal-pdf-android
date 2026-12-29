@@ -70,7 +70,7 @@ object LigatureHealer {
         Regex("""([a-zA-Z])${BAD_CHARS}{1,2}al\b""") to "$1tial",
         Regex("""([a-zA-Z])${BAD_CHARS}{1,2}ally\b""") to "$1tially",
         Regex("""([a-zA-Z])\s*${BAD_CHARS}{1,2}([aeiou])""") to "$1ti$2",
-        Regex("""([a-zA-Z])${BAD_CHARS}([a-zA-Z])""") to "$1t$2"
+        Regex("""([a-zA-Z])[\ufffd\u0000\u001f\u007f]([a-zA-Z])""") to "$1t$2"
     )
 
     private val spacedTiOnRegex = Regex("""\b([A-Za-z]+[ae])\s+\u019f{1,2}on\b""")
