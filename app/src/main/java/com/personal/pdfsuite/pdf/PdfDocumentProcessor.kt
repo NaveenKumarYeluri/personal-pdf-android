@@ -254,13 +254,15 @@ object PdfDocumentProcessor {
                     }
                 }
 
+            if (applyRedactions && annotations.hasRedactions) {
                 doc.save(intermediateFile)
+            } else {
+                doc.save(outputFile)
+            }
             }
 
             if (applyRedactions && annotations.hasRedactions) {
                 flattenRedactedPages(intermediateFile, outputFile, annotations.masks.filter { it.isRedaction })
-            } else {
-                intermediateFile.copyTo(outputFile, overwrite = true)
             }
         } finally {
             intermediateFile.delete()
@@ -558,12 +560,23 @@ object PdfDocumentProcessor {
                 val vw = bounds.visualWidthPt.coerceAtLeast(1f)
                 val vh = bounds.visualHeightPt.coerceAtLeast(1f)
                 val ccwAngle = PdfCoordinateMapper.pdfCcwRotationDegrees(bounds.normalizedRotation, 0f)
-                fun expand(raw: String): String = LigatureHealer.toWinAnsiSafe(
-                    raw.replace("{page}", (idx + 1).toString())
-                        .replace("{total}", total.toString())
-                        .replace("{date}", dateStr)
-                        .replace("{title}", cleanTitle)
-                ).trim()
+                fun expand(raw: String): String {
+                    val expanded = LigatureHealer.toWinAnsiSafe(
+                        raw.replace("{page}", (idx + 1).toString())
+                            .replace("{total}", total.toString())
+                            .replace("{date}", dateStr)
+                            .replace("{title}", cleanTitle)
+                    ).trim()
+                    val maxW = vw * 0.42f
+                    if (expanded.isEmpty() || font.getStringWidth(expanded) / 1000f * fontSize <= maxW) {
+                        return expanded
+                    }
+                    var trimmed = expanded
+                    while (trimmed.length > 1 && font.getStringWidth("$trimmed...") / 1000f * fontSize > maxW) {
+                        trimmed = trimmed.dropLast(1)
+                    }
+                    return "$trimmed..."
+                }
                 val slots = listOf(
                     Triple(expand(config.headerLeft), 28f, 22f),
                     Triple(expand(config.headerCenter), vw * 0.5f, 22f),
