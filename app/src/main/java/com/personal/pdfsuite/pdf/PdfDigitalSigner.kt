@@ -1,0 +1,105 @@
+package com.personal.pdfsuite.pdf
+
+import com.tom_roush.pdfbox.io.MemoryUsageSetting
+import com.tom_roush.pdfbox.pdmodel.PDDocument
+import com.tom_roush.pdfbox.pdmodel.interactive.digitalsignature.PDSignature
+import com.tom_roush.pdfbox.pdmodel.interactive.digitalsignature.SignatureInterface
+import org.bouncycastle.cert.jcajce.JcaCertStore
+import org.bouncycastle.cms.CMSProcessableByteArray
+import org.bouncycastle.cms.CMSSignedDataGenerator
+import org.bouncycastle.cms.jcajce.JcaSignerInfoGeneratorBuilder
+import org.bouncycastle.jce.provider.BouncyCastleProvider
+import org.bouncycastle.operator.jcajce.JcaContentSignerBuilder
+import org.bouncycastle.operator.jcajce.JcaDigestCalculatorProviderBuilder
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.io.InputStream
+import java.security.KeyStore
+import java.security.PrivateKey
+import java.security.Security
+import java.security.cert.X509Certificate
+import java.util.Calendar
+
+object PdfDigitalSigner {
+
+    private fun ensureBouncyCastle() {
+        if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
+            Security.addProvider(BouncyCastleProvider())
+        }
+    }
+
+    fun signPdfPkcs12(
+        sourceFile: File,
+        outputFile: File,
+        pfxBytes: ByteArray,
+        password: String,
+        reason: String = "",
+        location: String = ""
+    ): String {
+        ensureBouncyCastle()
+        val passChars = password.toCharArray()
+        val ks = KeyStore.getInstance("PKCS12")
+        ByteArrayInputStream(pfxBytes).use { input ->
+            ks.load(input, passChars)
+        }
+        val alias = ks.aliases().toList().firstOrNull { ks.isKeyEntry(it) }
+            ?: throw IllegalStateException("No signing key found inside the selected PKCS#12 file.")
+        val privateKey = ks.getKey(alias, passChars) as? PrivateKey
+            ?: throw IllegalStateException("Unable to read private key from PKCS#12 certificate.")
+        val chain = ks.getCertificateChain(alias)?.filterIsInstance<X509Certificate>()
+            ?.takeIf { it.isNotEmpty() }
+            ?: listOfNotNull(ks.getCertificate(alias) as? X509Certificate)
+        require(chain.isNotEmpty()) { "No X.509 certificate found in the PKCS#12 file." }
+
+        val signingCert = chain.first()
+        val signerName = signingCert.subjectX500Principal?.name
+            ?.split(',')
+            ?.firstOrNull { it.trim().startsWith("CN=", ignoreCase = true) }
+            ?.substringAfter('=')
+            ?.trim()
+            ?.ifEmpty { alias }
+            ?: alias
+
+        val sigAlg = when {
+            privateKey.algorithm.equals("EC", ignoreCase = true) ||
+                privateKey.algorithm.equals("ECDSA", ignoreCase = true) -> "SHA256withECDSA"
+            privateKey.algorithm.equals("DSA", ignoreCase = true) -> "SHA256withDSA"
+            else -> "SHA256withRSA"
+        }
+
+        val sigInterface = SignatureInterface { content: InputStream ->
+            val data = content.readBytes()
+            val gen = CMSSignedDataGenerator()
+            val contentSigner = JcaContentSignerBuilder(sigAlg)
+                .setProvider(BouncyCastleProvider.PROVIDER_NAME)
+                .build(privateKey)
+            val digestProvider = JcaDigestCalculatorProviderBuilder()
+                .setProvider(BouncyCastleProvider.PROVIDER_NAME)
+                .build()
+            gen.addSignerInfoGenerator(
+                JcaSignerInfoGeneratorBuilder(digestProvider).build(contentSigner, signingCert)
+            )
+            gen.addCertificates(JcaCertStore(chain))
+            val signedData = gen.generate(CMSProcessableByteArray(data), false)
+            signedData.encoded
+        }
+
+        val pdSig = PDSignature().apply {
+            setFilter(PDSignature.FILTER_ADOBE_PPKLITE)
+            setSubFilter(PDSignature.SUBFILTER_ADBE_PKCS7_DETACHED)
+            name = signerName
+            if (reason.isNotBlank()) this.reason = reason.trim()
+            if (location.isNotBlank()) this.location = location.trim()
+            signDate = Calendar.getInstance()
+        }
+
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+            doc.addSignature(pdSig, sigInterface)
+            FileOutputStream(outputFile).use { out ->
+                doc.saveIncremental(out)
+            }
+        }
+        return signerName
+    }
+}

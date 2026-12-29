@@ -515,6 +515,7 @@ fun ToolsHubBottomSheet(
     onOpenProtect: () -> Unit,
     onOpenSecurityInfo: () -> Unit = {},
     onOpenDigitalSignatures: () -> Unit = {},
+    onOpenSignPkcs12: () -> Unit = {},
     onOpenSanitize: () -> Unit = {},
     onOpenSearchRedact: () -> Unit = {},
     onOpenFindReplace: () -> Unit = {},
@@ -633,6 +634,9 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.Verified, "Digital Signatures", "Inspect /Sig fields, signer details & byte ranges") {
                 onDismiss(); onOpenDigitalSignatures()
+            }
+            ToolTile(Icons.Filled.Security, "Sign PDF (PKCS#12 .pfx)", "Digitally sign offline using your .pfx/.p12 certificate") {
+                onDismiss(); onOpenSignPkcs12()
             }
             ToolTile(Icons.Filled.CleaningServices, "Sanitize Document", "Strip metadata, scripts/actions, attachments or annotations") {
                 onDismiss(); onOpenSanitize()
@@ -3718,6 +3722,88 @@ fun ComparePdfsDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) { Text("Close") }
+        }
+    )
+}
+
+@Composable
+fun SignPdfPkcs12Dialog(
+    onSign: (pfxUri: Uri, password: String, reason: String, location: String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    var pfxUri by remember { mutableStateOf<Uri?>(null) }
+    var pfxName by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var reason by remember { mutableStateOf("") }
+    var location by remember { mutableStateOf("") }
+    val picker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            pfxUri = uri
+            pfxName = uri.lastPathSegment?.substringAfterLast('/') ?: "certificate.pfx"
+            runCatching {
+                context.contentResolver.query(uri, null, null, null, null)?.use { c ->
+                    if (c.moveToFirst()) {
+                        val idx = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+                        if (idx >= 0) pfxName = c.getString(idx) ?: pfxName
+                    }
+                }
+            }.getOrNull()
+        }
+    }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Sign PDF (PKCS#12)") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    "Digitally sign a copy offline with a local .pfx / .p12 certificate (zero network upload):",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedButton(
+                    onClick = { picker.launch(arrayOf("application/x-pkcs12", "*/*")) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (pfxName.isBlank()) "Choose .pfx / .p12 Certificate" else pfxName, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text("Certificate Password") },
+                    singleLine = true,
+                    visualTransformation = PasswordVisualTransformation(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = reason,
+                    onValueChange = { reason = it },
+                    label = { Text("Reason (optional)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = location,
+                    onValueChange = { location = it },
+                    label = { Text("Location (optional)") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = pfxUri != null,
+                onClick = { pfxUri?.let { onSign(it, password, reason, location) } }
+            ) { Text("Sign & Save") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
 }

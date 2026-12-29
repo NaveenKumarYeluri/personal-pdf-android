@@ -66,6 +66,7 @@ import com.personal.pdfsuite.pdf.ExtractedPageText
 import com.personal.pdfsuite.pdf.InspectResult
 import com.personal.pdfsuite.pdf.PdfBoxBootstrap
 import com.personal.pdfsuite.pdf.PdfCoordinateMapper
+import com.personal.pdfsuite.pdf.PdfDigitalSigner
 import com.personal.pdfsuite.pdf.PdfDocumentProcessor
 import com.personal.pdfsuite.pdf.PdfFileNames
 import com.personal.pdfsuite.pdf.PdfOutlineHelper
@@ -2605,6 +2606,41 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                     removedCount = removed,
                     diffs = diffs
                 )
+            }
+        }
+    }
+
+    fun signPdfWithPkcs12(pfxUri: Uri, password: String, reason: String, location: String) {
+        val currentFile = workingFile ?: return
+        viewModelScope.launch {
+            runBusy("Signing PDF digitally...") {
+                val pfxBytes = withContext(Dispatchers.IO) {
+                    appContext.contentResolver.openInputStream(pfxUri)?.use { input ->
+                        val maxBytes = 2 * 1024 * 1024
+                        val bytes = input.readBytes()
+                        require(bytes.size <= maxBytes) { "Certificate file exceeds 2 MB limit." }
+                        bytes
+                    } ?: throw IllegalStateException("Unable to read selected certificate file.")
+                }
+                val burned = bakePendingIfNeeded(currentFile)
+                val outFile = File(workDir, "signed_${System.nanoTime()}.pdf")
+                val signerName = try {
+                    withContext(Dispatchers.IO) {
+                        PdfDigitalSigner.signPdfPkcs12(burned, outFile, pfxBytes, password, reason, location)
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
+                } finally {
+                    if (burned.absolutePath != currentFile.absolutePath) burned.delete()
+                }
+                clearPendingCreateDoc()
+                pendingSaveUpdatesCurrentDoc = false
+                pendingSaveFileForCreateDoc = outFile
+                pendingCreateDocMime = "application/pdf"
+                val base = PdfFileNames.stripPdfExtension(displayName, "document")
+                pendingCreateDocTitle = "${base}_signed.pdf"
+                showMessage("Signed as $signerName. Choose destination to save.")
             }
         }
     }

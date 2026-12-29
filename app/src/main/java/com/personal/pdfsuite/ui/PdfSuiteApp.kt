@@ -203,6 +203,7 @@ import com.personal.pdfsuite.ui.components.SanitizeDocumentDialog
 import com.personal.pdfsuite.ui.components.SearchRedactDialog
 import com.personal.pdfsuite.ui.components.SecurityInfoDialog
 import com.personal.pdfsuite.ui.components.SignEditBottomSheet
+import com.personal.pdfsuite.ui.components.SignPdfPkcs12Dialog
 import com.personal.pdfsuite.ui.components.SignatureStudioDialog
 import com.personal.pdfsuite.ui.components.SplitDialog
 import com.personal.pdfsuite.ui.components.SplitResultsDialog
@@ -237,6 +238,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showMergeDialog by remember { mutableStateOf(false) }
     var showProtectDialog by remember { mutableStateOf(false) }
     var showSecurityInfoDialog by remember { mutableStateOf(false) }
+    var showSignPkcs12Dialog by remember { mutableStateOf(false) }
     var showSanitizeDialog by remember { mutableStateOf(false) }
     var showSearchRedactDialog by remember { mutableStateOf(false) }
     var showFindReplaceDialog by remember { mutableStateOf(false) }
@@ -1175,6 +1177,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenProtect = { showProtectDialog = true },
                 onOpenSecurityInfo = { showSecurityInfoDialog = true },
                 onOpenDigitalSignatures = { viewModel.inspectDigitalSignatures() },
+                onOpenSignPkcs12 = { showSignPkcs12Dialog = true },
                 onOpenSanitize = { showSanitizeDialog = true },
                 onOpenSearchRedact = { showSearchRedactDialog = true },
                 onOpenFindReplace = { showFindReplaceDialog = true },
@@ -1378,6 +1381,16 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
             )
         }
 
+        if (showSignPkcs12Dialog) {
+            SignPdfPkcs12Dialog(
+                onSign = { uri, pw, reason, loc ->
+                    showSignPkcs12Dialog = false
+                    viewModel.signPdfWithPkcs12(uri, pw, reason, loc)
+                },
+                onDismiss = { showSignPkcs12Dialog = false }
+            )
+        }
+
         viewModel.digitalSignaturesPreview?.let { sigs ->
             DigitalSignaturesDialog(
                 signatures = sigs,
@@ -1541,6 +1554,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Protect PDF (AES-256)", "Encrypt copy with password & permissions") { showProtectDialog = true })
                     add(QuickCommandItem("Security & Permissions", "Inspect encryption and permission flags") { showSecurityInfoDialog = true })
                     add(QuickCommandItem("Digital Signatures", "Inspect /Sig fields, signer details & byte ranges") { viewModel.inspectDigitalSignatures() })
+                    add(QuickCommandItem("Sign PDF (PKCS#12 .pfx)", "Digitally sign offline with a .pfx/.p12 certificate") { showSignPkcs12Dialog = true })
                     add(QuickCommandItem("Sanitize Document", "Strip metadata, scripts, attachments or annotations") { showSanitizeDialog = true })
                     add(QuickCommandItem("Search & Redact Patterns", "Find emails, phones, URLs, SSNs or custom regex") { showSearchRedactDialog = true })
                     add(QuickCommandItem("Find & Replace Text", "Whiteout and replace matched text with overlays") { showFindReplaceDialog = true })
