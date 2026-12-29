@@ -2849,6 +2849,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
 
     private fun cacheRecentCoverThumbnail(uriStr: String, pdfFile: File) {
         viewModelScope.launch(Dispatchers.IO) {
+            if (!pdfFile.isFile || pdfFile.length() <= 0L) return@launch
             val outFile = recentThumbFile(uriStr)
             try {
                 thumbsDir.mkdirs()
