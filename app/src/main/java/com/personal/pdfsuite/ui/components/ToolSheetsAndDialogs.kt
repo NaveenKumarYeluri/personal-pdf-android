@@ -4003,6 +4003,7 @@ fun SignPdfPkcs12Dialog(
     var pfxUri by remember { mutableStateOf<Uri?>(null) }
     var pfxName by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var showPassword by remember { mutableStateOf(false) }
     var reason by remember { mutableStateOf("") }
     var location by remember { mutableStateOf("") }
     val picker = rememberLauncherForActivityResult(
@@ -4045,7 +4046,15 @@ fun SignPdfPkcs12Dialog(
                     onValueChange = { password = it },
                     label = { Text("Certificate Password") },
                     singleLine = true,
-                    visualTransformation = PasswordVisualTransformation(),
+                    visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                    trailingIcon = {
+                        IconButton(onClick = { showPassword = !showPassword }) {
+                            Icon(
+                                if (showPassword) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                contentDescription = if (showPassword) "Hide password" else "Show password"
+                            )
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
