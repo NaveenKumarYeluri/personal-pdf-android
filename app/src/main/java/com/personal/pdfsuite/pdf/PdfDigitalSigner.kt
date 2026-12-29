@@ -40,16 +40,23 @@ object PdfDigitalSigner {
         ensureBouncyCastle()
         val passChars = password.toCharArray()
         val ks = KeyStore.getInstance("PKCS12")
-        ByteArrayInputStream(pfxBytes).use { input ->
-            ks.load(input, passChars)
+        val alias: String
+        val privateKey: PrivateKey
+        val chain: List<X509Certificate>
+        try {
+            ByteArrayInputStream(pfxBytes).use { input ->
+                ks.load(input, passChars)
+            }
+            alias = ks.aliases().toList().firstOrNull { ks.isKeyEntry(it) }
+                ?: throw IllegalStateException("No signing key found inside the selected PKCS#12 file.")
+            privateKey = ks.getKey(alias, passChars) as? PrivateKey
+                ?: throw IllegalStateException("Unable to read private key from PKCS#12 certificate.")
+            chain = ks.getCertificateChain(alias)?.filterIsInstance<X509Certificate>()
+                ?.takeIf { it.isNotEmpty() }
+                ?: listOfNotNull(ks.getCertificate(alias) as? X509Certificate)
+        } finally {
+            passChars.fill('\u0000')
         }
-        val alias = ks.aliases().toList().firstOrNull { ks.isKeyEntry(it) }
-            ?: throw IllegalStateException("No signing key found inside the selected PKCS#12 file.")
-        val privateKey = ks.getKey(alias, passChars) as? PrivateKey
-            ?: throw IllegalStateException("Unable to read private key from PKCS#12 certificate.")
-        val chain = ks.getCertificateChain(alias)?.filterIsInstance<X509Certificate>()
-            ?.takeIf { it.isNotEmpty() }
-            ?: listOfNotNull(ks.getCertificate(alias) as? X509Certificate)
         require(chain.isNotEmpty()) { "No X.509 certificate found in the PKCS#12 file." }
 
         val signingCert = chain.first()
