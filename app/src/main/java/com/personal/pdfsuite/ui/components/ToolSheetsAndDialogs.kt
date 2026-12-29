@@ -2493,6 +2493,10 @@ fun DeletePagesRangeDialog(
                     label = { Text("Pages to delete") },
                     placeholder = { Text("e.g. 2-4, 7") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(
+                        onDone = { if (canDelete) onDeleteRange(rangeText) }
+                    ),
                     isError = errMsg != null || deleteCount >= totalPages,
                     supportingText = when {
                         errMsg != null -> ({ Text(errMsg) })
