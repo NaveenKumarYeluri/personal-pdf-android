@@ -31,7 +31,7 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
 
 - [x] **MS-001** **Quick Action / Command Palette Sheet** *(Windows `MS-001`)* (`ef216d5`) — `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
   Mobile-friendly searchable bottom sheet / dialog to fuzzy-search and launch any tool, mode, dialog, or navigation action without hunting through tabs.
-- [ ] **MS-002** **Two-Up / Spread View Mode** *(Windows `MS-002`)* — `ui/PdfSuiteViewModel.kt`, `ui/PdfSuiteApp.kt`
+- [x] **MS-002** **Two-Up / Spread View Mode** *(Windows `MS-002`)* (`9738c8c`) — `ui/PdfSuiteViewModel.kt`, `ui/PdfSuiteApp.kt`
   Side-by-side two-page spread viewing (ideal for tablets, foldables, and landscape) with optional Cover Page offset toggle persisted in `SharedPreferences`.
 - [x] **MS-003** **Logical PDF Page Labels Support** *(Windows `MS-004`)* (`a59e8a1`) — `pdf/PdfDocumentProcessor.kt`, `ui/PdfSuiteApp.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Parse `PDPageLabels` (e.g., `i, ii, 1, 2, A-1`) and display logical labels alongside physical page numbers in `TopAppBar`, `FloatingPageZoomPill`, `PageJumpDialog`, and drawer `Pages` thumbnails.
@@ -42,15 +42,15 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
 
 ## M2 — Layers, Attachments, Optimization & Safe Saving
 
-- [ ] **MS-006** **Layers (Optional Content / OCG) Drawer Tab** *(Windows `MS-006`)* — `pdf/PdfDocumentProcessor.kt`, `ui/PdfSuiteApp.kt`
+- [x] **MS-006** **Layers (Optional Content / OCG) Drawer Tab** *(Windows `MS-006`)* (`0894ae1`) — `pdf/PdfDocumentProcessor.kt`, `ui/PdfSuiteApp.kt`
   List PDF Optional Content Groups (`PDOptionalContentProperties`), toggle visibility on/off, write updated temp copy, and re-render via `PdfRenderer`.
-- [ ] **MS-007** **Embedded File Attachments Manager** *(Windows `MS-007`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
+- [x] **MS-007** **Embedded File Attachments Manager** *(Windows `MS-007`)* (`f35c8f8`) — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
   Inspect `EmbeddedFiles` name tree inside a PDF, extract/save via SAF `CreateDocument`, attach new files via SAF `OpenDocument`, and delete attachments.
 - [x] **MS-008** **Sanitize Document Dialog** *(Windows `MS-008`)* (`05c3026`) — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
   Selectively strip document metadata, JavaScript/open actions, embedded attachments, and optional annotations with a clean rewrite.
-- [ ] **MS-009** **Incremental Save Mode** *(Windows `MS-009`)* — `pdf/PdfDocumentProcessor.kt`, `ui/PdfSuiteViewModel.kt`
+- [x] **MS-009** **Incremental Save Mode** *(Windows `MS-009`)* (`2d0527b`) — `pdf/PdfDocumentProcessor.kt`, `ui/PdfSuiteViewModel.kt`
   Support `PDDocument.saveIncremental()` where safe so original raw bytes remain untouched, falling back cleanly to full rewrite when structural edits require it.
-- [ ] **MS-010** **Optimize / Compress PDF Dialog** *(Windows `MS-010`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
+- [x] **MS-010** **Optimize / Compress PDF Dialog** *(Windows `MS-010`)* (`f0442a4`) — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
   Downsample oversized embedded raster images to configurable target DPI/JPEG quality and display before/after byte size preview before saving via SAF.
 
 ## M3 — Review, Threaded Comments, Outlines & Appearance Streams
@@ -59,9 +59,9 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
   Add reply threads (`author`, `timestamp`, `text`) to `StickyNoteItem`, displayed nested inside `StickyNoteDialog` and the drawer **Notes** tab.
 - [x] **MS-012** **Annotation Review Status & Author/Status Filter** *(Windows `MS-012`)* (`e7ba286`) — `model/PdfModels.kt`, `ui/PdfSuiteApp.kt`
   Assign review states (`None`, `Accepted`, `Rejected`, `Cancelled`, `Completed`) to annotations and extend the drawer **Notes** tab filter beyond type chips (type filter already landed in `20e58fc`).
-- [ ] **MS-013** **Explicit Annotation Appearance Streams (`/AP`)** *(Windows `MS-013`)* — `pdf/PdfDocumentProcessor.kt`
+- [x] **MS-013** **Explicit Annotation Appearance Streams (`/AP`)** *(Windows `MS-013`)* (`51fdbad`) — `pdf/PdfDocumentProcessor.kt`
   Write explicit `/AP` appearance streams for exported sticky notes/annotations so they render faithfully in Acrobat, Chrome, and Apple Preview.
-- [ ] **MS-014** **Full Bookmark / Outline Tree Editor** *(Windows `MS-014`)* — `pdf/PdfOutlineHelper.kt`, `pdf/PdfDocumentProcessor.kt`, `ui/PdfSuiteApp.kt`
+- [x] **MS-014** **Full Bookmark / Outline Tree Editor** *(Windows `MS-014`)* (`93627f4`) — `pdf/PdfOutlineHelper.kt`, `pdf/PdfDocumentProcessor.kt`, `ui/PdfSuiteApp.kt`
   Create nested child bookmarks, indent/outdent hierarchy, reorder items, and edit target page numbers.
 
 ## M4 — Page Geometry, Mirror & Print Production
@@ -72,16 +72,16 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
   Inspect and edit `MediaBox`, `CropBox`, `BleedBox`, `TrimBox`, and `ArtBox` dimensions per page or range.
 - [x] **MS-017** **Resize / Scale Pages** *(Windows `MS-017`)* (`b20bd16`) — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Normalize mixed-size PDFs to standard sizes (A4, Letter, Legal, custom pt/mm/in) with aspect-fit scaling.
-- [ ] **MS-018** **Booklet & N-Up Imposition** *(Windows `MS-018`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+- [x] **MS-018** **Booklet & N-Up Imposition** *(Windows `MS-018`)* (`d3554da`) — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Support 2-up, 4-up, and folded booklet imposition when exporting or printing PDFs.
-- [ ] **MS-019** **Page Mirror / Flip Support** *(Android backlog)* — `model/PdfModels.kt`, `ui/components/OrganizerDialog.kt`, `pdf/PdfDocumentProcessor.kt`
+- [x] **MS-019** **Page Mirror / Flip Support** *(Android backlog)* (`99d6378`) — `model/PdfModels.kt`, `ui/components/OrganizerDialog.kt`, `pdf/PdfDocumentProcessor.kt`
   Optional horizontal/vertical flip preview and PDF content transform alongside existing rotation controls.
 
 ## M5 — Interactive Form Authoring & Data Exchange
 
 - [x] **MS-020** **Form Data Import / Export (JSON / FDF / XFDF)** *(Windows `MS-019`)* (`9eca353`) — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteViewModel.kt`
   Export AcroForm values to JSON/FDF/XFDF via SAF and import them back into matching fields.
-- [ ] **MS-021** **Form Field Properties Inspector** *(Windows `MS-020`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+- [x] **MS-021** **Form Field Properties Inspector** *(Windows `MS-020`)* (`2b7df1d`) — `pdf/PdfDocumentProcessor.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Inspect and edit field name, tooltip, default value, required/read-only flags, max length, and combo/list options.
 - [ ] **MS-022** **Interactive Form Authoring** *(Windows `MS-021`)* — `pdf/PdfDocumentProcessor.kt`, `ui/components/PdfPageCanvas.kt`, `ui/components/ToolSheetsAndDialogs.kt`
   Place new text fields, checkboxes, radio groups, dropdowns, and signature fields directly on pages.

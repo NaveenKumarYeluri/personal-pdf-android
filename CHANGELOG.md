@@ -236,7 +236,34 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `84e153c` — **`MS-029`** Add **Compare Two PDFs** text diff dialog (`Same`/`Changed`/`Only in A`/`Only in B` counts, filter chips, snippets, and jump-to-page).
 - `07179cd` — **`MS-032`** Persist SHA-256-keyed cover thumbnails in `filesDir/recent_thumbs` for Home Recent Documents cards (cleaned up on remove/clear).
 
-## Audited Code Areas (Up to `07179cd`)
+### 10 Bug Fixes & 10 Milestone Features (`MS-002`, `MS-006`, `MS-007`, `MS-009`, `MS-010`, `MS-013`, `MS-014`, `MS-018`, `MS-019`, `MS-021`)
+*(Following green CI build `52189872024` at `23a03ec` `fix(build): rename setPageFitMode to updatePageFitMode to resolve JVM clash`.)*
+
+**Bug Fixes:**
+- `ea7f25f` — Exclude literal `?` from the greedy `LigatureHealer` fallback rule (`([a-zA-Z])bad([a-zA-Z]) -> $1t$2`) so `"what?no"` / `"is?it"` isn't corrupted.
+- `86d84a7` — Remove `range!!` force-unwrap inside `PdfCoordinateMapper.parsePageRanges()`.
+- `53842ee` — Guard `cacheRecentCoverThumbnail()` when the working PDF file is missing/empty before rendering.
+- `5c2eabb` — Guard `PdfDocumentProcessor.cropPages()` when `doc.numberOfPages <= 0`.
+- `f608c5c` — Migrate deprecated `Icons.Filled.Comment` to `Icons.AutoMirrored.Filled.Comment` in `PdfSuiteApp.kt` and `PdfPageCanvas.kt`.
+- `a19f54f` — Migrate deprecated `Icons.Filled.Comment` and `Icons.Filled.TextSnippet` to `Icons.AutoMirrored.Filled.*` in `ToolSheetsAndDialogs.kt`.
+- `0e21beb` — Guard `PdfDocumentProcessor.inspectPageBoxes()` when `doc.numberOfPages <= 0`.
+- `539d696` — Guard `PdfDocumentProcessor.writeOutlineTree()` when `doc.numberOfPages <= 0`.
+- `8dec76a` — Skip redundant full-PDF temp copy in `exportPageToPng()` and `exportAllPagesToPngZip()` when no pending annotations exist.
+- `d1fe62c` — Replace deprecated `AccessPermission.setCanPrintDegraded()` with `setCanPrintFaithful()` in `encryptPdfAes256()`.
+
+**Features (from [MILESTONES.md](MILESTONES.md)):**
+- `9738c8c` — **`MS-002`** Add **Two-Up Spread View** mode with separate centered Cover Page toggle (persisted in `SharedPreferences` & drawer **Theme** tab + Quick Commands).
+- `0894ae1` — **`MS-006`** Add **PDF Layers (OCG)** dialog (`LayersDialog`) to inspect and toggle `PDOptionalContentProperties` layer visibility with live re-render.
+- `f35c8f8` — **`MS-007`** Add **Embedded Attachments** manager (`AttachmentsDialog`) supporting list, attach (SAF), extract/save (SAF), and delete (with nested name tree walk).
+- `2d0527b` — **`MS-009`** Add opt-in **Incremental Save Mode** toggle (`PDDocument.saveIncremental()`) with safe fallback to full rewrite in `updateMetadata()`.
+- `f0442a4` — **`MS-010`** Add **Optimize / Compress PDF** dialog (`OptimizePdfDialog`) downsampling oversized opaque embedded images via `JPEGFactory` with before/after size feedback.
+- `51fdbad` — **`MS-013`** Write explicit `/AP` appearance streams (`PDAppearanceDictionary` + `PDAppearanceStream`) for exported sticky note `PDAnnotationText` annotations.
+- `93627f4` — **`MS-014`** Add full **Outline Tree Editor** dialog (`OutlineEditorDialog`) to add, rename, adjust target page, indent/outdent (`1..6`), reorder, and delete outline items.
+- `d3554da` — **`MS-018`** Add **Booklet & N-Up Imposition** export (`ImpositionDialog`: `2-Up`, `4-Up`, folded `Booklet`) via `LayerUtility.importPageAsForm`.
+- `99d6378` — **`MS-019`** Add **Mirror / Flip Pages** dialog (`MirrorPagesDialog`) with horizontal/vertical vector transform and Current/All scope.
+- `2b7df1d` — **`MS-021`** Add **Form Field Properties** inspector & editor (`FormFieldPropertiesDialog`) for tooltip (`/TU`), required, read-only, max length, and choice options.
+
+## Audited Code Areas (Up to `2b7df1d`)
 - `ui/PdfSuiteApp.kt`: Navigation drawer close/Back/header/tabs (`Outline (N)`, `Notes (N)`), Outline search filter, Notes Show All button, `SelectedOverlayBar`, `HomeWelcomeView` recents header/actions/last-page/Clear Filter, `SearchTopPanel` (with history), `FloatingPageZoomPill`, `TopAppBar` subtitle & Redo button, pinch-zoom guard, snackbar action delivery, Add/Rename Bookmark dialogs, Clear All annotations confirmation.
 - `ui/PdfSuiteViewModel.kt`: **fully audited** core flows (`selectTool`/`selectStamp`/`selectSignatureForPlacement`, `adjustZoom`, `openLinkHotspot`, `closeDocument`, `runSearch`/`searchHistory`, `undo`/`redo`, `eraseNear`, `rotateSelectedOverlay`, `deleteSelectedOverlay`, `deleteAnnotationById`, `bringSelectedToFront`/`sendSelectedToBack`, `saveStickyNote`, `saveFloatingTextBox`, `updateSelectedOverlayProperties`, `addCustomBookmark`/`renameCustomBookmark`/`clearCustomBookmarks`, `applyPageOperations`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptAndExportPdf`, `exportCurrentPagePng`, `exportAllPagesPngZip`, `saveUnencryptedCopy`, `extractPagesAsNewPdf`, `exportCurrentPageAsPdf`, `splitDocument`, `extractAllTextPreview`, `saveExtractedTextAsTxt`, `shareExtractedText`, `shareAnnotationsSummary`, `printCurrentDocument`, `printCurrentPage`, `printPageRange`, `prepareSaveToSourceOrPrompt`, `writePendingFileToUri`, `clearPendingCreateDoc`, `triggerSaveSplitFile`, `dismissSplitResults`, `runBusy`, `loadRecentDocuments`, `clearRecentDocuments`, `getSavedLastPageForUri`, `customStampLabels`, snackbar actions).
 - `ui/components/SignatureStudioDialog.kt`: Draw tab (Undo/Redo/Clear/Save/hint), Type tab (trim/clear), Upload tab (loading state/threshold presets).
@@ -270,7 +297,7 @@ This document tracks implemented bug fixes, features, and already-audited code a
 
 ### Planned Features (Not Yet Added)
 > **Roadmap moved to [MILESTONES.md](MILESTONES.md)** (`MS-001`..`MS-036`, derived from `personal-pdf-windows`). Pull new `feat(...)` tasks from open `MS-XXX` items there and mirror completed commits here.
-- [ ] **Page Mirror / Flip Support** — tracked as **`MS-019`** in [MILESTONES.md](MILESTONES.md).
+- [x] **Page Mirror / Flip Support** — shipped as **`MS-019`** (`99d6378`).
 - [x] **Home Recents "Open / Copy Name / Copy URI / Remove" Overflow Menu** — shipped as **`MS-033`** (`499a041`).
 - [x] **Document Thumbnail Caching** — shipped as **`MS-032`** (`07179cd`).
 - [x] **Backup / Export App Settings & Saved Stamps** — shipped as **`MS-034`** (`7781eca`).
