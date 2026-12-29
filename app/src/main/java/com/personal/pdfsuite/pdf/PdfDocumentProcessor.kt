@@ -756,15 +756,22 @@ object PdfDocumentProcessor {
                     val srcBox = srcPage.cropBox ?: srcPage.mediaBox ?: PDRectangle.A4
                     val sw = srcBox.width.coerceAtLeast(1f)
                     val sh = srcBox.height.coerceAtLeast(1f)
+                    val rot = ((srcPage.rotation % 360) + 360) % 360
+                    val visW = if (rot == 90 || rot == 270) sh else sw
+                    val visH = if (rot == 90 || rot == 270) sw else sh
                     val form = layerUtil.importPageAsForm(srcDoc, pageIdx)
-                    val scale = min(cellW / sw, cellH / sh)
-                    val scaledW = sw * scale
-                    val scaledH = sh * scale
-                    val tx = cellX + (cellW - scaledW) * 0.5f - srcBox.lowerLeftX * scale
-                    val ty = cellY + (cellH - scaledH) * 0.5f - srcBox.lowerLeftY * scale
+                    val scale = min(cellW / visW, cellH / visH)
+                    val cellCx = cellX + cellW * 0.5f
+                    val cellCy = cellY + cellH * 0.5f
+                    val boxCx = srcBox.lowerLeftX + sw * 0.5f
+                    val boxCy = srcBox.lowerLeftY + sh * 0.5f
                     cs.saveGraphicsState()
-                    cs.transform(Matrix.getTranslateInstance(tx, ty))
+                    cs.transform(Matrix.getTranslateInstance(cellCx, cellCy))
+                    if (rot != 0) {
+                        cs.transform(Matrix.getRotateInstance(Math.toRadians(-rot.toDouble()), 0f, 0f))
+                    }
                     cs.transform(Matrix.getScaleInstance(scale, scale))
+                    cs.transform(Matrix.getTranslateInstance(-boxCx, -boxCy))
                     cs.drawForm(form)
                     cs.restoreGraphicsState()
                 }
