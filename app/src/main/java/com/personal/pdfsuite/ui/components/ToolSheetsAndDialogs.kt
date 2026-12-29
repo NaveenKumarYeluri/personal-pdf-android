@@ -521,6 +521,7 @@ fun ToolsHubBottomSheet(
     onOpenAttachments: () -> Unit = {},
     onOpenCropPages: () -> Unit = {},
     onOpenResizePages: () -> Unit = {},
+    onOpenOptimizePdf: () -> Unit = {},
     onOpenMetadata: () -> Unit,
     onOpenLinks: () -> Unit = {},
     onExportCurrentPagePng: () -> Unit,
@@ -650,6 +651,9 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.GridView, "Resize / Scale Pages", "Normalize pages to A4, Letter, Legal or A5") {
                 onDismiss(); onOpenResizePages()
+            }
+            ToolTile(Icons.Filled.FolderZip, "Optimize / Compress PDF", "Downsample oversized embedded images to shrink file size") {
+                onDismiss(); onOpenOptimizePdf()
             }
             if (wasEncrypted) {
                 ToolTile(Icons.Filled.LockOpen, "Save Unencrypted Copy", "Export an unlocked PDF without password protection") {
@@ -2889,6 +2893,54 @@ fun CropPagesDialog(
                 ) { Text("Reset Box") }
                 TextButton(onClick = onDismiss) { Text("Cancel") }
             }
+        }
+    )
+}
+
+@Composable
+fun OptimizePdfDialog(
+    currentSizeBytes: Long,
+    onOptimize: (Int, Float) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val presets = listOf(
+        Triple("Light (1800 px • 85%)", 1800, 0.85f),
+        Triple("Balanced (1400 px • 72%)", 1400, 0.72f),
+        Triple("Small (960 px • 55%)", 960, 0.55f)
+    )
+    var selectedIdx by remember { mutableIntStateOf(1) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Optimize / Compress PDF") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Current size: ${com.personal.pdfsuite.pdf.PdfFileNames.formatFileSize(currentSizeBytes)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    "Downsample oversized opaque embedded images while leaving vector text crisp:",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                presets.forEachIndexed { idx, (label, _, _) ->
+                    FilterChip(
+                        selected = selectedIdx == idx,
+                        onClick = { selectedIdx = idx },
+                        label = { Text(label) },
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                val p = presets[selectedIdx]
+                onOptimize(p.second, p.third)
+            }) { Text("Optimize") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
         }
     )
 }

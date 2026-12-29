@@ -669,6 +669,58 @@ object PdfDocumentProcessor {
         return skipped
     }
 
+    fun optimizePdfImages(
+        sourceFile: File,
+        outputFile: File,
+        maxDimensionPx: Int = 1400,
+        jpegQuality: Float = 0.72f
+    ): Pair<Long, Long> {
+        val beforeSize = sourceFile.length()
+        val safeMax = maxDimensionPx.coerceIn(480, 2600)
+        val safeQuality = jpegQuality.coerceIn(0.35f, 0.95f)
+        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+            for (page in doc.pages) {
+                val resources = page.resources ?: continue
+                val names = resources.xObjectNames?.toList() ?: continue
+                for (name in names) {
+                    val xObj = runCatching { resources.getXObject(name) }.getOrNull() ?: continue
+                    if (xObj !is com.tom_roush.pdfbox.pdmodel.graphics.image.PDImageXObject) continue
+                    // Skip images with soft masks/alpha transparency so we don't flatten transparency to black
+                    if (xObj.softMask != null || xObj.mask != null) continue
+                    val w = xObj.width
+                    val h = xObj.height
+                    val longest = max(w, h)
+                    if (longest <= safeMax || longest <= 0) continue
+                    val bmp = runCatching { xObj.image }.getOrNull() ?: continue
+                    val ratio = safeMax.toFloat() / longest.toFloat()
+                    val nw = (w * ratio).toInt().coerceAtLeast(1)
+                    val nh = (h * ratio).toInt().coerceAtLeast(1)
+                    val scaled = try {
+                        Bitmap.createScaledBitmap(bmp, nw, nh, true)
+                    } catch (_: Throwable) {
+                        bmp.recycle()
+                        continue
+                    }
+                    if (scaled !== bmp) bmp.recycle()
+                    try {
+                        val compressed = com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory.createFromImage(
+                            doc,
+                            scaled,
+                            safeQuality
+                        )
+                        resources.put(name, compressed)
+                    } catch (_: Throwable) {
+                        // Leave original image untouched on unsupported encodings
+                    } finally {
+                        scaled.recycle()
+                    }
+                }
+            }
+            doc.save(outputFile)
+        }
+        return beforeSize to outputFile.length()
+    }
+
     fun resizePages(
         sourceFile: File,
         outputFile: File,

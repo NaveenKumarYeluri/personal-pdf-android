@@ -2032,6 +2032,40 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun applyOptimizePdf(maxDimensionPx: Int, jpegQuality: Float) {
+        val currentFile = workingFile ?: return
+        viewModelScope.launch {
+            runBusy("Optimizing PDF images...") {
+                val burned = bakePendingIfNeeded(currentFile)
+                val outFile = File(workDir, "opt_${System.nanoTime()}.pdf")
+                val (beforeBytes, afterBytes) = try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.optimizePdfImages(burned, outFile, maxDimensionPx, jpegQuality)
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
+                } finally {
+                    if (burned.absolutePath != currentFile.absolutePath) burned.delete()
+                }
+                if (afterBytes >= beforeBytes && burned.absolutePath == currentFile.absolutePath) {
+                    outFile.delete()
+                    showMessage("PDF is already compact (${PdfFileNames.formatFileSize(beforeBytes)}).")
+                    return@runBusy
+                }
+                reloadWorkingFile(outFile, markModified = true)
+                annotations = DocumentAnnotationState()
+                undoStack.clear()
+                redoStack.clear()
+                syncUndoFlags()
+                selectedOverlayId = null
+                showMessage(
+                    "Optimized: ${PdfFileNames.formatFileSize(beforeBytes)} → ${PdfFileNames.formatFileSize(afterBytes)}"
+                )
+            }
+        }
+    }
+
     fun applyResizePages(preset: PageSizePreset) {
         val currentFile = workingFile ?: return
         if (pages.isEmpty()) return

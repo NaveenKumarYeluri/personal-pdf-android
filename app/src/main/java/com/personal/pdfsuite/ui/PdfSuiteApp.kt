@@ -183,6 +183,7 @@ import com.personal.pdfsuite.ui.components.FormFillerDialog
 import com.personal.pdfsuite.ui.components.LayersDialog
 import com.personal.pdfsuite.ui.components.MergeDialog
 import com.personal.pdfsuite.ui.components.MetadataDialog
+import com.personal.pdfsuite.ui.components.OptimizePdfDialog
 import com.personal.pdfsuite.ui.components.OrganizerDialog
 import com.personal.pdfsuite.ui.components.OverlayPropertiesDialog
 import com.personal.pdfsuite.ui.components.PageBoxesDialog
@@ -235,6 +236,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showSearchRedactDialog by remember { mutableStateOf(false) }
     var showCropPagesDialog by remember { mutableStateOf(false) }
     var showResizePagesDialog by remember { mutableStateOf(false) }
+    var showOptimizePdfDialog by remember { mutableStateOf(false) }
     var showMetadataDialog by remember { mutableStateOf(false) }
     var showLinksDialog by remember { mutableStateOf(false) }
     var showFormFillerDialog by remember { mutableStateOf(false) }
@@ -1146,6 +1148,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenAttachments = { viewModel.inspectAttachments() },
                 onOpenCropPages = { showCropPagesDialog = true },
                 onOpenResizePages = { showResizePagesDialog = true },
+                onOpenOptimizePdf = { showOptimizePdfDialog = true },
                 onOpenMetadata = { showMetadataDialog = true },
                 onOpenLinks = { showLinksDialog = true },
                 onExportCurrentPagePng = { viewModel.exportCurrentPagePng() },
@@ -1361,6 +1364,17 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
             )
         }
 
+        if (showOptimizePdfDialog) {
+            OptimizePdfDialog(
+                currentSizeBytes = viewModel.metadata.fileSizeBytes,
+                onOptimize = { maxDim, quality ->
+                    showOptimizePdfDialog = false
+                    viewModel.applyOptimizePdf(maxDim, quality)
+                },
+                onDismiss = { showOptimizePdfDialog = false }
+            )
+        }
+
         if (showResizePagesDialog) {
             ResizePagesDialog(
                 onResize = { preset ->
@@ -1461,6 +1475,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Embedded Attachments", "Inspect, attach, extract, or delete files") { viewModel.inspectAttachments() })
                     add(QuickCommandItem("Crop Pages", "Trim margins or reset CropBox to MediaBox") { showCropPagesDialog = true })
                     add(QuickCommandItem("Resize / Scale Pages", "Normalize pages to A4, Letter, Legal or A5") { showResizePagesDialog = true })
+                    add(QuickCommandItem("Optimize / Compress PDF", "Downsample embedded images to shrink size") { showOptimizePdfDialog = true })
                     add(QuickCommandItem("Save As...", "Save a copy via Storage Access Framework") { viewModel.prepareSaveAsPrompt() })
                     add(QuickCommandItem("Share PDF", "Send document via Android Share sheet") { viewModel.shareCurrentDocument(context) })
                     if (viewModel.sourceUri != null) {
