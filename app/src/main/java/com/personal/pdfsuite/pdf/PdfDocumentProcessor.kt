@@ -845,7 +845,7 @@ object PdfDocumentProcessor {
         PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
             val perm = AccessPermission().apply {
                 setCanPrint(allowPrint)
-                setCanPrintDegraded(allowPrint)
+                setCanPrintFaithful(allowPrint)
                 setCanExtractContent(allowCopy)
                 setCanExtractForAccessibility(true)
             }
