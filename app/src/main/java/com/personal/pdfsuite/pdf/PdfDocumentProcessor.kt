@@ -904,9 +904,10 @@ object PdfDocumentProcessor {
         targetWidthPx: Int = 2000
     ) {
         val safeTempDir = outputPngFile.absoluteFile.parentFile ?: workingPdfFile.absoluteFile.parentFile
-        val tempPdf = File(safeTempDir, "export_tmp_${System.nanoTime()}.pdf")
+        val tempPdf = if (!annotations.isEmpty) File(safeTempDir, "export_tmp_${System.nanoTime()}.pdf") else null
+        val renderFile = tempPdf ?: workingPdfFile
         try {
-            if (!annotations.isEmpty) {
+            if (tempPdf != null) {
                 burnAnnotationsAndFlatten(
                     sourceFile = workingPdfFile,
                     outputFile = tempPdf,
@@ -915,10 +916,8 @@ object PdfDocumentProcessor {
                     flattenForms = false,
                     tempDir = safeTempDir
                 )
-            } else {
-                workingPdfFile.copyTo(tempPdf, overwrite = true)
             }
-            val bmp = PdfRenderManager.renderSinglePageSync(tempPdf, pageIndex, targetWidthPx)
+            val bmp = PdfRenderManager.renderSinglePageSync(renderFile, pageIndex, targetWidthPx)
             try {
                 FileOutputStream(outputPngFile).use { out ->
                     check(bmp.compress(Bitmap.CompressFormat.PNG, 100, out)) {
@@ -929,7 +928,7 @@ object PdfDocumentProcessor {
                 bmp.recycle()
             }
         } finally {
-            tempPdf.delete()
+            tempPdf?.delete()
         }
     }
 
@@ -942,9 +941,10 @@ object PdfDocumentProcessor {
     ): Int {
         val cleanBase = PdfFileNames.stripPdfExtension(baseName, "document")
         val safeTempDir = outputZipFile.absoluteFile.parentFile ?: workingPdfFile.absoluteFile.parentFile
-        val tempPdf = File(safeTempDir, "export_all_tmp_${System.nanoTime()}.pdf")
+        val tempPdf = if (!annotations.isEmpty) File(safeTempDir, "export_all_tmp_${System.nanoTime()}.pdf") else null
+        val renderFile = tempPdf ?: workingPdfFile
         try {
-            if (!annotations.isEmpty) {
+            if (tempPdf != null) {
                 burnAnnotationsAndFlatten(
                     sourceFile = workingPdfFile,
                     outputFile = tempPdf,
@@ -953,11 +953,9 @@ object PdfDocumentProcessor {
                     flattenForms = false,
                     tempDir = safeTempDir
                 )
-            } else {
-                workingPdfFile.copyTo(tempPdf, overwrite = true)
             }
             var total = 0
-            PdfRenderManager.withPdfRenderer(tempPdf) { renderer ->
+            PdfRenderManager.withPdfRenderer(renderFile) { renderer ->
                 total = renderer.pageCount
                 ZipOutputStream(BufferedOutputStream(FileOutputStream(outputZipFile))).use { zos ->
                     val pngBuf = ByteArrayOutputStream()
@@ -979,7 +977,7 @@ object PdfDocumentProcessor {
             }
             return total
         } finally {
-            tempPdf.delete()
+            tempPdf?.delete()
         }
     }
 
