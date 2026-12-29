@@ -641,6 +641,26 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                             }
                                         )
                                         DropdownMenuItem(
+                                            text = { Text("Copy File Info") },
+                                            leadingIcon = { Icon(Icons.Filled.ContentCopy, null) },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                                if (cm != null) {
+                                                    val sizeStr = com.personal.pdfsuite.pdf.PdfFileNames.formatFileSize(viewModel.metadata.fileSizeBytes)
+                                                    val infoText = buildString {
+                                                        appendLine("File: ${viewModel.displayName}")
+                                                        appendLine("Pages: ${viewModel.pages.size} (current: ${viewModel.currentPageIndex + 1})")
+                                                        appendLine("Size: $sizeStr")
+                                                        appendLine("Encrypted: ${if (viewModel.wasEncrypted) "Yes" else "No"}")
+                                                        viewModel.sourceUri?.let { append("URI: $it") }
+                                                    }.trimEnd()
+                                                    cm.setPrimaryClip(ClipData.newPlainText("PDF File Info", infoText))
+                                                    viewModel.showMessage("Copied file info")
+                                                }
+                                            }
+                                        )
+                                        DropdownMenuItem(
                                             text = {
                                                 Text(if (viewModel.nightPaperMode) "Standard Paper Mode" else "Night Paper Mode")
                                             },
