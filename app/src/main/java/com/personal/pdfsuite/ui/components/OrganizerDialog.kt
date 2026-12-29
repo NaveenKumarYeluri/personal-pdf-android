@@ -215,9 +215,9 @@ fun OrganizerDialog(
                             }
                         }
                         TextButton(onClick = {
-                            selectedUids = if (selectedUids.size == items.size) emptySet() else items.map { it.uid }.toSet()
+                            selectedUids = if (items.isNotEmpty() && selectedUids.size == items.size) emptySet() else items.map { it.uid }.toSet()
                         }) {
-                            Text(if (selectedUids.size == items.size) "Deselect" else "Select All")
+                            Text(if (items.isNotEmpty() && selectedUids.size == items.size) "Deselect" else "Select All")
                         }
                     }
                 }
