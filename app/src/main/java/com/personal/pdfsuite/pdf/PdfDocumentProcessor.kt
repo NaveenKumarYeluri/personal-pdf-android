@@ -744,6 +744,47 @@ object PdfDocumentProcessor {
         return skipped
     }
 
+    fun exportGrayscalePdf(
+        sourceFile: File,
+        outputFile: File,
+        targetWidthPx: Int = 1600
+    ): Int {
+        val cm = android.graphics.ColorMatrix().apply { setSaturation(0f) }
+        val grayPaint = Paint().apply {
+            colorFilter = android.graphics.ColorMatrixColorFilter(cm)
+        }
+        PDDocument().use { dstDoc ->
+            var count = 0
+            PdfRenderManager.withPdfRenderer(sourceFile) { renderer ->
+                count = renderer.pageCount
+                for (idx in 0 until count) {
+                    val rendered = PdfRenderManager.renderPageFromRenderer(renderer, idx, targetWidthPx)
+                    val grayBmp = try {
+                        val copy = Bitmap.createBitmap(rendered.width, rendered.height, Bitmap.Config.ARGB_8888)
+                        Canvas(copy).drawBitmap(rendered, 0f, 0f, grayPaint)
+                        copy
+                    } finally {
+                        rendered.recycle()
+                    }
+                    try {
+                        val pageW = A4_WIDTH
+                        val pageH = (pageW * (grayBmp.height.toFloat() / grayBmp.width.coerceAtLeast(1))).coerceAtLeast(72f)
+                        val page = PDPage(PDRectangle(pageW, pageH))
+                        dstDoc.addPage(page)
+                        val img = com.tom_roush.pdfbox.pdmodel.graphics.image.JPEGFactory.createFromImage(dstDoc, grayBmp, 0.82f)
+                        PDPageContentStream(dstDoc, page).use { cs ->
+                            cs.drawImage(img, 0f, 0f, pageW, pageH)
+                        }
+                    } finally {
+                        grayBmp.recycle()
+                    }
+                }
+            }
+            dstDoc.save(outputFile)
+            return count
+        }
+    }
+
     fun exportContactSheetPdf(
         sourceFile: File,
         outputFile: File,

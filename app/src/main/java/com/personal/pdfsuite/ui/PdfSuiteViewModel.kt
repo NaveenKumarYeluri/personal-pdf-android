@@ -2394,6 +2394,34 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun exportGrayscalePdf() {
+        val currentFile = workingFile ?: return
+        if (pages.isEmpty()) return
+        viewModelScope.launch {
+            runBusy("Converting PDF to grayscale...") {
+                val burned = bakePendingIfNeeded(currentFile)
+                val outFile = File(workDir, "gray_${System.nanoTime()}.pdf")
+                val count = try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.exportGrayscalePdf(burned, outFile)
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
+                } finally {
+                    if (burned.absolutePath != currentFile.absolutePath) burned.delete()
+                }
+                clearPendingCreateDoc()
+                pendingSaveUpdatesCurrentDoc = false
+                pendingSaveFileForCreateDoc = outFile
+                pendingCreateDocMime = "application/pdf"
+                val base = PdfFileNames.stripPdfExtension(displayName, "document")
+                pendingCreateDocTitle = "${base}_grayscale.pdf"
+                showMessage("Prepared $count grayscale page${if (count == 1) "" else "s"} to save.")
+            }
+        }
+    }
+
     fun exportContactSheetPdf() {
         val currentFile = workingFile ?: return
         if (pages.isEmpty()) return

@@ -1213,6 +1213,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenOptimizePdf = { showOptimizePdfDialog = true },
                 onOpenImposition = { showImpositionDialog = true },
                 onExportContactSheet = { viewModel.exportContactSheetPdf() },
+                onExportGrayscalePdf = { viewModel.exportGrayscalePdf() },
                 onOpenMeasurements = { showMeasureDialog = true },
                 onOpenMirrorPages = { showMirrorPagesDialog = true },
                 onOpenRotateAll = { showRotateAllDialog = true },
@@ -1637,6 +1638,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Optimize / Compress PDF", "Downsample embedded images to shrink size") { showOptimizePdfDialog = true })
                     add(QuickCommandItem("Booklet & N-Up Export", "Export 2-Up, 4-Up, or folded booklet PDF") { showImpositionDialog = true })
                     add(QuickCommandItem("Contact Sheet PDF (3×4)", "Export labeled thumbnail overview grid PDF") { viewModel.exportContactSheetPdf() })
+                    add(QuickCommandItem("Export Grayscale PDF", "Save black-and-white PDF copy for printing") { viewModel.exportGrayscalePdf() })
                     add(QuickCommandItem("Measure Shapes (2D CSV)", "Calculate calibrated distances/areas and export CSV") { showMeasureDialog = true })
                     add(QuickCommandItem("Mirror / Flip Pages", "Flip pages horizontally or vertically") { showMirrorPagesDialog = true })
                     add(QuickCommandItem("Rotate Multiple Pages", "Rotate all, odd, or even pages by ±90° or 180°") { showRotateAllDialog = true })

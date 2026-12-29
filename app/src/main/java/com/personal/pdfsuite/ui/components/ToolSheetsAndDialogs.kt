@@ -534,6 +534,7 @@ fun ToolsHubBottomSheet(
     onOpenOptimizePdf: () -> Unit = {},
     onOpenImposition: () -> Unit = {},
     onExportContactSheet: () -> Unit = {},
+    onExportGrayscalePdf: () -> Unit = {},
     onOpenMeasurements: () -> Unit = {},
     onOpenMirrorPages: () -> Unit = {},
     onOpenRotateAll: () -> Unit = {},
@@ -697,6 +698,9 @@ fun ToolsHubBottomSheet(
             }
             ToolTile(Icons.Filled.GridView, "Contact Sheet PDF (3×4)", "Export labeled thumbnail grid sheets for quick overview") {
                 onDismiss(); onExportContactSheet()
+            }
+            ToolTile(Icons.Filled.Image, "Export Grayscale PDF", "Save a black-and-white copy for printing or archiving") {
+                onDismiss(); onExportGrayscalePdf()
             }
             ToolTile(Icons.Filled.HorizontalRule, "Measure Shapes (2D CSV)", "Calibrated distance, perimeter & area from drawn shapes") {
                 onDismiss(); onOpenMeasurements()
