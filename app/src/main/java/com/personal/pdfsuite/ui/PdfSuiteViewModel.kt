@@ -1883,6 +1883,18 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         extractPagesAsNewPdf(listOf(PageOperation(originalIndex = currentPageIndex)))
     }
 
+    fun extractParityPagesAsPdf(odd1Based: Boolean) {
+        if (pages.isEmpty()) return
+        val ops = pages.indices
+            .filter { ((it + 1) % 2 == 1) == odd1Based }
+            .map { PageOperation(originalIndex = it) }
+        if (ops.isEmpty()) {
+            showMessage(if (odd1Based) "No odd pages to extract." else "No even pages to extract.")
+            return
+        }
+        extractPagesAsNewPdf(ops)
+    }
+
     fun deletePagesByRange(rangeSpec: String) {
         if (pages.size <= 1) {
             showMessage("Cannot delete the last remaining page.")

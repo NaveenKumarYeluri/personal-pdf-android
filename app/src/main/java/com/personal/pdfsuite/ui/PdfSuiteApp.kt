@@ -1205,6 +1205,8 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenAttachments = { viewModel.inspectAttachments() },
                 onOpenCropPages = { showCropPagesDialog = true },
                 onOpenDeleteRange = { showDeleteRangeDialog = true },
+                onExtractOddPages = { viewModel.extractParityPagesAsPdf(odd1Based = true) },
+                onExtractEvenPages = { viewModel.extractParityPagesAsPdf(odd1Based = false) },
                 onOpenResizePages = { showResizePagesDialog = true },
                 onOpenOptimizePdf = { showOptimizePdfDialog = true },
                 onOpenImposition = { showImpositionDialog = true },
@@ -1613,6 +1615,8 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Crop Pages", "Trim margins or reset CropBox to MediaBox") { showCropPagesDialog = true })
                     if (viewModel.pages.size > 1) {
                         add(QuickCommandItem("Delete Pages by Range", "Batch delete specific pages or ranges") { showDeleteRangeDialog = true })
+                        add(QuickCommandItem("Extract Odd Pages", "Export pages 1, 3, 5... as a new PDF") { viewModel.extractParityPagesAsPdf(true) })
+                        add(QuickCommandItem("Extract Even Pages", "Export pages 2, 4, 6... as a new PDF") { viewModel.extractParityPagesAsPdf(false) })
                     }
                     add(QuickCommandItem("Resize / Scale Pages", "Normalize pages to A4, Letter, Legal or A5") { showResizePagesDialog = true })
                     add(QuickCommandItem("Optimize / Compress PDF", "Downsample embedded images to shrink size") { showOptimizePdfDialog = true })

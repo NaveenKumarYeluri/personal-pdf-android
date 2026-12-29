@@ -528,6 +528,8 @@ fun ToolsHubBottomSheet(
     onOpenAttachments: () -> Unit = {},
     onOpenCropPages: () -> Unit = {},
     onOpenDeleteRange: () -> Unit = {},
+    onExtractOddPages: () -> Unit = {},
+    onExtractEvenPages: () -> Unit = {},
     onOpenResizePages: () -> Unit = {},
     onOpenOptimizePdf: () -> Unit = {},
     onOpenImposition: () -> Unit = {},
@@ -674,6 +676,12 @@ fun ToolsHubBottomSheet(
             if (totalPages > 1) {
                 ToolTile(Icons.Filled.Delete, "Delete Pages by Range", "Remove multiple pages at once (e.g. 2-4, 7)") {
                     onDismiss(); onOpenDeleteRange()
+                }
+                ToolTile(Icons.Filled.FileDownload, "Extract Odd Pages", "Export pages 1, 3, 5... into a new PDF") {
+                    onDismiss(); onExtractOddPages()
+                }
+                ToolTile(Icons.Filled.FileDownload, "Extract Even Pages", "Export pages 2, 4, 6... into a new PDF") {
+                    onDismiss(); onExtractEvenPages()
                 }
             }
             ToolTile(Icons.Filled.GridView, "Resize / Scale Pages", "Normalize pages to A4, Letter, Legal or A5") {
