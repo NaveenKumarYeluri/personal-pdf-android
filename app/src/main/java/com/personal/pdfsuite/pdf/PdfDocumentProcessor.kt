@@ -1091,7 +1091,11 @@ object PdfDocumentProcessor {
                             scaled,
                             safeQuality
                         )
-                        resources.put(name, compressed)
+                        val oldLen = xObj.cosObject.length
+                        val newLen = compressed.cosObject.length
+                        if (oldLen <= 0L || newLen <= 0L || newLen < oldLen) {
+                            resources.put(name, compressed)
+                        }
                     } catch (_: Throwable) {
                         // Leave original image untouched on unsupported encodings
                     } finally {
