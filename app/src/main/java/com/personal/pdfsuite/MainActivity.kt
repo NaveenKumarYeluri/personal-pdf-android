@@ -67,6 +67,9 @@ class MainActivity : ComponentActivity() {
                     @Suppress("DEPRECATION")
                     intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM)
                 }
+                if (streamUris != null && streamUris.size > 1) {
+                    viewModel.showMessage("Opened first of ${streamUris.size} shared PDFs. Use Merge to combine them.")
+                }
                 streamUris?.firstOrNull() ?: clipUri
             }
             else -> null
