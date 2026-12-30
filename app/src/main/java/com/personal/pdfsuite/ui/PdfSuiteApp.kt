@@ -3222,8 +3222,10 @@ private fun AppNavigationDrawerContent(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
+                                val lockedCount = remember(items) { items.count { it.selectable?.locked == true } }
                                 Text(
-                                    "Pending Annotations (${items.size})",
+                                    if (lockedCount > 0) "Pending Annotations (${items.size} • $lockedCount locked)"
+                                    else "Pending Annotations (${items.size})",
                                     style = MaterialTheme.typography.labelLarge,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
