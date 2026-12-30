@@ -956,7 +956,10 @@ fun WatermarkDialog(
                 Slider(value = opacity, onValueChange = { opacity = it }, valueRange = 0.08f..0.9f)
                 Text("Font Size (${fontSize.toInt()} pt)", style = MaterialTheme.typography.labelMedium)
                 Slider(value = fontSize, onValueChange = { fontSize = it }, valueRange = 18f..96f)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState())
+                ) {
                     ColorSwatches.forEach { argb ->
                         Surface(
                             modifier = Modifier.size(28.dp).clickable { colorArgb = argb },
@@ -2124,7 +2127,10 @@ fun FloatingTextDialog(
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState())
+                ) {
                     listOf("Helvetica", "Times", "Courier").forEach { f ->
                         FilterChip(selected = fontFamily == f, onClick = { fontFamily = f }, label = { Text(f) })
                     }
@@ -2153,7 +2159,10 @@ fun FloatingTextDialog(
                 }
                 @Suppress("DEPRECATION")
                 Slider(value = fontSize.coerceIn(8f, 72f), onValueChange = { fontSize = it }, valueRange = 8f..72f)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState())
+                ) {
                     ColorSwatches.forEach { argb ->
                         Surface(
                             modifier = Modifier.size(26.dp).clickable { colorArgb = argb },
