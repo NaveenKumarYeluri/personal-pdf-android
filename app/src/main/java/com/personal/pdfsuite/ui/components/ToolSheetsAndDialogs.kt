@@ -4212,6 +4212,24 @@ fun AttachmentsDialog(
     onDeleteAttachment: (PdfAttachmentItem) -> Unit,
     onDismiss: () -> Unit
 ) {
+    var pendingDelete by remember { mutableStateOf<PdfAttachmentItem?>(null) }
+    val targetDelete = pendingDelete
+    if (targetDelete != null) {
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("Delete Attachment?") },
+            text = { Text("Remove \"${targetDelete.name}\" from this PDF?") },
+            confirmButton = {
+                Button(onClick = {
+                    pendingDelete = null
+                    onDeleteAttachment(targetDelete)
+                }) { Text("Delete") }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text("Cancel") }
+            }
+        )
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (attachments.isEmpty()) "Attachments" else "Attachments (${attachments.size})") },
@@ -4241,7 +4259,7 @@ fun AttachmentsDialog(
                                 IconButton(onClick = { onExportAttachment(item) }) {
                                     Icon(Icons.Filled.FileDownload, contentDescription = "Save attachment")
                                 }
-                                IconButton(onClick = { onDeleteAttachment(item) }) {
+                                IconButton(onClick = { pendingDelete = item }) {
                                     Icon(Icons.Filled.Delete, contentDescription = "Delete attachment")
                                 }
                             }
