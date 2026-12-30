@@ -822,8 +822,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             runBusy("Restoring settings backup...") {
                 val raw = withContext(Dispatchers.IO) {
                     appContext.contentResolver.openInputStream(uri)?.use { input ->
-                        val bytes = input.readBytes()
-                        require(bytes.size <= 1_048_576) { "Settings file is too large." }
+                        val bytes = readBoundedBytes(input, 1_048_576, "Settings file is too large.")
                         String(bytes, Charsets.UTF_8)
                     } ?: throw IllegalStateException("Unable to read selected settings file.")
                 }
@@ -2372,8 +2371,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             runBusy("Importing form data JSON...") {
                 val raw = withContext(Dispatchers.IO) {
                     appContext.contentResolver.openInputStream(uri)?.use { input ->
-                        val bytes = input.readBytes()
-                        require(bytes.size <= 2_097_152) { "Form data file is too large." }
+                        val bytes = readBoundedBytes(input, 2_097_152, "Form data file is too large.")
                         String(bytes, Charsets.UTF_8)
                     } ?: throw IllegalStateException("Unable to read selected form data file.")
                 }
@@ -2839,10 +2837,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             runBusy("Signing PDF digitally...") {
                 val pfxBytes = withContext(Dispatchers.IO) {
                     appContext.contentResolver.openInputStream(pfxUri)?.use { input ->
-                        val maxBytes = 2 * 1024 * 1024
-                        val bytes = input.readBytes()
-                        require(bytes.size <= maxBytes) { "Certificate file exceeds 2 MB limit." }
-                        bytes
+                        readBoundedBytes(input, 2 * 1024 * 1024, "Certificate file exceeds 2 MB limit.")
                     } ?: throw IllegalStateException("Unable to read selected certificate file.")
                 }
                 val burned = bakePendingIfNeeded(currentFile)
@@ -3551,6 +3546,24 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         } finally {
             isBusy = false
         }
+    }
+
+    private fun readBoundedBytes(
+        input: java.io.InputStream,
+        maxBytes: Int,
+        errorMessage: String
+    ): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(16 * 1024)
+        var total = 0
+        while (true) {
+            val read = input.read(buf)
+            if (read < 0) break
+            total += read
+            require(total <= maxBytes) { errorMessage }
+            out.write(buf, 0, read)
+        }
+        return out.toByteArray()
     }
 
     fun resolveDisplayName(uri: Uri): String? {
