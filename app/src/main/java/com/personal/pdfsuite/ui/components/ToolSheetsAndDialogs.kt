@@ -2292,6 +2292,18 @@ fun StickyNoteDialog(
                         onValueChange = { draftReply = it },
                         placeholder = { Text("Add reply...") },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(
+                            onDone = {
+                                if (draftReply.isNotBlank()) {
+                                    replies = replies + NoteReply(
+                                        author = author.trim().ifEmpty { "Personal PDF Suite" },
+                                        text = draftReply.trim()
+                                    )
+                                    draftReply = ""
+                                }
+                            }
+                        ),
                         modifier = Modifier.weight(1f)
                     )
                     TextButton(
