@@ -1530,6 +1530,28 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun copySelectedOverlayToNextPage() {
+        val id = selectedOverlayId ?: return
+        val current = findOverlayById(id) ?: return
+        val nextPage = current.pageIndex + 1
+        if (nextPage !in pages.indices) {
+            showMessage("Already on the last page.")
+            return
+        }
+        val newId = newItemId()
+        val next = when (current) {
+            is ShapeAnnotationItem -> annotations.copy(shapes = annotations.shapes + current.copy(id = newId, pageIndex = nextPage, locked = false))
+            is StickyNoteItem -> annotations.copy(notes = annotations.notes + current.copy(id = newId, pageIndex = nextPage, locked = false))
+            is FloatingTextItem -> annotations.copy(textBoxes = annotations.textBoxes + current.copy(id = newId, pageIndex = nextPage, locked = false))
+            is StampOverlayItem -> annotations.copy(stamps = annotations.stamps + current.copy(id = newId, pageIndex = nextPage, locked = false))
+            is MaskBoxItem -> annotations.copy(masks = annotations.masks + current.copy(id = newId, pageIndex = nextPage, locked = false))
+        }
+        pushState(next)
+        selectedOverlayId = newId
+        jumpToPage(nextPage)
+        showMessage("Copied item to page ${nextPage + 1}")
+    }
+
     fun deleteAnnotationById(id: String) {
         val target = findOverlayById(id)
         if (target?.locked == true) {

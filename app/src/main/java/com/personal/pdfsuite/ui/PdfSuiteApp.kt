@@ -916,6 +916,8 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                         onRotate90 = { viewModel.rotateSelectedOverlay(90f) },
                                         onResetRotation = { viewModel.resetSelectedStampRotation() },
                                         onDuplicate = { viewModel.duplicateSelectedOverlay() },
+                                        canCopyToNextPage = selectedOverlay.pageIndex < viewModel.pages.lastIndex,
+                                        onCopyToNextPage = { viewModel.copySelectedOverlayToNextPage() },
                                         onOpenProperties = { showOverlayProperties = true },
                                         onToggleLock = { viewModel.toggleLockSelectedOverlay() },
                                         onDelete = { viewModel.deleteSelectedOverlay() },
@@ -2596,6 +2598,8 @@ private fun SelectedOverlayBar(
     onRotate90: () -> Unit,
     onResetRotation: () -> Unit = {},
     onDuplicate: () -> Unit,
+    canCopyToNextPage: Boolean = false,
+    onCopyToNextPage: () -> Unit = {},
     onOpenProperties: () -> Unit,
     onToggleLock: () -> Unit,
     onDelete: () -> Unit,
@@ -2678,6 +2682,12 @@ private fun SelectedOverlayBar(
                 label = { Text("Duplicate") },
                 leadingIcon = { Icon(Icons.Filled.ContentCopy, null, Modifier.size(16.dp)) }
             )
+            if (canCopyToNextPage) {
+                AssistChip(
+                    onClick = onCopyToNextPage,
+                    label = { Text("Next Page") }
+                )
+            }
             AssistChip(
                 onClick = onOpenProperties,
                 label = { Text("Props") },
