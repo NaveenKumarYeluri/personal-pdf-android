@@ -2373,6 +2373,27 @@ fun ExtractTextDialog(
     val stats = remember(extractedText) {
         com.personal.pdfsuite.model.DocumentTextStats.fromPageTexts(listOf(extractedText))
     }
+    var showTopWords by remember { mutableStateOf(false) }
+    val topWords = remember(extractedText) {
+        if (extractedText.isBlank()) emptyList()
+        else {
+            val stop = setOf(
+                "the", "and", "for", "that", "with", "this", "from", "are", "was", "were",
+                "have", "has", "had", "not", "but", "you", "your", "can", "will", "page",
+                "into", "its", "all", "one", "two", "may", "pdf", "also", "been", "more"
+            )
+            Regex("""[A-Za-z]{3,}""")
+                .findAll(extractedText.lowercase())
+                .map { it.value }
+                .filter { it !in stop }
+                .groupingBy { it }
+                .eachCount()
+                .entries
+                .sortedByDescending { it.value }
+                .take(10)
+                .map { it.key to it.value }
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -2382,12 +2403,36 @@ fun ExtractTextDialog(
                 if (extractedText.isNotBlank()) {
                     val lineCount = remember(extractedText) { extractedText.lines().size }
                     val readPart = if (stats.estimatedReadingMinutes > 0) " • ~${stats.estimatedReadingMinutes} min read" else ""
-                    Text(
-                        text = "${stats.wordCount} words • ${stats.charCount} chars • $lineCount lines$readPart",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 6.dp)
-                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = "${stats.wordCount} words • ${stats.charCount} chars • $lineCount lines$readPart",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (topWords.isNotEmpty()) {
+                            TextButton(onClick = { showTopWords = !showTopWords }) {
+                                Text(if (showTopWords) "Hide Words" else "Top Words", maxLines = 1, softWrap = false)
+                            }
+                        }
+                    }
+                    if (showTopWords && topWords.isNotEmpty()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
+                                .padding(bottom = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            topWords.forEach { (word, count) ->
+                                AssistChip(onClick = {}, label = { Text("$word ($count)") })
+                            }
+                        }
+                    }
                 }
                 Surface(
                     shape = RoundedCornerShape(10.dp),
