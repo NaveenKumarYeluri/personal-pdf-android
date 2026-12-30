@@ -3070,6 +3070,42 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun saveExtractedTextAsMarkdown() {
+        if (pageTexts.isEmpty()) {
+            showMessage("No extracted text available.")
+            return
+        }
+        viewModelScope.launch {
+            runBusy("Preparing Markdown file...") {
+                val mdFile = File(workDir, "extracted_${System.nanoTime()}.md")
+                val base = PdfFileNames.stripPdfExtension(displayName, "document")
+                try {
+                    val md = buildString {
+                        appendLine("# $base")
+                        appendLine()
+                        for (page in pageTexts) {
+                            appendLine("## Page ${page.pageIndex + 1}")
+                            appendLine()
+                            appendLine(page.plainText.ifBlank { "_(No selectable text)_" })
+                            appendLine()
+                        }
+                    }
+                    withContext(Dispatchers.IO) {
+                        mdFile.writeText(md, Charsets.UTF_8)
+                    }
+                } catch (t: Throwable) {
+                    mdFile.delete()
+                    throw t
+                }
+                clearPendingCreateDoc()
+                pendingSaveUpdatesCurrentDoc = false
+                pendingSaveFileForCreateDoc = mdFile
+                pendingCreateDocMime = "text/markdown"
+                pendingCreateDocTitle = "${base}_text.md"
+            }
+        }
+    }
+
     fun shareExtractedText(activityContext: Context, text: String) {
         viewModelScope.launch {
             val base = PdfFileNames.stripPdfExtension(displayName, "document")

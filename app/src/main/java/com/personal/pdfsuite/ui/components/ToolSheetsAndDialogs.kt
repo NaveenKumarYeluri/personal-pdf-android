@@ -2365,6 +2365,7 @@ fun CustomStampDialog(
 fun ExtractTextDialog(
     extractedText: String,
     onSaveTxt: (String) -> Unit,
+    onSaveMarkdown: (() -> Unit)? = null,
     onShareTxt: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -2471,6 +2472,18 @@ fun ExtractTextDialog(
                         Icon(Icons.Filled.Share, null, Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("Share")
+                    }
+                }
+                if (onSaveMarkdown != null) {
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedButton(
+                        enabled = extractedText.isNotBlank(),
+                        onClick = onSaveMarkdown,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Filled.Save, null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Export Markdown (.md)")
                     }
                 }
             }

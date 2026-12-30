@@ -1760,6 +1760,10 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     viewModel.extractedTextPreview = null
                     viewModel.saveExtractedTextAsTxt(it)
                 },
+                onSaveMarkdown = {
+                    viewModel.extractedTextPreview = null
+                    viewModel.saveExtractedTextAsMarkdown()
+                },
                 onShareTxt = { viewModel.shareExtractedText(context, it) },
                 onDismiss = { viewModel.extractedTextPreview = null }
             )
