@@ -2345,7 +2345,7 @@ object PdfDocumentProcessor {
         maxWidthPt: Float
     ): List<String> {
         val out = mutableListOf<String>()
-        for (rawPara in text.split('\n')) {
+        for (rawPara in text.replace("\r\n", "\n").replace('\r', '\n').split('\n')) {
             val words = rawPara.split(Regex("""\s+""")).filter { it.isNotEmpty() }
             if (words.isEmpty()) {
                 out += ""
