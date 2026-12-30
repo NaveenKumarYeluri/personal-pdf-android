@@ -1066,7 +1066,11 @@ fun BatesDialog(
     var fontSize by remember { mutableStateOf("10") }
     var position by remember { mutableStateOf(BatesPosition.BOTTOM_CENTER) }
 
-    val safeStart = startNumber.toIntOrNull()?.coerceAtLeast(1) ?: 1
+    val parsedStart = startNumber.toIntOrNull()
+    val startValid = parsedStart != null && parsedStart >= 1
+    val parsedFont = fontSize.toIntOrNull()
+    val fontValid = parsedFont != null && parsedFont in 7..36
+    val safeStart = parsedStart?.coerceAtLeast(1) ?: 1
     val safeLast = safeStart + (totalPages.coerceAtLeast(1) - 1)
     val safeFmt = format.ifBlank { "Page {page} of {total}" }
     val cleanPrefix = prefix.trim()
@@ -1118,13 +1122,19 @@ fun BatesDialog(
                         value = startNumber,
                         onValueChange = { startNumber = it.filter(Char::isDigit) },
                         label = { Text("Start #") },
+                        singleLine = true,
+                        isError = !startValid,
+                        supportingText = if (!startValid) ({ Text(">= 1") }) else null,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f)
                     )
                     OutlinedTextField(
                         value = fontSize,
                         onValueChange = { fontSize = it.filter(Char::isDigit) },
-                        label = { Text("Font pt") },
+                        label = { Text("Font pt (7–36)") },
+                        singleLine = true,
+                        isError = !fontValid,
+                        supportingText = if (!fontValid) ({ Text("7–36 pt") }) else null,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         modifier = Modifier.weight(1f)
                     )
@@ -1143,17 +1153,20 @@ fun BatesDialog(
             }
         },
         confirmButton = {
-            Button(onClick = {
-                onApply(
-                    BatesConfig(
-                        format = safeFmt,
-                        position = position,
-                        startNumber = startNumber.toIntOrNull()?.coerceAtLeast(1) ?: 1,
-                        prefix = cleanPrefix,
-                        fontSizePt = fontSize.toIntOrNull()?.coerceIn(7, 36) ?: 10
+            Button(
+                enabled = startValid && fontValid,
+                onClick = {
+                    onApply(
+                        BatesConfig(
+                            format = safeFmt,
+                            position = position,
+                            startNumber = safeStart,
+                            prefix = cleanPrefix,
+                            fontSizePt = parsedFont?.coerceIn(7, 36) ?: 10
+                        )
                     )
-                )
-            }) { Text("Apply") }
+                }
+            ) { Text("Apply") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
     )
