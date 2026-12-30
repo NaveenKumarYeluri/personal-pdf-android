@@ -1623,7 +1623,9 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 viewModel.isDirty,
                 viewModel.sourceUri,
                 viewModel.pageLinks.size,
-                viewModel.formFields.size
+                viewModel.formFields.size,
+                viewModel.outline.size,
+                viewModel.customBookmarks.size
             ) {
                 buildList {
                     add(QuickCommandItem("Search Text", "Find words or phrases in the document") { viewModel.toggleSearch() })
@@ -1706,6 +1708,15 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                         add(QuickCommandItem("Remove Blank Pages", "Detect and remove empty pages automatically") { viewModel.removeBlankPages() })
                     }
                     add(QuickCommandItem("Document Statistics", "Pages, sizes, words, links, forms & annotations") { showDocStatsDialog = true })
+                    if (viewModel.customBookmarks.isNotEmpty() || viewModel.outline.isNotEmpty()) {
+                        val allToc = (viewModel.outline + viewModel.customBookmarks).sortedBy { it.pageIndex }
+                        val firstToc = allToc.first()
+                        val lastToc = allToc.last()
+                        add(QuickCommandItem("Jump to First Bookmark", "${firstToc.title} (p. ${firstToc.pageIndex + 1})") { viewModel.jumpToPage(firstToc.pageIndex) })
+                        if (lastToc.pageIndex != firstToc.pageIndex) {
+                            add(QuickCommandItem("Jump to Last Bookmark", "${lastToc.title} (p. ${lastToc.pageIndex + 1})") { viewModel.jumpToPage(lastToc.pageIndex) })
+                        }
+                    }
                     add(QuickCommandItem("Save As...", "Save a copy via Storage Access Framework") { viewModel.prepareSaveAsPrompt() })
                     add(QuickCommandItem("Share PDF", "Send document via Android Share sheet") { viewModel.shareCurrentDocument(context) })
                     if (viewModel.sourceUri != null) {
