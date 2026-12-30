@@ -177,6 +177,7 @@ import com.personal.pdfsuite.ui.components.ConfirmRedactionDialog
 import com.personal.pdfsuite.ui.components.CropPagesDialog
 import com.personal.pdfsuite.ui.components.CustomStampDialog
 import com.personal.pdfsuite.ui.components.DeletePagesRangeDialog
+import com.personal.pdfsuite.ui.components.ExportRangeDialog
 import com.personal.pdfsuite.ui.components.DigitalSignaturesDialog
 import com.personal.pdfsuite.ui.components.DocumentLinksDialog
 import com.personal.pdfsuite.ui.components.ExtractTextDialog
@@ -252,6 +253,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showFindReplaceDialog by remember { mutableStateOf(false) }
     var showCropPagesDialog by remember { mutableStateOf(false) }
     var showDeleteRangeDialog by remember { mutableStateOf(false) }
+    var showExportRangeDialog by remember { mutableStateOf(false) }
     var showResizePagesDialog by remember { mutableStateOf(false) }
     var showOptimizePdfDialog by remember { mutableStateOf(false) }
     var showImpositionDialog by remember { mutableStateOf(false) }
@@ -1666,6 +1668,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Crop Pages", "Trim margins or reset CropBox to MediaBox") { showCropPagesDialog = true })
                     if (viewModel.pages.size > 1) {
                         add(QuickCommandItem("Delete Pages by Range", "Batch delete specific pages or ranges") { showDeleteRangeDialog = true })
+                        add(QuickCommandItem("Export Page Range as PDF", "Save selected pages (e.g. 1-3, 5) as one PDF") { showExportRangeDialog = true })
                         add(QuickCommandItem("Extract Odd Pages", "Export pages 1, 3, 5... as a new PDF") { viewModel.extractParityPagesAsPdf(true) })
                         add(QuickCommandItem("Extract Even Pages", "Export pages 2, 4, 6... as a new PDF") { viewModel.extractParityPagesAsPdf(false) })
                     }
@@ -1835,6 +1838,16 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     viewModel.deletePagesByRange(spec)
                 },
                 onDismiss = { showDeleteRangeDialog = false }
+            )
+        }
+        if (showExportRangeDialog) {
+            ExportRangeDialog(
+                totalPages = viewModel.pages.size.coerceAtLeast(1),
+                onExportRange = { spec ->
+                    showExportRangeDialog = false
+                    viewModel.exportPageRangeAsPdf(spec)
+                },
+                onDismiss = { showExportRangeDialog = false }
             )
         }
 

@@ -1929,6 +1929,24 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         extractPagesAsNewPdf(ops)
     }
 
+    fun exportPageRangeAsPdf(rangeSpec: String) {
+        if (pages.isEmpty()) return
+        val ranges = try {
+            PdfCoordinateMapper.parsePageRanges(rangeSpec, pages.size)
+        } catch (e: IllegalArgumentException) {
+            showMessage(e.message ?: "Invalid page range.")
+            return
+        }
+        val selectedIndices = linkedSetOf<Int>()
+        for (r in ranges) for (p in r) selectedIndices += (p - 1)
+        if (selectedIndices.isEmpty()) {
+            showMessage("No pages selected.")
+            return
+        }
+        val ops = selectedIndices.map { PageOperation(originalIndex = it) }
+        extractPagesAsNewPdf(ops)
+    }
+
     fun deletePagesByRange(rangeSpec: String) {
         if (pages.size <= 1) {
             showMessage("Cannot delete the last remaining page.")

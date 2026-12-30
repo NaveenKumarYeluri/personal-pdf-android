@@ -2663,6 +2663,65 @@ fun ConfirmRedactionDialog(
 }
 
 @Composable
+fun ExportRangeDialog(
+    totalPages: Int,
+    onExportRange: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    var rangeText by remember { mutableStateOf("1-${minOf(totalPages, 2)}") }
+    val previewResult = remember(rangeText, totalPages) {
+        if (rangeText.isBlank()) null
+        else try {
+            val ranges = PdfCoordinateMapper.parsePageRanges(rangeText, totalPages)
+            val set = LinkedHashSet<Int>()
+            for (r in ranges) for (p in r) set += p
+            Result.success(set.size)
+        } catch (e: IllegalArgumentException) {
+            Result.failure(e)
+        }
+    }
+    val exportCount = previewResult?.getOrNull() ?: 0
+    val errMsg = previewResult?.exceptionOrNull()?.message
+    val canExport = exportCount >= 1
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Export Page Range as PDF") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    "Enter 1-based pages or ranges to extract into one PDF ($totalPages pages total):",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                OutlinedTextField(
+                    value = rangeText,
+                    onValueChange = { rangeText = it },
+                    label = { Text("Page range") },
+                    placeholder = { Text("e.g. 1-3, 5") },
+                    singleLine = true,
+                    isError = errMsg != null,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { if (canExport) onExportRange(rangeText) }),
+                    supportingText = {
+                        Text(
+                            errMsg ?: if (exportCount > 0) "Exports $exportCount page${if (exportCount == 1) "" else "s"} to a new PDF"
+                            else "Use commas and hyphens"
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        },
+        confirmButton = {
+            Button(enabled = canExport, onClick = { onExportRange(rangeText) }) { Text("Export") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+
+@Composable
 fun DeletePagesRangeDialog(
     totalPages: Int,
     onDeleteRange: (String) -> Unit,
