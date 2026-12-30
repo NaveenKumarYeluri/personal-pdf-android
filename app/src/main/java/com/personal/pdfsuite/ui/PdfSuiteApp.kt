@@ -2360,6 +2360,8 @@ private fun SearchTopPanel(
     onClose: () -> Unit
 ) {
     var showMatches by remember(query) { mutableStateOf(false) }
+    var copiedMatches by remember(query, matches) { mutableStateOf(false) }
+    val context = LocalContext.current
 
     Surface(tonalElevation = 4.dp, modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
@@ -2406,6 +2408,20 @@ private fun SearchTopPanel(
                         selected = showMatches,
                         onClick = { showMatches = !showMatches },
                         label = { Text("Matches (${matches.size})") }
+                    )
+                    FilterChip(
+                        selected = copiedMatches,
+                        onClick = {
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                            if (cm != null) {
+                                val text = matches.joinToString("\n") { m ->
+                                    "P.${m.pageIndex + 1}: ${m.snippet.ifBlank { query }}"
+                                }
+                                cm.setPrimaryClip(ClipData.newPlainText("Search Results", text))
+                                copiedMatches = true
+                            }
+                        },
+                        label = { Text(if (copiedMatches) "Copied" else "Copy Hits") }
                     )
                 } else if (query.isNotBlank()) {
                     Text(
