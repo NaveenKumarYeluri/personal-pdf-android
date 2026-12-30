@@ -66,6 +66,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.personal.pdfsuite.model.PageInfo
 import com.personal.pdfsuite.model.PageOperation
 import com.personal.pdfsuite.model.newItemId
 
@@ -78,6 +79,7 @@ private data class OrganizerCardItem(
 @Composable
 fun OrganizerDialog(
     pageCount: Int,
+    pageInfos: List<PageInfo> = emptyList(),
     renderThumbnail: suspend (Int) -> Bitmap?,
     onApply: (List<PageOperation>) -> Unit,
     onExtractSelected: (List<PageOperation>) -> Unit,
@@ -168,6 +170,21 @@ fun OrganizerDialog(
         selectedUids = items.mapIndexedNotNull { idx, item ->
             val isOddPage = (idx + 1) % 2 == 1
             if (isOddPage == odd1Based) item.uid else null
+        }.toSet()
+    }
+
+    fun selectByOrientation(landscape: Boolean) {
+        if (pageInfos.isEmpty()) return
+        selectedUids = items.mapNotNull { item ->
+            val origIdx = item.op.originalIndex
+            val info = if (origIdx != null) pageInfos.getOrNull(origIdx) else null
+            val rawW = info?.visualWidthPt ?: 595.28f
+            val rawH = info?.visualHeightPt ?: 841.89f
+            val delta = ((item.op.rotationDelta % 360) + 360) % 360
+            val visW = if (delta == 90 || delta == 270) rawH else rawW
+            val visH = if (delta == 90 || delta == 270) rawW else rawH
+            val isLand = visW > visH
+            if (isLand == landscape) item.uid else null
         }.toSet()
     }
 
@@ -316,6 +333,16 @@ fun OrganizerDialog(
                             enabled = items.isNotEmpty(),
                             label = { Text("Invert") }
                         )
+                        if (pageInfos.isNotEmpty()) {
+                            AssistChip(
+                                onClick = { selectByOrientation(landscape = true) },
+                                label = { Text("Landscape") }
+                            )
+                            AssistChip(
+                                onClick = { selectByOrientation(landscape = false) },
+                                label = { Text("Portrait") }
+                            )
+                        }
                         AssistChip(
                             onClick = {
                                 val selOps = selectedIndices().map { items[it].op }

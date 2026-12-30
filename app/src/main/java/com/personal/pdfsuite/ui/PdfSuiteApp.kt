@@ -1279,6 +1279,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
         if (showOrganizer) {
             OrganizerDialog(
                 pageCount = viewModel.pages.size,
+                pageInfos = viewModel.pages,
                 renderThumbnail = { viewModel.renderThumbnailBitmap(it) },
                 onApply = { ops ->
                     showOrganizer = false
