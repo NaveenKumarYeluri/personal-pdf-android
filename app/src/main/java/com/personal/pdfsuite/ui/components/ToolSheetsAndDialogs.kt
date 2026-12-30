@@ -2682,12 +2682,13 @@ fun PageJumpDialog(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween
                         ) {
-                            TextButton(onClick = { onJump(0) }) { Text("First (1)") }
-                            TextButton(onClick = {
-                                val mid = (totalPages + 1) / 2
-                                onJump(mid - 1)
-                            }) { Text("Mid (${(totalPages + 1) / 2})") }
-                            TextButton(onClick = { onJump(totalPages - 1) }) { Text("Last ($totalPages)") }
+                            TextButton(enabled = currentPage1Based > 1, onClick = { onJump(0) }) { Text("First (1)") }
+                            val mid = (totalPages + 1) / 2
+                            TextButton(
+                                enabled = currentPage1Based != mid,
+                                onClick = { onJump(mid - 1) }
+                            ) { Text("Mid ($mid)") }
+                            TextButton(enabled = currentPage1Based < totalPages, onClick = { onJump(totalPages - 1) }) { Text("Last ($totalPages)") }
                         }
                     }
                     Spacer(Modifier.height(4.dp))
