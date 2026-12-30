@@ -40,4 +40,9 @@ class LigatureHealerTest {
         // heal() strips \u007F (DEL), toWinAnsiSafe() drops \u00AD and maps C1 controls \u0081/\u009F to spaces.
         assertEquals("softhyphen  end", LigatureHealer.toWinAnsiSafe(input))
     }
+
+    @Test
+    fun toWinAnsiSafe_normalizesNonBreakingSpaceAndEllipsis() {
+        assertEquals("hello world...", LigatureHealer.toWinAnsiSafe("hello\u00A0world\u2026"))
+    }
 }

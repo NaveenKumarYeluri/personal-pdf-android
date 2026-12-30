@@ -82,4 +82,31 @@ class PdfTextSearchTest {
         assertTrue(matches.single().snippet.startsWith("..."))
         assertTrue(matches.single().snippet.endsWith("..."))
     }
+
+    @Test
+    fun searchPages_collapsesRepeatedWhitespaceAndNbspInSnippet() {
+        val pages = listOf(
+            ExtractedPageText(
+                pageIndex = 0,
+                plainText = "First\u00A0\u00A0   second\r\n\tMATCH   third",
+                words = emptyList()
+            )
+        )
+        val matches = PdfTextSearch.searchPages(pages, "MATCH")
+        assertEquals(1, matches.size)
+        assertEquals("First second MATCH third", matches.single().snippet)
+    }
+
+    @Test
+    fun searchRegexPages_findsEmailMatchesAcrossWordBoxes() {
+        val words = listOf(
+            TextWordBox("Contact", NormRect(0.10f, 0.10f, 0.25f, 0.13f)),
+            TextWordBox("dev@example.com", NormRect(0.26f, 0.10f, 0.55f, 0.13f)),
+            TextWordBox("now.", NormRect(0.56f, 0.10f, 0.65f, 0.13f))
+        )
+        val pages = listOf(ExtractedPageText(0, "Contact dev@example.com now.", words))
+        val matches = PdfTextSearch.searchRegexPages(pages, Regex("""[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"""))
+        assertEquals(1, matches.size)
+        assertEquals(1, matches.single().rects.size)
+    }
 }
