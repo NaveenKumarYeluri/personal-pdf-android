@@ -1208,10 +1208,17 @@ object PdfDocumentProcessor {
                 if (config.resetToMediaBox) {
                     page.cropBox = PDRectangle(media.lowerLeftX, media.lowerLeftY, media.width, media.height)
                 } else {
-                    val left = config.leftPt.coerceAtLeast(0f)
-                    val right = config.rightPt.coerceAtLeast(0f)
-                    val bottom = config.bottomPt.coerceAtLeast(0f)
-                    val top = config.topPt.coerceAtLeast(0f)
+                    val vLeft = config.leftPt.coerceAtLeast(0f)
+                    val vRight = config.rightPt.coerceAtLeast(0f)
+                    val vBottom = config.bottomPt.coerceAtLeast(0f)
+                    val vTop = config.topPt.coerceAtLeast(0f)
+                    val rot = ((page.rotation % 360) + 360) % 360
+                    val (left, right, bottom, top) = when (rot) {
+                        90 -> listOf(vTop, vBottom, vLeft, vRight)
+                        180 -> listOf(vRight, vLeft, vTop, vBottom)
+                        270 -> listOf(vBottom, vTop, vRight, vLeft)
+                        else -> listOf(vLeft, vRight, vBottom, vTop)
+                    }
                     val newW = (media.width - left - right).coerceAtLeast(36f)
                     val newH = (media.height - bottom - top).coerceAtLeast(36f)
                     val llx = (media.lowerLeftX + left).coerceAtMost(media.upperRightX - newW)
