@@ -2634,7 +2634,10 @@ fun ZoomPresetsDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onSelectZoom(zoom) }) { Text("Apply") }
+            Button(
+                enabled = kotlin.math.abs(zoom - currentZoom.coerceIn(0.6f, 3.5f)) >= 0.005f,
+                onClick = { onSelectZoom(zoom) }
+            ) { Text("Apply") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }
