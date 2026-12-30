@@ -2936,6 +2936,13 @@ private fun AppNavigationDrawerContent(
                                     enabled = viewModel.currentPageIndex > 0,
                                     onClick = { onJumpToPage(0) }
                                 ) { Text("First (1)") }
+                                if (viewModel.pages.size > 6) {
+                                    val midIdx = (viewModel.pages.size - 1) / 2
+                                    TextButton(
+                                        enabled = viewModel.currentPageIndex != midIdx,
+                                        onClick = { onJumpToPage(midIdx) }
+                                    ) { Text("Mid (${midIdx + 1})") }
+                                }
                                 TextButton(
                                     enabled = viewModel.currentPageIndex < viewModel.pages.lastIndex,
                                     onClick = { onJumpToPage(viewModel.pages.lastIndex) }
