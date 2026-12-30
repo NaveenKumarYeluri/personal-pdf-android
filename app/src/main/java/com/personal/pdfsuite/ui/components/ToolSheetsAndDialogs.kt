@@ -2320,7 +2320,14 @@ fun StickyNoteDialog(
             }
         },
         confirmButton = {
-            Button(enabled = text.isNotBlank(), onClick = {
+            val isUnchangedExisting = initial.text.isNotEmpty() &&
+                draftReply.isBlank() &&
+                text.trim() == initial.text &&
+                author.trim() == initial.author &&
+                colorArgb == initial.colorArgb &&
+                reviewStatus == initial.reviewStatus &&
+                replies == initial.replies
+            Button(enabled = text.isNotBlank() && !isUnchangedExisting, onClick = {
                 val finalReplies = if (draftReply.isNotBlank()) {
                     replies + NoteReply(
                         author = author.trim().ifEmpty { "Personal PDF Suite" },
