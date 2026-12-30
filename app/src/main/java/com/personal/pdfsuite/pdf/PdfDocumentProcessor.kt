@@ -2158,8 +2158,9 @@ object PdfDocumentProcessor {
                 val dx = p2.x - p1.x
                 val dy = p2.y - p1.y
                 if (dx * dx + dy * dy >= 1f) {
+                    val segLen = kotlin.math.hypot(dx.toDouble(), dy.toDouble())
                     val angle = atan2(dy.toDouble(), dx.toDouble())
-                    val headLen = max(10.0, shape.strokeWidthPt * 3.8)
+                    val headLen = minOf(max(10.0, shape.strokeWidthPt * 3.8), segLen * 0.65)
                     val wingAngle = Math.toRadians(28.0)
                     val xA = (p2.x - headLen * cos(angle - wingAngle)).toFloat()
                     val yA = (p2.y - headLen * sin(angle - wingAngle)).toFloat()
