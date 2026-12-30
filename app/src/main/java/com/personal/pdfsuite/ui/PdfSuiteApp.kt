@@ -2380,7 +2380,7 @@ private fun SearchTopPanel(
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = if (matchCount == 0) "0/0" else "${matchIndex + 1}/$matchCount",
+                    text = if (matchCount == 0) "0/0" else "${matchIndex.coerceIn(0, matchCount - 1) + 1}/$matchCount",
                     style = MaterialTheme.typography.labelMedium
                 )
                 IconButton(onClick = onPrev, enabled = matchCount > 0) {
@@ -2728,7 +2728,11 @@ private fun FloatingPageZoomPill(
                     .height(18.dp)
                     .background(MaterialTheme.colorScheme.outlineVariant)
             )
-            IconButton(onClick = onZoomOut, modifier = Modifier.size(32.dp)) {
+            IconButton(
+                onClick = onZoomOut,
+                enabled = zoomScale > 0.601f,
+                modifier = Modifier.size(32.dp)
+            ) {
                 Icon(Icons.Filled.ZoomOut, "Zoom out", Modifier.size(18.dp))
             }
             val zoomPct = kotlin.math.round(zoomScale * 100f).toInt().coerceAtLeast(10)
@@ -2741,7 +2745,11 @@ private fun FloatingPageZoomPill(
                     .clickable(onClick = onZoomReset)
                     .padding(horizontal = 4.dp, vertical = 4.dp)
             )
-            IconButton(onClick = onZoomIn, modifier = Modifier.size(32.dp)) {
+            IconButton(
+                onClick = onZoomIn,
+                enabled = zoomScale < 3.499f,
+                modifier = Modifier.size(32.dp)
+            ) {
                 Icon(Icons.Filled.ZoomIn, "Zoom in", Modifier.size(18.dp))
             }
             IconButton(onClick = onEnterFullscreen, modifier = Modifier.size(32.dp)) {
