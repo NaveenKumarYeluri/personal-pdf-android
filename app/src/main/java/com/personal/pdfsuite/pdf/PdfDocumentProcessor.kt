@@ -2293,7 +2293,19 @@ object PdfDocumentProcessor {
         val pt = PdfCoordinateMapper.normToPdfPoint(note.x, note.y, bounds)
         val (r, g, b) = argbToFloats(note.colorArgb)
         val annot = PDAnnotationText().apply {
-            contents = note.text
+            contents = if (note.replies.isEmpty()) {
+                note.text
+            } else {
+                buildString {
+                    if (note.text.isNotBlank()) appendLine(note.text.trimEnd())
+                    appendLine()
+                    appendLine("[Replies]")
+                    for (reply in note.replies) {
+                        val who = reply.author.trim().ifEmpty { "Reply" }
+                        appendLine("- $who: ${reply.text.trim()}")
+                    }
+                }.trimEnd()
+            }
             titlePopup = note.author
             name = PDAnnotationText.NAME_COMMENT
             color = PDColor(floatArrayOf(r, g, b), PDDeviceRGB.INSTANCE)
