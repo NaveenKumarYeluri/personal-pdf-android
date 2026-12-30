@@ -1700,6 +1700,8 @@ fun FormFillerDialog(
     var editable by remember(fields) { mutableStateOf(fields) }
     var filterQuery by remember(fields) { mutableStateOf("") }
     var inspectingField by remember(fields) { mutableStateOf<FormFieldItem?>(null) }
+    val context = LocalContext.current
+    var copiedValues by remember(fields) { mutableStateOf(false) }
     inspectingField?.let { target ->
         FormFieldPropertiesDialog(
             field = target,
@@ -1736,7 +1738,7 @@ fun FormFillerDialog(
         text = {
             Column {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 4.dp),
                     horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     FilterChip(
@@ -1750,6 +1752,22 @@ fun FormFillerDialog(
                         enabled = fields.isNotEmpty(),
                         onClick = onImportJson,
                         label = { Text("Import JSON") }
+                    )
+                    FilterChip(
+                        selected = copiedValues,
+                        enabled = editable.isNotEmpty(),
+                        onClick = {
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                            if (cm != null) {
+                                val text = editable.joinToString("\n") { f ->
+                                    val v = if (f.isCheckBox) (if (f.isChecked) "Yes" else "Off") else f.value
+                                    "${f.qualifiedName}: $v"
+                                }
+                                cm.setPrimaryClip(ClipData.newPlainText("Form Values", text))
+                                copiedValues = true
+                            }
+                        },
+                        label = { Text(if (copiedValues) "Copied" else "Copy Values") }
                     )
                 }
                 if (readOnlyCount > 0 || missingRequiredCount > 0) {
