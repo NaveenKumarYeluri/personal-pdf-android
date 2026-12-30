@@ -1454,6 +1454,26 @@ fun ProtectPdfDialog(
     var allowCopy by remember { mutableStateOf(true) }
 
     val passwordsMatch = password.isNotEmpty() && password == confirm
+    val strengthScore = remember(password) {
+        var score = 0
+        if (password.length >= 6) score++
+        if (password.length >= 10) score++
+        if (password.any { it.isDigit() } && password.any { it.isLetter() }) score++
+        if (password.any { !it.isLetterOrDigit() } || (password.any { it.isUpperCase() } && password.any { it.isLowerCase() })) score++
+        score
+    }
+    val strengthLabel = when (strengthScore) {
+        0, 1 -> "Weak"
+        2 -> "Fair"
+        3 -> "Strong"
+        else -> "Very Strong"
+    }
+    val strengthColor = when (strengthScore) {
+        0, 1 -> Color(0xFFDC2626)
+        2 -> Color(0xFFD97706)
+        3 -> Color(0xFF2563EB)
+        else -> Color(0xFF16A34A)
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1472,6 +1492,25 @@ fun ProtectPdfDialog(
                     visualTransformation = if (showPasswords) VisualTransformation.None else PasswordVisualTransformation(),
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (password.isNotEmpty()) {
+                    Spacer(Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        LinearProgressIndicator(
+                            progress = { (strengthScore / 4f).coerceIn(0.15f, 1f) },
+                            color = strengthColor,
+                            modifier = Modifier.weight(1f).height(5.dp)
+                        )
+                        Text(
+                            strengthLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = strengthColor
+                        )
+                    }
+                }
                 Spacer(Modifier.height(6.dp))
                 OutlinedTextField(
                     value = confirm,
