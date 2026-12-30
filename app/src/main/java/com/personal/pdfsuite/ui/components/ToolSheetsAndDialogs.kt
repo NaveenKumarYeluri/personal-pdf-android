@@ -1554,6 +1554,26 @@ fun ProtectPdfDialog(
                     Checkbox(checked = showPasswords, onCheckedChange = { showPasswords = it })
                     Text("Show Passwords", style = MaterialTheme.typography.bodySmall)
                 }
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    FilterChip(
+                        selected = !allowPrint && !allowCopy,
+                        onClick = { allowPrint = false; allowCopy = false },
+                        label = { Text("View Only") }
+                    )
+                    FilterChip(
+                        selected = allowPrint && !allowCopy,
+                        onClick = { allowPrint = true; allowCopy = false },
+                        label = { Text("Print Only") }
+                    )
+                    FilterChip(
+                        selected = allowPrint && allowCopy,
+                        onClick = { allowPrint = true; allowCopy = true },
+                        label = { Text("Full Access") }
+                    )
+                }
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.clickable { allowPrint = !allowPrint }) {
                     Checkbox(checked = allowPrint, onCheckedChange = { allowPrint = it })
                     Text("Allow Printing", style = MaterialTheme.typography.bodySmall)
