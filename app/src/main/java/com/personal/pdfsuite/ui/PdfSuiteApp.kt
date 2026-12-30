@@ -180,6 +180,7 @@ import com.personal.pdfsuite.ui.components.DeletePagesRangeDialog
 import com.personal.pdfsuite.ui.components.ExportRangeDialog
 import com.personal.pdfsuite.ui.components.DigitalSignaturesDialog
 import com.personal.pdfsuite.ui.components.DocumentLinksDialog
+import com.personal.pdfsuite.ui.components.DocumentStatsDialog
 import com.personal.pdfsuite.ui.components.ExtractTextDialog
 import com.personal.pdfsuite.ui.components.FindReplaceDialog
 import com.personal.pdfsuite.ui.components.FloatingTextDialog
@@ -254,6 +255,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
     var showCropPagesDialog by remember { mutableStateOf(false) }
     var showDeleteRangeDialog by remember { mutableStateOf(false) }
     var showExportRangeDialog by remember { mutableStateOf(false) }
+    var showDocStatsDialog by remember { mutableStateOf(false) }
     var showResizePagesDialog by remember { mutableStateOf(false) }
     var showOptimizePdfDialog by remember { mutableStateOf(false) }
     var showImpositionDialog by remember { mutableStateOf(false) }
@@ -642,6 +644,14 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                             onClick = {
                                                 showOverflowMenu = false
                                                 showMetadataDialog = true
+                                            }
+                                        )
+                                        DropdownMenuItem(
+                                            text = { Text("Document Statistics") },
+                                            leadingIcon = { Icon(Icons.Filled.Info, null) },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                showDocStatsDialog = true
                                             }
                                         )
                                         DropdownMenuItem(
@@ -1685,6 +1695,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     }
                     add(QuickCommandItem("Insert Blank Page at Start", "Prepend a blank A4 cover page") { viewModel.insertBlankPageAtStart() })
                     add(QuickCommandItem("Insert Blank Page at End", "Append a blank A4 page") { viewModel.insertBlankPageAtEnd() })
+                    add(QuickCommandItem("Document Statistics", "Pages, sizes, words, links, forms & annotations") { showDocStatsDialog = true })
                     add(QuickCommandItem("Save As...", "Save a copy via Storage Access Framework") { viewModel.prepareSaveAsPrompt() })
                     add(QuickCommandItem("Share PDF", "Send document via Android Share sheet") { viewModel.shareCurrentDocument(context) })
                     if (viewModel.sourceUri != null) {
@@ -1848,6 +1859,37 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     viewModel.exportPageRangeAsPdf(spec)
                 },
                 onDismiss = { showExportRangeDialog = false }
+            )
+        }
+        if (showDocStatsDialog) {
+            val stats = remember(viewModel.pageTexts) {
+                com.personal.pdfsuite.model.DocumentTextStats.fromPageTexts(viewModel.pageTexts.map { it.plainText })
+            }
+            val sizesSummary = remember(viewModel.pages) {
+                val distinct = viewModel.pages.map {
+                    "${it.visualWidthPt.toInt()}×${it.visualHeightPt.toInt()} pt"
+                }.distinct()
+                when {
+                    distinct.isEmpty() -> "-"
+                    distinct.size == 1 -> distinct.first()
+                    else -> "Mixed (${distinct.size} sizes)"
+                }
+            }
+            DocumentStatsDialog(
+                fileName = viewModel.displayName,
+                pageCount = viewModel.pages.size,
+                pageSizesSummary = sizesSummary,
+                fileSizeBytes = viewModel.metadata.fileSizeBytes,
+                wordCount = stats.wordCount,
+                charCount = stats.charCount,
+                readingMinutes = stats.estimatedReadingMinutes,
+                linkCount = viewModel.pageLinks.size,
+                outlineCount = viewModel.outline.size,
+                bookmarkCount = viewModel.customBookmarks.size,
+                formFieldCount = viewModel.formFields.size,
+                pendingAnnotationCount = remember(viewModel.annotations) { viewModel.annotations.summaryItems().size },
+                wasEncrypted = viewModel.wasEncrypted,
+                onDismiss = { showDocStatsDialog = false }
             )
         }
 

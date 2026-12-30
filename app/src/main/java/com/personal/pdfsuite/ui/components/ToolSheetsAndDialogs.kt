@@ -2663,6 +2663,84 @@ fun ConfirmRedactionDialog(
 }
 
 @Composable
+fun DocumentStatsDialog(
+    fileName: String,
+    pageCount: Int,
+    pageSizesSummary: String,
+    fileSizeBytes: Long,
+    wordCount: Int,
+    charCount: Int,
+    readingMinutes: Int,
+    linkCount: Int,
+    outlineCount: Int,
+    bookmarkCount: Int,
+    formFieldCount: Int,
+    pendingAnnotationCount: Int,
+    wasEncrypted: Boolean,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    var copied by remember { mutableStateOf(false) }
+    val sizeStr = remember(fileSizeBytes) { com.personal.pdfsuite.pdf.PdfFileNames.formatFileSize(fileSizeBytes) }
+    val rows = listOf(
+        "File" to fileName,
+        "Pages" to pageCount.toString(),
+        "Page Sizes" to pageSizesSummary,
+        "File Size" to sizeStr,
+        "Words / Characters" to "$wordCount / $charCount",
+        "Est. Reading Time" to if (readingMinutes > 0) "~$readingMinutes min" else "< 1 min",
+        "Links" to linkCount.toString(),
+        "Outline / Bookmarks" to "$outlineCount / $bookmarkCount",
+        "Form Fields" to formFieldCount.toString(),
+        "Pending Annotations" to pendingAnnotationCount.toString(),
+        "Encrypted" to if (wasEncrypted) "Yes" else "No"
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Document Statistics") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                rows.forEach { (label, value) ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            value,
+                            style = MaterialTheme.typography.bodySmall,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(start = 12.dp)
+                        )
+                    }
+                    HorizontalDivider()
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                if (cm != null) {
+                    val report = rows.joinToString("\n") { "${it.first}: ${it.second}" }
+                    cm.setPrimaryClip(ClipData.newPlainText("PDF Statistics", report))
+                    copied = true
+                }
+            }) {
+                Icon(if (copied) Icons.Filled.Check else Icons.Filled.ContentCopy, null, Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(if (copied) "Copied" else "Copy")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } }
+    )
+}
+
+@Composable
 fun ExportRangeDialog(
     totalPages: Int,
     onExportRange: (String) -> Unit,
