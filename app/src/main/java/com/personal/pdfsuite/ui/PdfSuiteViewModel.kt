@@ -2945,6 +2945,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                     outFile.delete()
                     throw t
                 } finally {
+                    pfxBytes.fill(0)
                     if (burned.absolutePath != currentFile.absolutePath) burned.delete()
                 }
                 clearPendingCreateDoc()
