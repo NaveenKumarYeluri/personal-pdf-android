@@ -311,7 +311,7 @@ object PdfTextExtractor {
                 for (pos in textPositions) {
                     val ch = pos.unicode ?: ""
                     if (ch.isEmpty()) continue
-                    if (ch.all(Char::isWhitespace)) {
+                    if (ch.all { it.isWhitespace() || it == '\u00A0' }) {
                         flushWord()
                         continue
                     }
