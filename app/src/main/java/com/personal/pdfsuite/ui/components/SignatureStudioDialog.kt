@@ -124,6 +124,7 @@ fun SignatureStudioDialog(
     var isProcessingUpload by remember { mutableStateOf(false) }
     var removePaperBg by remember { mutableStateOf(true) }
     var inkThreshold by remember { mutableFloatStateOf(215f) }
+    var uploadError by remember { mutableStateOf<String?>(null) }
 
     val imagePicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent()
@@ -134,7 +135,10 @@ fun SignatureStudioDialog(
                     decodeSampledBitmap(context, uri, maxDimPx = 1600)
                 }
                 if (decoded != null) {
+                    uploadError = null
                     rawUploadBitmap = decoded
+                } else {
+                    uploadError = "Unable to decode the selected image. Choose a PNG or JPEG file."
                 }
             }
         }
@@ -460,6 +464,14 @@ fun SignatureStudioDialog(
                             Icon(Icons.Filled.UploadFile, contentDescription = null)
                             Spacer(modifier = Modifier.width(8.dp))
                             Text(if (rawUploadBitmap == null) "Choose Photo / Scan of Signature" else "Choose Another Image")
+                        }
+                        uploadError?.let { err ->
+                            Text(
+                                text = err,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(top = 4.dp)
+                            )
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(
