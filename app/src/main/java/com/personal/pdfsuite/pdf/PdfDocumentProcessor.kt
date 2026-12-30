@@ -2012,9 +2012,10 @@ object PdfDocumentProcessor {
         bounds: PdfBoxBounds
     ) {
         val (r, g, b) = argbToFloats(markup.colorArgb)
+        val alpha = markup.opacity.coerceIn(0.1f, 1f)
         val gs = PDExtendedGraphicsState().apply {
-            nonStrokingAlphaConstant = markup.opacity.coerceIn(0.1f, 1f)
-            strokingAlphaConstant = 1f
+            nonStrokingAlphaConstant = alpha
+            strokingAlphaConstant = alpha
         }
         cs.saveGraphicsState()
         cs.setGraphicsStateParameters(gs)
