@@ -2140,6 +2140,22 @@ private fun HomeWelcomeView(
                     Spacer(Modifier.width(8.dp))
                     Text("Open PDF Document")
                 }
+                if (recentDocs.isNotEmpty()) {
+                    val latest = recentDocs.first()
+                    val latestPage = getLastPage0(latest)
+                    Spacer(Modifier.height(6.dp))
+                    OutlinedButton(
+                        onClick = { onOpenRecent(latest) },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        val resumeSuffix = if (latestPage > 0) " • p. ${latestPage + 1}" else ""
+                        Text(
+                            text = "Resume: ${latest.displayName}$resumeSuffix",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     OutlinedButton(onClick = onCreateBlank, modifier = Modifier.weight(1f)) {
