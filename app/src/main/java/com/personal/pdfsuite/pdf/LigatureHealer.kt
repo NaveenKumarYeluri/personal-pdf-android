@@ -134,4 +134,13 @@ object LigatureHealer {
         }
         return sb.toString()
     }
+
+    /**
+     * Single-line WinAnsi-safe sanitizer for PDFBox showText() / getStringWidth() labels.
+     */
+    fun toWinAnsiSingleLine(text: String): String =
+        toWinAnsiSafe(text)
+            .replace(Regex("""[\r\n\t]+"""), " ")
+            .replace(Regex(""" {2,}"""), " ")
+            .trim()
 }
