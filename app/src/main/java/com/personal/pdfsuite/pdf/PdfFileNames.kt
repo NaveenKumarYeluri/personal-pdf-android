@@ -17,7 +17,7 @@ object PdfFileNames {
     }
 
     fun stripPdfExtension(raw: String, fallback: String = "document"): String {
-        val base = raw.replace(Regex("""\.pdf$""", RegexOption.IGNORE_CASE), "")
+        val base = raw.trim().replace(Regex("""\.pdf$""", RegexOption.IGNORE_CASE), "")
         return sanitize(base, fallback)
     }
 
