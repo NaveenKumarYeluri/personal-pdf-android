@@ -281,4 +281,30 @@ class DocumentAnnotationStateTest {
         assertEquals(400, full.wordCount)
         assertEquals(2, full.estimatedReadingMinutes)
     }
+
+    @Test
+    fun documentMetadata_formatSummaryIncludesFieldsAndStats() {
+        val meta = DocumentMetadata(
+            title = "Spec",
+            author = "Alice",
+            pageCount = 12,
+            isEncrypted = true,
+            fileSizeBytes = 2048L
+        )
+        val summary = meta.formatSummary("2 KB", wordCount = 300, charCount = 1800, linkCount = 4)
+        assertTrue(summary.contains("Title: Spec"))
+        assertTrue(summary.contains("Author: Alice"))
+        assertTrue(summary.contains("Pages: 12"))
+        assertTrue(summary.contains("Encrypted: Yes"))
+        assertTrue(summary.contains("Words: 300 | Characters: 1800 | Links: 4"))
+    }
+
+    @Test
+    fun toolModeFlags_classifyDrawingAndMarkupTools() {
+        assertTrue(ToolMode.PEN.isDragDrawing)
+        assertTrue(ToolMode.HIGHLIGHTER.isDragDrawing)
+        assertTrue(ToolMode.HIGHLIGHT_TEXT.isTextMarkup)
+        assertFalse(ToolMode.READ.isDragDrawing)
+        assertFalse(ToolMode.READ.isTextMarkup)
+    }
 }
