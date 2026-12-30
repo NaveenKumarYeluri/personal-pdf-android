@@ -2175,18 +2175,18 @@ fun FloatingTextDialog(
             }
         },
         confirmButton = {
-            Button(enabled = text.isNotBlank(), onClick = {
-                onSave(
-                    initial.copy(
-                        text = text.trim(),
-                        fontFamily = fontFamily,
-                        fontSizePt = fontSize,
-                        isBold = isBold,
-                        isItalic = isItalic,
-                        align = align,
-                        colorArgb = colorArgb
-                    )
-                )
+            val candidate = initial.copy(
+                text = text.trim(),
+                fontFamily = fontFamily,
+                fontSizePt = fontSize,
+                isBold = isBold,
+                isItalic = isItalic,
+                align = align,
+                colorArgb = colorArgb
+            )
+            val unchangedExisting = initial.text.isNotEmpty() && candidate == initial
+            Button(enabled = text.isNotBlank() && !unchangedExisting, onClick = {
+                onSave(candidate)
             }) { Text("Save") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
