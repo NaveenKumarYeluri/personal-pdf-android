@@ -4391,6 +4391,8 @@ fun ComparePdfsDialog(
     onJumpToPage: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
+    var copiedReport by remember(report) { mutableStateOf(false) }
     var changesOnly by remember(report) { mutableStateOf(report.changedCount + report.addedCount + report.removedCount > 0) }
     val visibleDiffs = remember(report, changesOnly) {
         if (changesOnly) report.diffs.filter { it.status != PageDiffStatus.IDENTICAL } else report.diffs
@@ -4474,6 +4476,27 @@ fun ComparePdfsDialog(
             }
         },
         confirmButton = {
+            Button(onClick = {
+                val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                if (cm != null) {
+                    val text = buildString {
+                        appendLine("PDF Comparison vs ${report.otherName}")
+                        appendLine("Pages: ${report.currentPageCount} vs ${report.otherPageCount}")
+                        appendLine("Summary: ${report.identicalCount} same, ${report.changedCount} changed, ${report.addedCount} added, ${report.removedCount} removed")
+                        for (d in report.diffs.filter { it.status != PageDiffStatus.IDENTICAL }) {
+                            appendLine("- Page ${d.pageIndex + 1}: ${d.status.label}")
+                        }
+                    }.trimEnd()
+                    cm.setPrimaryClip(ClipData.newPlainText("PDF Comparison Report", text))
+                    copiedReport = true
+                }
+            }) {
+                Icon(if (copiedReport) Icons.Filled.Check else Icons.Filled.ContentCopy, null, Modifier.size(16.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(if (copiedReport) "Copied" else "Copy Report")
+            }
+        },
+        dismissButton = {
             TextButton(onClick = onDismiss) { Text("Close") }
         }
     )
