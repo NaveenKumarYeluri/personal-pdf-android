@@ -1484,6 +1484,17 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         )
     }
 
+    fun resetSelectedStampRotation() {
+        val id = selectedOverlayId ?: return
+        val item = annotations.stamps.firstOrNull { it.id == id } ?: return
+        if (item.locked || item.rotationDeg == 0f) return
+        pushState(
+            annotations.copy(
+                stamps = annotations.stamps.map { if (it.id == id) it.copy(rotationDeg = 0f) else it }
+            )
+        )
+    }
+
     fun toggleLockSelectedOverlay() {
         val id = selectedOverlayId ?: return
         val current = findOverlayById(id) ?: return

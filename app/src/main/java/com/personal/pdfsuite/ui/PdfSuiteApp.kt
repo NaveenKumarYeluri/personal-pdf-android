@@ -914,6 +914,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                         onIncreaseFontSize = { viewModel.adjustSelectedFontSize(2f) },
                                         onRotateLeft90 = { viewModel.rotateSelectedOverlay(-90f) },
                                         onRotate90 = { viewModel.rotateSelectedOverlay(90f) },
+                                        onResetRotation = { viewModel.resetSelectedStampRotation() },
                                         onDuplicate = { viewModel.duplicateSelectedOverlay() },
                                         onOpenProperties = { showOverlayProperties = true },
                                         onToggleLock = { viewModel.toggleLockSelectedOverlay() },
@@ -2556,6 +2557,7 @@ private fun SelectedOverlayBar(
     onIncreaseFontSize: () -> Unit = {},
     onRotateLeft90: () -> Unit,
     onRotate90: () -> Unit,
+    onResetRotation: () -> Unit = {},
     onDuplicate: () -> Unit,
     onOpenProperties: () -> Unit,
     onToggleLock: () -> Unit,
@@ -2626,6 +2628,13 @@ private fun SelectedOverlayBar(
                     label = { Text("Rotate 90°") },
                     leadingIcon = { Icon(Icons.AutoMirrored.Filled.RotateRight, null, Modifier.size(16.dp)) }
                 )
+                if (overlay.rotationDeg != 0f) {
+                    AssistChip(
+                        enabled = !overlay.locked,
+                        onClick = onResetRotation,
+                        label = { Text("0°") }
+                    )
+                }
             }
             AssistChip(
                 onClick = onDuplicate,
