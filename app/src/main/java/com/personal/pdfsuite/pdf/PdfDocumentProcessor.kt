@@ -2257,6 +2257,7 @@ object PdfDocumentProcessor {
             }
         } else {
             val label = LigatureHealer.toWinAnsiSafe(item.text.trim().ifEmpty { "APPROVED" }.uppercase())
+                .replace(Regex("""[\r\n\t]+"""), " ")
                 .trim()
                 .ifEmpty { "APPROVED" }
             val font = PDType1Font.HELVETICA_BOLD
