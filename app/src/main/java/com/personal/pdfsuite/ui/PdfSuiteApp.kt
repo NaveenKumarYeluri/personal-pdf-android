@@ -1918,6 +1918,16 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 val rem = viewModel.pageTexts.filter { it.pageIndex > viewModel.currentPageIndex }.map { it.plainText }
                 com.personal.pdfsuite.model.DocumentTextStats.fromPageTexts(rem).wordCount
             }
+            val orientationSummary = remember(viewModel.pages) {
+                val land = viewModel.pages.count { it.visualWidthPt > it.visualHeightPt }
+                val port = viewModel.pages.size - land
+                when {
+                    viewModel.pages.isEmpty() -> "-"
+                    land == 0 -> "$port Portrait"
+                    port == 0 -> "$land Landscape"
+                    else -> "$port Portrait, $land Landscape"
+                }
+            }
             DocumentStatsDialog(
                 fileName = viewModel.displayName,
                 pageCount = viewModel.pages.size,
@@ -1925,6 +1935,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 currentPageWordCount = currentPageWords,
                 remainingWordCount = remainingWords,
                 pageSizesSummary = sizesSummary,
+                orientationSummary = orientationSummary,
                 fileSizeBytes = viewModel.metadata.fileSizeBytes,
                 wordCount = stats.wordCount,
                 charCount = stats.charCount,
