@@ -234,14 +234,28 @@ class PdfRenderManager {
                     maxWidthPx = 3200,
                     maxHeightPx = 4400
                 )
-                val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-                try {
-                    Canvas(bmp).drawColor(Color.WHITE)
-                    page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
-                    return bmp
-                } catch (t: Throwable) {
-                    bmp.recycle()
-                    throw t
+                return try {
+                    val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+                    try {
+                        Canvas(bmp).drawColor(Color.WHITE)
+                        page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+                        bmp
+                    } catch (t: Throwable) {
+                        bmp.recycle()
+                        throw t
+                    }
+                } catch (_: OutOfMemoryError) {
+                    val fw = (w / 2).coerceAtLeast(1)
+                    val fh = (h / 2).coerceAtLeast(1)
+                    val bmp = Bitmap.createBitmap(fw, fh, Bitmap.Config.ARGB_8888)
+                    try {
+                        Canvas(bmp).drawColor(Color.WHITE)
+                        page.render(bmp, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT)
+                        bmp
+                    } catch (t: Throwable) {
+                        bmp.recycle()
+                        throw t
+                    }
                 }
             }
         }
