@@ -4007,6 +4007,22 @@ fun OutlineEditorDialog(
     }
     var newTitle by remember { mutableStateOf("") }
     val maxPage = (totalPages - 1).coerceAtLeast(0)
+    val initialNormalized = remember(initialNodes) {
+        initialNodes.map { it.copy(isCustomBookmark = false) }
+    }
+    val hasChanges = remember(items, initialNormalized) {
+        items.filter { it.title.isNotBlank() } != initialNormalized
+    }
+    fun addNewBookmark() {
+        val trimmed = newTitle.trim()
+        if (trimmed.isEmpty()) return
+        items = items + OutlineNode(
+            title = trimmed,
+            pageIndex = currentPageIndex.coerceIn(0, maxPage),
+            level = 1
+        )
+        newTitle = ""
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -4023,18 +4039,13 @@ fun OutlineEditorDialog(
                         onValueChange = { newTitle = it },
                         placeholder = { Text("New bookmark title...") },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { addNewBookmark() }),
                         modifier = Modifier.weight(1f)
                     )
                     Button(
                         enabled = newTitle.isNotBlank(),
-                        onClick = {
-                            items = items + OutlineNode(
-                                title = newTitle.trim(),
-                                pageIndex = currentPageIndex.coerceIn(0, maxPage),
-                                level = 1
-                            )
-                            newTitle = ""
-                        }
+                        onClick = { addNewBookmark() }
                     ) { Text("Add") }
                 }
                 HorizontalDivider()
@@ -4117,6 +4128,9 @@ fun OutlineEditorDialog(
                                                     val tmp = this[idx - 1]
                                                     this[idx - 1] = this[idx]
                                                     this[idx] = tmp
+                                                    if (idx - 1 == 0 && this[0].level > 1) {
+                                                        this[0] = this[0].copy(level = 1)
+                                                    }
                                                 }
                                             },
                                             modifier = Modifier.size(28.dp)
@@ -4154,7 +4168,7 @@ fun OutlineEditorDialog(
             }
         },
         confirmButton = {
-            Button(onClick = { onApply(items.filter { it.title.isNotBlank() }) }) { Text("Apply") }
+            Button(enabled = hasChanges, onClick = { onApply(items.filter { it.title.isNotBlank() }) }) { Text("Apply") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }
