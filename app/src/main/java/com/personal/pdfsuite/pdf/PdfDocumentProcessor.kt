@@ -1843,6 +1843,7 @@ object PdfDocumentProcessor {
             widget.isPrinted = true
             page.annotations.add(widget)
             acroForm.fields.add(field)
+            acroForm.needAppearances = true
             doc.save(outputFile)
         }
     }
