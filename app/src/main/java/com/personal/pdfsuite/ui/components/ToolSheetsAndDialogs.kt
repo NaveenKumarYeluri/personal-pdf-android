@@ -1298,6 +1298,8 @@ fun SplitResultsDialog(
     onShareOutput: (SplitOutputFile) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
+    var copiedList by remember(outputs) { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Split Ready (${outputs.size} files)") },
@@ -1342,7 +1344,25 @@ fun SplitResultsDialog(
         },
         confirmButton = {
             Button(onClick = onDismiss) { Text("Done") }
-        }
+        },
+        dismissButton = if (outputs.isNotEmpty()) {
+            {
+                TextButton(
+                    onClick = {
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        if (cm != null) {
+                            val listText = outputs.mapIndexed { idx, it ->
+                                "${idx + 1}. ${it.suggestedName} (${com.personal.pdfsuite.pdf.PdfFileNames.formatFileSize(it.file.length())})"
+                            }.joinToString("\n")
+                            cm.setPrimaryClip(ClipData.newPlainText("Split PDF Files", listText))
+                            copiedList = true
+                        }
+                    }
+                ) {
+                    Text(if (copiedList) "Copied" else "Copy List")
+                }
+            }
+        } else null
     )
 }
 
