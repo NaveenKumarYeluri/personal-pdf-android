@@ -2021,22 +2021,19 @@ fun FormFieldPropertiesDialog(
             }
         },
         confirmButton = {
-            Button(onClick = {
-                val parsedOpts = if (field.fieldType == "Choice") {
-                    optionsText.lines().map { it.trim() }.filter { it.isNotEmpty() }
-                } else {
-                    field.options
-                }
-                onSave(
-                    field.copy(
-                        tooltip = tooltip.trim(),
-                        isReadOnly = isReadOnly,
-                        isRequired = isRequired,
-                        maxLength = maxLenText.toIntOrNull() ?: 0,
-                        options = parsedOpts
-                    )
-                )
-            }) { Text("Save") }
+            val parsedOpts = if (field.fieldType == "Choice") {
+                optionsText.lines().map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+            } else {
+                field.options
+            }
+            val candidate = field.copy(
+                tooltip = tooltip.trim(),
+                isReadOnly = isReadOnly,
+                isRequired = isRequired,
+                maxLength = maxLenText.toIntOrNull() ?: 0,
+                options = parsedOpts
+            )
+            Button(enabled = candidate != field, onClick = { onSave(candidate) }) { Text("Save") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }
