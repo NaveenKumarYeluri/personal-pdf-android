@@ -3238,7 +3238,9 @@ private fun AppNavigationDrawerContent(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                val lockedCount = remember(items) { items.count { it.selectable?.locked == true } }
+                                val lockedCount = remember(items, viewModel.annotations) {
+                                    items.count { viewModel.findOverlayById(it.id)?.locked == true }
+                                }
                                 Text(
                                     if (lockedCount > 0) "Pending Annotations (${items.size} • $lockedCount locked)"
                                     else "Pending Annotations (${items.size})",
@@ -3403,7 +3405,7 @@ private fun AppNavigationDrawerContent(
                                             Icon(Icons.AutoMirrored.Filled.Comment, null, tint = MaterialTheme.colorScheme.primary)
                                         },
                                         trailingContent = {
-                                            val isLocked = item.selectable?.locked == true
+                                            val isLocked = viewModel.findOverlayById(item.id)?.locked == true
                                             IconButton(
                                                 enabled = !isLocked,
                                                 onClick = { viewModel.deleteAnnotationById(item.id) }
