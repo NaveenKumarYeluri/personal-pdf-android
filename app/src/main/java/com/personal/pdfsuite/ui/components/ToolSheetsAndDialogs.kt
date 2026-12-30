@@ -3174,12 +3174,12 @@ fun AboutDialog(onDismiss: () -> Unit) {
                 onClick = {
                     val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
                     if (cm != null) {
-                        cm.setPrimaryClip(
-                            ClipData.newPlainText(
-                                "App Info",
-                                "Personal PDF Suite v2.2.0 (Android, Kotlin + Jetpack Compose)"
-                            )
-                        )
+                        val diag = buildString {
+                            appendLine("Personal PDF Suite v2.2.0")
+                            appendLine("Android: ${android.os.Build.VERSION.RELEASE} (API ${android.os.Build.VERSION.SDK_INT})")
+                            append("Device: ${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL}")
+                        }
+                        cm.setPrimaryClip(ClipData.newPlainText("App Diagnostics", diag))
                         copied = true
                     }
                 }
@@ -3190,7 +3190,7 @@ fun AboutDialog(onDismiss: () -> Unit) {
                     modifier = Modifier.size(16.dp)
                 )
                 Spacer(Modifier.width(4.dp))
-                Text(if (copied) "Copied" else "Copy Version")
+                Text(if (copied) "Copied" else "Copy Diagnostics")
             }
         }
     )
