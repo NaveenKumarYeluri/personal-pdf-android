@@ -3773,7 +3773,9 @@ fun MeasureDialog(
     )
     var scaleText by remember { mutableStateOf("1") }
     var unitLabel by remember { mutableStateOf("in") }
-    val scaleVal = scaleText.toFloatOrNull()?.takeIf { it > 0f } ?: 1f
+    val parsedScale = scaleText.toFloatOrNull()
+    val scaleValid = parsedScale != null && parsedScale.isFinite() && parsedScale > 0f
+    val scaleVal = parsedScale?.takeIf { it.isFinite() && it > 0f } ?: 1f
     val measurements = remember(pages, shapes, scaleVal, unitLabel) {
         computeShapeMeasurements(pages, shapes, scaleVal, unitLabel)
     }
@@ -3798,8 +3800,10 @@ fun MeasureDialog(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = scaleText,
-                        onValueChange = { scaleText = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                        onValueChange = { scaleText = sanitizeDecimalInput(it) },
                         label = { Text("Units / inch") },
+                        isError = !scaleValid,
+                        supportingText = if (!scaleValid) ({ Text("Must be > 0") }) else null,
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier.weight(1f)
@@ -3835,7 +3839,7 @@ fun MeasureDialog(
             }
         },
         confirmButton = {
-            Button(enabled = measurements.isNotEmpty(), onClick = { onExportCsv(scaleVal, unitLabel.ifBlank { "in" }) }) {
+            Button(enabled = measurements.isNotEmpty() && scaleValid, onClick = { onExportCsv(scaleVal, unitLabel.ifBlank { "in" }) }) {
                 Text("Export CSV")
             }
         },
