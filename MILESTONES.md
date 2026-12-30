@@ -174,6 +174,26 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
   One-tap **`P.N Only`** filter chip in the drawer **Notes** tab to focus on annotations on the current page.
 - [x] **MS-062** **NBSP, Snippet Collapse & Regex Search Unit Tests** *(Android companion)* (`4648077`) — `app/src/test/java/com/personal/pdfsuite/LigatureHealerTest.kt`, `PdfTextSearchTest.kt`
   Cover NBSP/ellipsis normalization in `LigatureHealer`, whitespace/NBSP collapsing in search snippets, and email regex hits in `PdfTextSearch.searchRegexPages()`.
+- [x] **MS-063** **Move Current Page Earlier / Later Actions** *(Android companion)* (`c6154ca`) — `ui/PdfSuiteViewModel.kt`, `ui/PdfSuiteApp.kt`
+  Quick Command actions swapping the current page one slot earlier or later without opening the full Organizer.
+- [x] **MS-064** **Insert Blank Page Before Current** *(Android companion)* (`b6f98b3`) — `ui/PdfSuiteViewModel.kt`, `ui/PdfSuiteApp.kt`
+  Quick Command inserting a blank A4 page immediately before the active page and jumping to it.
+- [x] **MS-065** **Jump to First / Last Bookmark Quick Commands** *(Android companion)* (`2f6ecf3`) — `ui/PdfSuiteApp.kt`
+  Quick navigation actions jumping to the earliest or latest outline/custom bookmark page (with updated palette `remember` keys).
+- [x] **MS-066** **Copy Links as Markdown (`Copy MD`)** *(Android companion)* (`b5c034d`) — `ui/components/ToolSheetsAndDialogs.kt`
+  Export distinct external URLs inside `DocumentLinksDialog` as Markdown bullet links (`- [Page N](url)`).
+- [x] **MS-067** **Permission Presets in Protect PDF Dialog** *(Android companion)* (`0422f55`) — `ui/components/ToolSheetsAndDialogs.kt`
+  One-tap `View Only`, `Print Only`, and `Full Access` chips inside `ProtectPdfDialog`.
+- [x] **MS-068** **Current-Page Words & Remaining Reading Time** *(Android companion)* (`8eb7eea`) — `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
+  Display current page word count, remaining pages, and estimated remaining reading time inside `DocumentStatsDialog`.
+- [x] **MS-069** **Copy Diff Report in Compare PDFs Dialog** *(Android companion)* (`6446d0a`) — `ui/components/ToolSheetsAndDialogs.kt`
+  One-tap **Copy Report** button copying summary counts and changed/added/removed page entries to the clipboard.
+- [x] **MS-070** **Copy Values Chip in FormFillerDialog** *(Android companion)* (`ed22c9d`) — `ui/components/ToolSheetsAndDialogs.kt`
+  One-tap **Copy Values** chip copying `Field: Value` pairs from `FormFillerDialog` to the clipboard.
+- [x] **MS-071** **Use Filename Button in MetadataDialog** *(Android companion)* (`3928123`) — `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
+  One-tap **Use Filename** action populating the PDF Title field from the sanitized filename without `.pdf`.
+- [x] **MS-072** **Filename Trim & Duplicate-Page Remap Unit Tests** *(Android companion)* (`4749441`) — `app/src/test/java/com/personal/pdfsuite/PdfFileNamesTest.kt`, `PdfOutlineHelperTest.kt`
+  Cover trailing whitespace trimming in `stripPdfExtension()` and first-occurrence preservation in `remapForOperations()` for duplicated pages.
 
 ---
 

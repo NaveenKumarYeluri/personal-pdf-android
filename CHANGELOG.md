@@ -344,7 +344,34 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `9f73a17` — **`MS-061`** Add **`P.N Only`** current-page filter chip inside the drawer **Notes** tab.
 - `4648077` — **`MS-062`** Add unit tests for NBSP normalization, snippet whitespace collapse, and `searchRegexPages()` email matching.
 
-## Audited Code Areas (Up to `125a81a`)
+### 10 Bug Fixes & 10 Features (`MS-063`..`MS-072`)
+*(Following green CI run `52657684600` at `3b1896c`.)*
+
+**Bug Fixes:**
+- `008d2c6` — Map visual crop margins across `90°`/`180°`/`270°` rotated pages in `PdfDocumentProcessor.cropPages()`.
+- `287f44a` — Validate `Start # >= 1` and `Font pt (7–36)` with `singleLine` and inline errors in `BatesDialog`.
+- `b7105c9` — Add `sanitizeDecimalInput()` to prevent multiple decimal points in `CropPagesDialog` margin fields.
+- `bf1960a` — Reuse `sanitizeDecimalInput()` and show inline error / disable export on non-positive scale in `MeasureDialog`.
+- `8f8c223` — Guard unchanged **Save** and deduplicate `Choice` options in `FormFieldPropertiesDialog`.
+- `0f5b2fc` — Add confirmation dialog before deleting an embedded attachment in `AttachmentsDialog`.
+- `3e09627` — Reflect and disable `All On` / `All Off` chips in `LayersDialog` when all layers are already in that state.
+- `d2e5264` — Count actual matches (not raw line rects) and add IME **Next** / **Done** submit in `FindReplaceDialog`.
+- `0a7f2c3` — Add IME **Done** bookmark submit, normalize `level = 1` when moving an item to index `0`, and guard unchanged **Apply** in `OutlineEditorDialog`.
+- `47fcb89` — Trim whitespace before stripping `.pdf` extension in `PdfFileNames.stripPdfExtension()`.
+
+**Features (from [MILESTONES.md](MILESTONES.md)):**
+- `c6154ca` — **`MS-063`** Add **Move Current Page Earlier / Later** Quick Commands (`moveCurrentPage()`).
+- `b6f98b3` — **`MS-064`** Add **Insert Blank Page Before Current** Quick Command (`insertBlankPageBeforeCurrent()`).
+- `2f6ecf3` — **`MS-065`** Add **Jump to First / Last Bookmark** Quick Commands (and add outline/bookmark sizes to palette `remember` keys).
+- `b5c034d` — **`MS-066`** Add **Copy MD** button exporting external URLs as Markdown bullet links in `DocumentLinksDialog`.
+- `0422f55` — **`MS-067`** Add `View Only`, `Print Only`, and `Full Access` permission presets in `ProtectPdfDialog`.
+- `8eb7eea` — **`MS-068`** Add current-page word count, remaining pages, and remaining estimated reading time to `DocumentStatsDialog`.
+- `6446d0a` — **`MS-069`** Add **Copy Report** button in `ComparePdfsDialog`.
+- `ed22c9d` — **`MS-070`** Add **Copy Values** chip in `FormFillerDialog`.
+- `3928123` — **`MS-071`** Add **Use Filename** title auto-fill button in `MetadataDialog`.
+- `4749441` — **`MS-072`** Add unit tests for trailing whitespace in `stripPdfExtension()` and duplicate-page remapping in `remapForOperations()`.
+
+## Audited Code Areas (Up to `2f6ecf3`)
 - `ui/PdfSuiteApp.kt`: Navigation drawer close/Back/header/tabs (`Outline (N)`, `Notes (N)`), Outline search filter, Notes Show All button, `SelectedOverlayBar`, `HomeWelcomeView` recents header/actions/last-page/Clear Filter, `SearchTopPanel` (with history), `FloatingPageZoomPill`, `TopAppBar` subtitle & Redo button, pinch-zoom guard, snackbar action delivery, Add/Rename Bookmark dialogs, Clear All annotations confirmation.
 - `ui/PdfSuiteViewModel.kt`: **fully audited** core flows (`selectTool`/`selectStamp`/`selectSignatureForPlacement`, `adjustZoom`, `openLinkHotspot`, `closeDocument`, `runSearch`/`searchHistory`, `undo`/`redo`, `eraseNear`, `rotateSelectedOverlay`, `deleteSelectedOverlay`, `deleteAnnotationById`, `bringSelectedToFront`/`sendSelectedToBack`, `saveStickyNote`, `saveFloatingTextBox`, `updateSelectedOverlayProperties`, `addCustomBookmark`/`renameCustomBookmark`/`clearCustomBookmarks`, `applyPageOperations`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptAndExportPdf`, `exportCurrentPagePng`, `exportAllPagesPngZip`, `saveUnencryptedCopy`, `extractPagesAsNewPdf`, `exportCurrentPageAsPdf`, `splitDocument`, `extractAllTextPreview`, `saveExtractedTextAsTxt`, `shareExtractedText`, `shareAnnotationsSummary`, `printCurrentDocument`, `printCurrentPage`, `printPageRange`, `prepareSaveToSourceOrPrompt`, `writePendingFileToUri`, `clearPendingCreateDoc`, `triggerSaveSplitFile`, `dismissSplitResults`, `runBusy`, `loadRecentDocuments`, `clearRecentDocuments`, `getSavedLastPageForUri`, `customStampLabels`, snackbar actions).
 - `ui/components/SignatureStudioDialog.kt`: Draw tab (Undo/Redo/Clear/Save/hint), Type tab (trim/clear), Upload tab (loading state/threshold presets).
