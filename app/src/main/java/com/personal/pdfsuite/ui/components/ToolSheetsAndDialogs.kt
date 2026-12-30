@@ -4976,8 +4976,32 @@ fun OverlayPropertiesDialog(
             }
         },
         confirmButton = {
+            val origColor = when (overlay) {
+                is ShapeAnnotationItem -> overlay.colorArgb
+                is StampOverlayItem -> overlay.colorArgb
+                is StickyNoteItem -> overlay.colorArgb
+                is FloatingTextItem -> overlay.colorArgb
+                is MaskBoxItem -> 0xFF000000L
+            }
+            val origOpacity = when (overlay) {
+                is ShapeAnnotationItem -> overlay.opacity
+                is StampOverlayItem -> overlay.opacity
+                else -> 1f
+            }
+            val origStroke = if (overlay is ShapeAnnotationItem) overlay.strokeWidthPt else 3f
+            val origRot = if (overlay is StampOverlayItem) (((overlay.rotationDeg + 180f) % 360f) + 360f) % 360f - 180f else 0f
+            val origFont = when (overlay) {
+                is FloatingTextItem -> overlay.fontSizePt
+                is StampOverlayItem -> overlay.fontSizePt
+                else -> 14f
+            }
+            val changed = (supportsColor && colorArgb != origColor) ||
+                (supportsOpacity && kotlin.math.abs(opacity - origOpacity) >= 0.005f) ||
+                (supportsStroke && kotlin.math.abs(strokeWidth - origStroke) >= 0.05f) ||
+                (supportsRotation && kotlin.math.abs(rotation - origRot) >= 0.1f) ||
+                (supportsFontSize && kotlin.math.abs(fontSizePt - origFont) >= 0.1f)
             Button(
-                enabled = !overlay.locked,
+                enabled = !overlay.locked && changed,
                 onClick = {
                     onApply(
                         if (supportsColor) colorArgb else null,
