@@ -3006,6 +3006,7 @@ private fun AppNavigationDrawerContent(
                     val items = remember(viewModel.annotations) { viewModel.annotations.summaryItems() }
                     var noteFilter by remember { mutableStateOf("All") }
                     var statusFilter by remember { mutableStateOf<ReviewStatus?>(null) }
+                    var currentPageOnly by remember { mutableStateOf(false) }
                     val hasStatusTags = remember(items) { items.any { it.reviewStatus != ReviewStatus.NONE } }
                     var confirmClearAllAnnotations by remember { mutableStateOf(false) }
                     if (confirmClearAllAnnotations) {
@@ -3026,7 +3027,7 @@ private fun AppNavigationDrawerContent(
                             }
                         )
                     }
-                    val filteredItems = remember(items, noteFilter, statusFilter) {
+                    val filteredItems = remember(items, noteFilter, statusFilter, currentPageOnly, viewModel.currentPageIndex) {
                         val byType = when (noteFilter) {
                             "Notes" -> items.filter { it.title.startsWith("Sticky Note") || it.title == "Text Box" }
                             "Stamps" -> items.filter {
@@ -3040,7 +3041,8 @@ private fun AppNavigationDrawerContent(
                             "Marks" -> items.filter { it.title.startsWith("Text ") || it.title.contains("Stroke") }
                             else -> items
                         }
-                        if (statusFilter == null) byType else byType.filter { it.reviewStatus == statusFilter }
+                        val byStatus = if (statusFilter == null) byType else byType.filter { it.reviewStatus == statusFilter }
+                        if (currentPageOnly) byStatus.filter { it.pageIndex == viewModel.currentPageIndex } else byStatus
                     }
                     Column(modifier = Modifier.weight(1f)) {
                         Column(
@@ -3131,6 +3133,11 @@ private fun AppNavigationDrawerContent(
                                     .padding(horizontal = 12.dp, vertical = 4.dp),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
+                                FilterChip(
+                                    selected = currentPageOnly,
+                                    onClick = { currentPageOnly = !currentPageOnly },
+                                    label = { Text("P.${viewModel.currentPageIndex + 1} Only") }
+                                )
                                 listOf("All", "Notes", "Stamps", "Shapes", "Marks").forEach { category ->
                                     FilterChip(
                                         selected = noteFilter == category,
@@ -3176,7 +3183,8 @@ private fun AppNavigationDrawerContent(
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     val activeStatus = statusFilter
                                     Text(
-                                        if (activeStatus != null) "No items with status ${activeStatus.label}."
+                                        if (currentPageOnly) "No matching items on Page ${viewModel.currentPageIndex + 1}."
+                                        else if (activeStatus != null) "No items with status ${activeStatus.label}."
                                         else "No $noteFilter items on this document.",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -3184,6 +3192,7 @@ private fun AppNavigationDrawerContent(
                                     TextButton(onClick = {
                                         noteFilter = "All"
                                         statusFilter = null
+                                        currentPageOnly = false
                                     }) {
                                         Text("Show All")
                                     }
