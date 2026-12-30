@@ -516,7 +516,11 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 onOpenAbout = {
                         scope.launch { drawerState.close() }
                         showAboutDialog = true
-                    }
+                    },
+                onOpenQuickCommands = {
+                    scope.launch { drawerState.close() }
+                    showCommandPalette = true
+                }
                 )
             }
         ) {
@@ -2832,7 +2836,8 @@ private fun AppNavigationDrawerContent(
     onOpenMetadata: () -> Unit,
     onExportSettings: () -> Unit = {},
     onImportSettings: () -> Unit = {},
-    onOpenAbout: () -> Unit
+    onOpenAbout: () -> Unit,
+    onOpenQuickCommands: () -> Unit = {}
 ) {
     val context = LocalContext.current
     var drawerTab by remember { mutableIntStateOf(0) }
@@ -3628,6 +3633,11 @@ private fun AppNavigationDrawerContent(
                             modifier = Modifier.clickable(onClick = onOpenMerge)
                         )
                         if (viewModel.hasDocument) {
+                            ListItem(
+                                headlineContent = { Text("Quick Commands") },
+                                leadingContent = { Icon(Icons.Filled.Search, null) },
+                                modifier = Modifier.clickable(onClick = onOpenQuickCommands)
+                            )
                             ListItem(
                                 headlineContent = { Text("Document Properties") },
                                 leadingContent = { Icon(Icons.Filled.Info, null) },
