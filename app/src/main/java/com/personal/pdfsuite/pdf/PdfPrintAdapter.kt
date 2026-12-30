@@ -87,6 +87,8 @@ class PdfPrintAdapter(
                     val msg = e.message ?: "Unable to stream PDF to Android Print Spooler."
                     mainHandler.post { callback.onWriteFailed(msg) }
                 }
+            } finally {
+                cancellationSignal?.setOnCancelListener(null)
             }
         }, "PdfPrintWrite").start()
     }
