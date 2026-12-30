@@ -765,6 +765,46 @@ object PdfDocumentProcessor {
         return skipped
     }
 
+    fun findBlankPageIndices(
+        sourceFile: File,
+        pageTexts: List<ExtractedPageText>,
+        nonWhiteRatioThreshold: Float = 0.0025f
+    ): List<Int> {
+        val textEmptySet = pageTexts.filter { it.plainText.isBlank() }.map { it.pageIndex }.toSet()
+        if (textEmptySet.isEmpty()) return emptyList()
+        val blankIndices = mutableListOf<Int>()
+        PdfRenderManager.withPdfRenderer(sourceFile) { renderer ->
+            for (idx in 0 until renderer.pageCount) {
+                if (idx !in textEmptySet) continue
+                val bmp = PdfRenderManager.renderPageFromRenderer(renderer, idx, targetWidthPx = 96)
+                try {
+                    val w = bmp.width
+                    val h = bmp.height
+                    val total = (w * h).coerceAtLeast(1)
+                    val pixels = IntArray(total)
+                    bmp.getPixels(pixels, 0, w, 0, 0, w, h)
+                    var nonWhite = 0
+                    val limit = (total * nonWhiteRatioThreshold).toInt() + 1
+                    for (px in pixels) {
+                        val r = Color.red(px)
+                        val g = Color.green(px)
+                        val b = Color.blue(px)
+                        if (r < 245 || g < 245 || b < 245) {
+                            nonWhite++
+                            if (nonWhite >= limit) break
+                        }
+                    }
+                    if (nonWhite < limit) {
+                        blankIndices += idx
+                    }
+                } finally {
+                    bmp.recycle()
+                }
+            }
+        }
+        return blankIndices
+    }
+
     fun exportGrayscalePdf(
         sourceFile: File,
         outputFile: File,

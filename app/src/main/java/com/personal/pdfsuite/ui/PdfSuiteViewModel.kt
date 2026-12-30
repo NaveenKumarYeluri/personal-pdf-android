@@ -2450,6 +2450,52 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun removeBlankPages() {
+        val currentFile = workingFile ?: return
+        if (pages.size <= 1) {
+            showMessage("At least 2 pages are required to remove blank pages.")
+            return
+        }
+        viewModelScope.launch {
+            runBusy("Scanning for blank pages...") {
+                val blanks = withContext(Dispatchers.IO) {
+                    PdfDocumentProcessor.findBlankPageIndices(currentFile, pageTexts)
+                }
+                if (blanks.isEmpty()) {
+                    showMessage("No blank pages detected.")
+                    return@runBusy
+                }
+                val blankSet = blanks.toSet()
+                val keptOps = pages.indices.filterNot { it in blankSet }.map { PageOperation(originalIndex = it) }
+                if (keptOps.isEmpty()) {
+                    showMessage("All pages appear blank — kept document unchanged.")
+                    return@runBusy
+                }
+                val outFile = File(workDir, "noblanks_${System.nanoTime()}.pdf")
+                val burned = bakePendingIfNeeded(currentFile)
+                try {
+                    withContext(Dispatchers.IO) {
+                        PdfDocumentProcessor.organizePages(burned, outFile, keptOps)
+                    }
+                } catch (t: Throwable) {
+                    outFile.delete()
+                    throw t
+                } finally {
+                    if (burned.absolutePath != currentFile.absolutePath) burned.delete()
+                }
+                val remappedBookmarks = PdfOutlineHelper.remapForOperations(customBookmarks, keptOps)
+                reloadWorkingFile(outFile, markModified = true)
+                customBookmarks = remappedBookmarks
+                annotations = DocumentAnnotationState()
+                undoStack.clear()
+                redoStack.clear()
+                syncUndoFlags()
+                selectedOverlayId = null
+                showMessage("Removed ${blanks.size} blank page${if (blanks.size == 1) "" else "s"} (p. ${blanks.joinToString { (it + 1).toString() }}).")
+            }
+        }
+    }
+
     fun exportGrayscalePdf() {
         val currentFile = workingFile ?: return
         if (pages.isEmpty()) return
