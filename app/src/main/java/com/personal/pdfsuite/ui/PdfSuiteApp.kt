@@ -1703,6 +1703,8 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Insert Blank Page at Start", "Prepend a blank A4 cover page") { viewModel.insertBlankPageAtStart() })
                     add(QuickCommandItem("Insert Blank Page Before Current", "Insert a blank A4 page before page ${viewModel.currentPageIndex + 1}") { viewModel.insertBlankPageBeforeCurrent() })
                     add(QuickCommandItem("Insert Blank Page at End", "Append a blank A4 page") { viewModel.insertBlankPageAtEnd() })
+                    add(QuickCommandItem("Duplicate Current Page", "Insert a copy of page ${viewModel.currentPageIndex + 1} right after it") { viewModel.duplicateCurrentPage() })
+                    add(QuickCommandItem("Export Current Page as PDF", "Save page ${viewModel.currentPageIndex + 1} alone as a new PDF") { viewModel.exportCurrentPageAsPdf() })
                     if (viewModel.currentPageIndex > 0) {
                         add(QuickCommandItem("Move Current Page Earlier", "Swap page ${viewModel.currentPageIndex + 1} with page ${viewModel.currentPageIndex}") { viewModel.moveCurrentPage(-1) })
                     }
