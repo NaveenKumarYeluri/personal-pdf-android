@@ -584,7 +584,23 @@ data class DocumentMetadata(
     val pageCount: Int = 0,
     val isEncrypted: Boolean = false,
     val fileSizeBytes: Long = 0L
-)
+) {
+    fun formatSummary(
+        formattedSize: String,
+        wordCount: Int = 0,
+        charCount: Int = 0,
+        linkCount: Int = 0
+    ): String = buildString {
+        if (title.isNotBlank()) appendLine("Title: ${title.trim()}")
+        if (author.isNotBlank()) appendLine("Author: ${author.trim()}")
+        if (subject.isNotBlank()) appendLine("Subject: ${subject.trim()}")
+        if (keywords.isNotBlank()) appendLine("Keywords: ${keywords.trim()}")
+        appendLine("Pages: $pageCount")
+        appendLine("Size: $formattedSize")
+        appendLine("Encrypted: ${if (isEncrypted) "Yes" else "No"}")
+        append("Words: $wordCount | Characters: $charCount | Links: $linkCount")
+    }
+}
 
 data class DocumentSecurityInfo(
     val isEncrypted: Boolean = false,
