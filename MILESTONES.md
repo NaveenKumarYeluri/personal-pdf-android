@@ -214,6 +214,26 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
   One-tap chip inside `SelectedOverlayBar` cloning the selected overlay onto the next page (undoable) and jumping there.
 - [x] **MS-082** **`toWinAnsiSingleLine` & `DocumentTextStats` Unit Tests** *(Android companion)* (`e254ffe`) — `app/src/test/java/com/personal/pdfsuite/LigatureHealerTest.kt`, `DocumentAnnotationStateTest.kt`
   Verify newline/tab stripping and space collapsing in `toWinAnsiSingleLine()` plus blank and 400-word reading time estimates in `DocumentTextStats`.
+- [x] **MS-083** **Copy File List in SplitResultsDialog** *(Android companion)* (`88f9d25`) — `ui/components/ToolSheetsAndDialogs.kt`
+  One-tap **Copy List** button copying generated split filenames and formatted sizes to the clipboard.
+- [x] **MS-084** **Reverse Queued Files in MergeDialog** *(Android companion)* (`b2c3d4d`) — `ui/components/ToolSheetsAndDialogs.kt`
+  One-tap **Reverse** button flipping the queued merge order when 2+ files are added.
+- [x] **MS-085** **Quick Font Size Presets in FloatingTextDialog** *(Android companion)* (`780c029`) — `ui/components/ToolSheetsAndDialogs.kt`
+  One-tap `12`, `16`, `20`, `24`, and `36 pt` chips inside `FloatingTextDialog` matching `OverlayPropertiesDialog`.
+- [x] **MS-086** **Comment Character Count in StickyNoteDialog** *(Android companion)* (`37e6045`) — `ui/components/ToolSheetsAndDialogs.kt`
+  Live `"N chars"` supporting text under the sticky note comment field when non-empty.
+- [x] **MS-087** **Mid Page Jump Button in Drawer Pages Tab** *(Android companion)* (`e93aaac`) — `ui/PdfSuiteApp.kt`
+  Show **`Mid (M)`** beside **`First (1)`** / **`Last (N)`** in the drawer **Pages** tab when a PDF has more than 6 pages.
+- [x] **MS-088** **Locked Annotation Count in Notes Header** *(Android companion)* (`9bd914d`) — `ui/PdfSuiteApp.kt`
+  Show `"• N locked"` inside the drawer **Notes** tab header whenever any annotations are locked.
+- [x] **MS-089** **Quick Commands Row in Drawer Menu** *(Android companion)* (`bccd6f8`) — `ui/PdfSuiteApp.kt`
+  One-tap **Quick Commands** menu entry inside the drawer **Theme/Menu** tab when a document is open.
+- [x] **MS-090** **Portrait / Landscape Summary in DocumentStatsDialog** *(Android companion)* (`b2e12da`) — `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
+  Display orientation breakdown (`Portrait`, `Landscape`, or both counts) inside `DocumentStatsDialog`.
+- [x] **MS-091** **`DocumentMetadata.formatSummary()` Helper** *(Android companion)* (`9825442`) — `model/PdfModels.kt`
+  Reusable metadata summary formatter covering title, author, subject, keywords, pages, size, encryption, and text/link stats.
+- [x] **MS-092** **`DocumentMetadata.formatSummary` & `ToolMode` Unit Tests** *(Android companion)* (`5bd0083`) — `app/src/test/java/com/personal/pdfsuite/DocumentAnnotationStateTest.kt`
+  Verify metadata summary formatting and `ToolMode.isDragDrawing` / `ToolMode.isTextMarkup` classification flags.
 
 ---
 

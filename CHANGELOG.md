@@ -398,7 +398,33 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `374c710` — **`MS-081`** Add **Next Page** chip inside `SelectedOverlayBar` to copy the selected overlay to the next page (`copySelectedOverlayToNextPage()`).
 - `e254ffe` — **`MS-082`** Add unit tests for `toWinAnsiSingleLine()` and `DocumentTextStats` blank/400-word reading time estimates.
 
-## Audited Code Areas (Up to `374c710`)
+### 10 Bug Fixes & 10 Features (`MS-083`..`MS-092`)
+
+**Bug Fixes:**
+- `a027b77` — Disable delete button and show lock icon for locked items in the drawer **Notes** tab, and make `ThemeMode` chips horizontally scrollable on narrow phones (`PdfSuiteApp.kt`).
+- `b5fc340` — Truncate long queued filenames with ellipsis in `MergeDialog` so Up/Down/Delete buttons stay visible.
+- `a2bb4d1` — Make font family and `ColorSwatches` rows horizontally scrollable in `FloatingTextDialog` and `WatermarkDialog`.
+- `cd3ad23` — Support IME **Done** to add a reply inside `StickyNoteDialog`.
+- `2629905` — Disable **Save** in `StickyNoteDialog` when editing an existing note with no changes.
+- `129f2a7` — Disable **Apply** in `ZoomPresetsDialog` when the selected zoom matches current zoom.
+- `bd71e2c` — Disable **First (1)**, **Mid (M)**, and **Last (N)** buttons in `PageJumpDialog` when already on that page.
+- `ea6ea1e` — Make the `ColorSwatches` row horizontally scrollable in `OverlayPropertiesDialog`.
+- `a1e82c5` — Disable **Apply** in `OverlayPropertiesDialog` when no editable property changed.
+- `0a0e2da` — Disable **Save** in `FloatingTextDialog` when editing an existing text box with no changes.
+
+**Features (from [MILESTONES.md](MILESTONES.md)):**
+- `88f9d25` — **`MS-083`** Add **Copy List** button in `SplitResultsDialog`.
+- `b2c3d4d` — **`MS-084`** Add **Reverse** button for queued files in `MergeDialog`.
+- `780c029` — **`MS-085`** Add quick font size preset chips (`12`–`36 pt`) in `FloatingTextDialog`.
+- `37e6045` — **`MS-086`** Show live character count under the comment field in `StickyNoteDialog`.
+- `e93aaac` — **`MS-087`** Add **`Mid (M)`** quick jump button in the drawer **Pages** tab when `pages.size > 6`.
+- `9bd914d` — **`MS-088`** Show locked annotation count (`• N locked`) in the drawer **Notes** tab header.
+- `bccd6f8` — **`MS-089`** Add **Quick Commands** menu entry inside the drawer **Theme/Menu** tab.
+- `b2e12da` — **`MS-090`** Add Portrait/Landscape orientation breakdown to `DocumentStatsDialog`.
+- `9825442` — **`MS-091`** Add `DocumentMetadata.formatSummary()` helper in `PdfModels.kt`.
+- `5bd0083` — **`MS-092`** Add unit tests for `DocumentMetadata.formatSummary()` and `ToolMode` flags.
+
+## Audited Code Areas (Up to `b2e12da`)
 - `ui/PdfSuiteApp.kt`: Navigation drawer close/Back/header/tabs (`Outline (N)`, `Notes (N)`), Outline search filter, Notes Show All button, `SelectedOverlayBar`, `HomeWelcomeView` recents header/actions/last-page/Clear Filter, `SearchTopPanel` (with history), `FloatingPageZoomPill`, `TopAppBar` subtitle & Redo button, pinch-zoom guard, snackbar action delivery, Add/Rename Bookmark dialogs, Clear All annotations confirmation.
 - `ui/PdfSuiteViewModel.kt`: **fully audited** core flows (`selectTool`/`selectStamp`/`selectSignatureForPlacement`, `adjustZoom`, `openLinkHotspot`, `closeDocument`, `runSearch`/`searchHistory`, `undo`/`redo`, `eraseNear`, `rotateSelectedOverlay`, `deleteSelectedOverlay`, `deleteAnnotationById`, `bringSelectedToFront`/`sendSelectedToBack`, `saveStickyNote`, `saveFloatingTextBox`, `updateSelectedOverlayProperties`, `addCustomBookmark`/`renameCustomBookmark`/`clearCustomBookmarks`, `applyPageOperations`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptAndExportPdf`, `exportCurrentPagePng`, `exportAllPagesPngZip`, `saveUnencryptedCopy`, `extractPagesAsNewPdf`, `exportCurrentPageAsPdf`, `splitDocument`, `extractAllTextPreview`, `saveExtractedTextAsTxt`, `shareExtractedText`, `shareAnnotationsSummary`, `printCurrentDocument`, `printCurrentPage`, `printPageRange`, `prepareSaveToSourceOrPrompt`, `writePendingFileToUri`, `clearPendingCreateDoc`, `triggerSaveSplitFile`, `dismissSplitResults`, `runBusy`, `loadRecentDocuments`, `clearRecentDocuments`, `getSavedLastPageForUri`, `customStampLabels`, snackbar actions).
 - `ui/components/SignatureStudioDialog.kt`: Draw tab (Undo/Redo/Clear/Save/hint), Type tab (trim/clear), Upload tab (loading state/threshold presets).
