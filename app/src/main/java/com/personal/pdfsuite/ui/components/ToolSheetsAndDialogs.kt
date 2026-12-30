@@ -4299,13 +4299,17 @@ fun LayersDialog(
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val allOn = states.values.all { it }
+                        val allOff = states.values.none { it }
                         FilterChip(
-                            selected = false,
+                            selected = allOn,
+                            enabled = !allOn,
                             onClick = { states = layers.associate { it.name to true } },
                             label = { Text("All On") }
                         )
                         FilterChip(
-                            selected = false,
+                            selected = allOff,
+                            enabled = !allOff,
                             onClick = { states = layers.associate { it.name to false } },
                             label = { Text("All Off") }
                         )
