@@ -154,6 +154,26 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
   Prepend a tinted background fill (e.g., Cream, Gray, Mint, White) beneath every page's content stream.
 - [x] **MS-052** **Date-Stamped Quick Presets in Custom Stamp Dialog** *(Android companion)* (`51ff0f6`) — `ui/components/ToolSheetsAndDialogs.kt`
   Add one-tap date chips (`Today`, `APPROVED + Date`, `RECEIVED + Date`, `PAID + Date`) inside `CustomStampDialog`.
+- [x] **MS-053** **Detect & Remove Blank Pages** *(Android companion)* (`eb4d330`) — `pdf/PdfDocumentProcessor.kt`, `ui/PdfSuiteViewModel.kt`, `ui/PdfSuiteApp.kt`
+  Scan pages with empty text and low-resolution non-white pixel ratio (< 0.25%), remove detected blanks safely (keeping at least 1 page), and remap bookmarks.
+- [x] **MS-054** **Export Text as Markdown (`.md`)** *(Android companion)* (`e282b74`) — `ui/PdfSuiteViewModel.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
+  Export extracted document text as structured Markdown (`# title`, `## Page N`) via SAF `CreateDocument` (`text/markdown`) from `ExtractTextDialog`.
+- [x] **MS-055** **Insert Blank Page at Start / End** *(Android companion)* (`02ae1a4`) — `ui/PdfSuiteViewModel.kt`, `ui/PdfSuiteApp.kt`
+  Quick Command actions to prepend a blank A4 cover page or append a blank A4 page at the end.
+- [x] **MS-056** **Document Statistics Dialog** *(Android companion)* (`86005d8`) — `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
+  Compact dialog showing file name, pages, page sizes summary, file size, words/chars, reading time, links, outline/bookmarks, forms, pending annotations, and encryption status with **Copy**.
+- [x] **MS-057** **Organizer Portrait & Landscape Selection Chips** *(Android companion)* (`9538c09`) — `ui/components/OrganizerDialog.kt`, `ui/PdfSuiteApp.kt`
+  Select Portrait or Landscape pages in one tap inside `OrganizerDialog`, accounting for pending rotation deltas.
+- [x] **MS-058** **Password Strength Meter in Protect PDF Dialog** *(Android companion)* (`704c20d`) — `ui/components/ToolSheetsAndDialogs.kt`
+  Live `Weak` / `Fair` / `Strong` / `Very Strong` progress bar and label in `ProtectPdfDialog`.
+- [x] **MS-059** **Export Page Range as PDF Dialog** *(Android companion)* (`42a5dfd`) — `ui/PdfSuiteViewModel.kt`, `ui/components/ToolSheetsAndDialogs.kt`, `ui/PdfSuiteApp.kt`
+  Extract arbitrary 1-based page ranges (`1-3, 5`) into a single new PDF via SAF with live count validation and IME **Done** submit.
+- [x] **MS-060** **Top-10 Word Frequency Chips in ExtractTextDialog** *(Android companion)* (`b3a39cf`) — `ui/components/ToolSheetsAndDialogs.kt`
+  Toggleable stopword-filtered Top-10 frequent word chip row inside `ExtractTextDialog`.
+- [x] **MS-061** **Current-Page Filter Chip in Notes Drawer** *(Android companion)* (`9f73a17`) — `ui/PdfSuiteApp.kt`
+  One-tap **`P.N Only`** filter chip in the drawer **Notes** tab to focus on annotations on the current page.
+- [x] **MS-062** **NBSP, Snippet Collapse & Regex Search Unit Tests** *(Android companion)* (`4648077`) — `app/src/test/java/com/personal/pdfsuite/LigatureHealerTest.kt`, `PdfTextSearchTest.kt`
+  Cover NBSP/ellipsis normalization in `LigatureHealer`, whitespace/NBSP collapsing in search snippets, and email regex hits in `PdfTextSearch.searchRegexPages()`.
 
 ---
 
