@@ -1727,6 +1727,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
             }
             MetadataDialog(
                 metadata = viewModel.metadata,
+                suggestedTitle = com.personal.pdfsuite.pdf.PdfFileNames.stripPdfExtension(viewModel.displayName, ""),
                 wordCount = stats.wordCount,
                 charCount = stats.charCount,
                 linkCount = viewModel.pageLinks.size,

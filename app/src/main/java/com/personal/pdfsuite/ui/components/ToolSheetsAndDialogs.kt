@@ -1596,6 +1596,7 @@ fun ProtectPdfDialog(
 @Composable
 fun MetadataDialog(
     metadata: DocumentMetadata,
+    suggestedTitle: String = "",
     wordCount: Int = 0,
     charCount: Int = 0,
     linkCount: Int = 0,
@@ -1625,29 +1626,39 @@ fun MetadataDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                TextButton(
-                    onClick = {
-                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                        if (cm != null) {
-                            val summary = buildString {
-                                if (title.isNotBlank()) appendLine("Title: ${title.trim()}")
-                                if (author.isNotBlank()) appendLine("Author: ${author.trim()}")
-                                if (subject.isNotBlank()) appendLine("Subject: ${subject.trim()}")
-                                if (keywords.isNotBlank()) appendLine("Keywords: ${keywords.trim()}")
-                                appendLine("Pages: ${metadata.pageCount}")
-                                appendLine("Size: ${com.personal.pdfsuite.pdf.PdfFileNames.formatFileSize(metadata.fileSizeBytes)}")
-                                appendLine("Encrypted: ${if (metadata.isEncrypted) "Yes" else "No"}")
-                                append("Words: $wordCount | Characters: $charCount | Links: $linkCount")
-                            }
-                            cm.setPrimaryClip(ClipData.newPlainText("Document Properties", summary))
-                            copiedInfo = true
-                        }
-                    },
-                    modifier = Modifier.align(Alignment.Start)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(if (copiedInfo) Icons.Filled.Check else Icons.Filled.ContentCopy, null, Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(if (copiedInfo) "Copied Info" else "Copy Info")
+                    TextButton(
+                        onClick = {
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                            if (cm != null) {
+                                val summary = buildString {
+                                    if (title.isNotBlank()) appendLine("Title: ${title.trim()}")
+                                    if (author.isNotBlank()) appendLine("Author: ${author.trim()}")
+                                    if (subject.isNotBlank()) appendLine("Subject: ${subject.trim()}")
+                                    if (keywords.isNotBlank()) appendLine("Keywords: ${keywords.trim()}")
+                                    appendLine("Pages: ${metadata.pageCount}")
+                                    appendLine("Size: ${com.personal.pdfsuite.pdf.PdfFileNames.formatFileSize(metadata.fileSizeBytes)}")
+                                    appendLine("Encrypted: ${if (metadata.isEncrypted) "Yes" else "No"}")
+                                    append("Words: $wordCount | Characters: $charCount | Links: $linkCount")
+                                }
+                                cm.setPrimaryClip(ClipData.newPlainText("Document Properties", summary))
+                                copiedInfo = true
+                            }
+                        }
+                    ) {
+                        Icon(if (copiedInfo) Icons.Filled.Check else Icons.Filled.ContentCopy, null, Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(if (copiedInfo) "Copied Info" else "Copy Info")
+                    }
+                    if (suggestedTitle.isNotBlank() && title.trim() != suggestedTitle) {
+                        TextButton(onClick = { title = suggestedTitle }) {
+                            Text("Use Filename")
+                        }
+                    }
                 }
                 Spacer(Modifier.height(4.dp))
                 OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Title") }, modifier = Modifier.fillMaxWidth())
