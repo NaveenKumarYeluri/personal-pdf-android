@@ -3627,6 +3627,20 @@ fun ResizePagesDialog(
     )
 }
 
+private fun sanitizeDecimalInput(raw: String): String {
+    val sb = StringBuilder(raw.length)
+    var seenDot = false
+    for (ch in raw) {
+        if (ch.isDigit()) {
+            sb.append(ch)
+        } else if (ch == '.' && !seenDot) {
+            sb.append(ch)
+            seenDot = true
+        }
+    }
+    return sb.toString()
+}
+
 @Composable
 fun CropPagesDialog(
     currentPage1Based: Int,
@@ -3666,7 +3680,7 @@ fun CropPagesDialog(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = top,
-                        onValueChange = { top = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                        onValueChange = { top = sanitizeDecimalInput(it) },
                         label = { Text("Top") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -3674,7 +3688,7 @@ fun CropPagesDialog(
                     )
                     OutlinedTextField(
                         value = bottom,
-                        onValueChange = { bottom = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                        onValueChange = { bottom = sanitizeDecimalInput(it) },
                         label = { Text("Bottom") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -3684,7 +3698,7 @@ fun CropPagesDialog(
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         value = left,
-                        onValueChange = { left = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                        onValueChange = { left = sanitizeDecimalInput(it) },
                         label = { Text("Left") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
@@ -3692,7 +3706,7 @@ fun CropPagesDialog(
                     )
                     OutlinedTextField(
                         value = right,
-                        onValueChange = { right = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                        onValueChange = { right = sanitizeDecimalInput(it) },
                         label = { Text("Right") },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
