@@ -1886,9 +1886,20 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     else -> "Mixed (${distinct.size} sizes)"
                 }
             }
+            val currentPageWords = remember(viewModel.pageTexts, viewModel.currentPageIndex) {
+                val txt = viewModel.pageTexts.firstOrNull { it.pageIndex == viewModel.currentPageIndex }?.plainText.orEmpty()
+                com.personal.pdfsuite.model.DocumentTextStats.fromPageTexts(listOf(txt)).wordCount
+            }
+            val remainingWords = remember(viewModel.pageTexts, viewModel.currentPageIndex) {
+                val rem = viewModel.pageTexts.filter { it.pageIndex > viewModel.currentPageIndex }.map { it.plainText }
+                com.personal.pdfsuite.model.DocumentTextStats.fromPageTexts(rem).wordCount
+            }
             DocumentStatsDialog(
                 fileName = viewModel.displayName,
                 pageCount = viewModel.pages.size,
+                currentPage1Based = viewModel.currentPageIndex + 1,
+                currentPageWordCount = currentPageWords,
+                remainingWordCount = remainingWords,
                 pageSizesSummary = sizesSummary,
                 fileSizeBytes = viewModel.metadata.fileSizeBytes,
                 wordCount = stats.wordCount,

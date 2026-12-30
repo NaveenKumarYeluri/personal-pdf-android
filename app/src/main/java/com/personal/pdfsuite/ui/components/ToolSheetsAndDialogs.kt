@@ -2727,6 +2727,9 @@ fun ConfirmRedactionDialog(
 fun DocumentStatsDialog(
     fileName: String,
     pageCount: Int,
+    currentPage1Based: Int = 1,
+    currentPageWordCount: Int = 0,
+    remainingWordCount: Int = 0,
     pageSizesSummary: String,
     fileSizeBytes: Long,
     wordCount: Int,
@@ -2743,13 +2746,16 @@ fun DocumentStatsDialog(
     val context = LocalContext.current
     var copied by remember { mutableStateOf(false) }
     val sizeStr = remember(fileSizeBytes) { com.personal.pdfsuite.pdf.PdfFileNames.formatFileSize(fileSizeBytes) }
+    val remainingPages = (pageCount - currentPage1Based).coerceAtLeast(0)
+    val remainingMin = if (remainingWordCount > 0) (remainingWordCount + 199) / 200 else 0
     val rows = listOf(
         "File" to fileName,
-        "Pages" to pageCount.toString(),
+        "Pages" to "$pageCount (reading p.$currentPage1Based, $remainingPages left)",
         "Page Sizes" to pageSizesSummary,
         "File Size" to sizeStr,
         "Words / Characters" to "$wordCount / $charCount",
-        "Est. Reading Time" to if (readingMinutes > 0) "~$readingMinutes min" else "< 1 min",
+        "Current Page Words" to currentPageWordCount.toString(),
+        "Est. Reading Time" to if (readingMinutes > 0) "~$readingMinutes min ($remainingMin min left)" else "< 1 min",
         "Links" to linkCount.toString(),
         "Outline / Bookmarks" to "$outlineCount / $bookmarkCount",
         "Form Fields" to formFieldCount.toString(),
