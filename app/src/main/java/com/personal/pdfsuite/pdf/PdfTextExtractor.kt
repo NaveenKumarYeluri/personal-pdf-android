@@ -180,7 +180,8 @@ object PdfTextSearch {
         val e = (end + 34).coerceAtMost(text.length)
         val prefix = if (s > 0) "..." else ""
         val suffix = if (e < text.length) "..." else ""
-        return prefix + text.substring(s, e).replace('\n', ' ').trim() + suffix
+        val collapsed = text.substring(s, e).replace(Regex("""[\s\u00A0]+"""), " ").trim()
+        return prefix + collapsed + suffix
     }
 }
 
