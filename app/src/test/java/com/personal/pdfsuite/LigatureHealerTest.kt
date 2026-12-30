@@ -45,4 +45,10 @@ class LigatureHealerTest {
     fun toWinAnsiSafe_normalizesNonBreakingSpaceAndEllipsis() {
         assertEquals("hello world...", LigatureHealer.toWinAnsiSafe("hello\u00A0world\u2026"))
     }
+
+    @Test
+    fun toWinAnsiSingleLine_stripsNewlinesTabsAndCollapsesSpaces() {
+        assertEquals("APPROVED BY JOHN", LigatureHealer.toWinAnsiSingleLine("  APPROVED\r\nBY\t\tJOHN  "))
+        assertEquals("Hello - World", LigatureHealer.toWinAnsiSingleLine("Hello\n\u2014\tWorld"))
+    }
 }

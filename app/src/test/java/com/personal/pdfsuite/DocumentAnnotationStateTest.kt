@@ -269,4 +269,16 @@ class DocumentAnnotationStateTest {
         assertTrue(report.contains("(1 reply)"))
         assertTrue(report.contains("Bob: Done"))
     }
+
+    @Test
+    fun documentTextStats_handlesBlankAndEstimatesReadingTime() {
+        val blank = DocumentTextStats.fromPageTexts(listOf("", "   \n  "))
+        assertEquals(0, blank.wordCount)
+        assertEquals(0, blank.estimatedReadingMinutes)
+
+        val fourHundredWords = (1..400).joinToString(" ") { "word" }
+        val full = DocumentTextStats.fromPageTexts(listOf(fourHundredWords))
+        assertEquals(400, full.wordCount)
+        assertEquals(2, full.estimatedReadingMinutes)
+    }
 }
