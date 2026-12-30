@@ -996,7 +996,9 @@ fun HeaderFooterDialog(
     var fCenter by remember { mutableStateOf("Page {page} of {total}") }
     var fRight by remember { mutableStateOf("") }
     var fontSize by remember { mutableStateOf("9") }
-    val cfg = HeaderFooterConfig(hLeft, hCenter, hRight, fLeft, fCenter, fRight, fontSize.toIntOrNull()?.coerceIn(7, 24) ?: 9)
+    val parsedSize = fontSize.toIntOrNull()
+    val sizeValid = parsedSize != null && parsedSize in 7..24
+    val cfg = HeaderFooterConfig(hLeft, hCenter, hRight, fLeft, fCenter, fRight, parsedSize?.coerceIn(7, 24) ?: 9)
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Header & Footer") },
@@ -1033,6 +1035,8 @@ fun HeaderFooterDialog(
                     value = fontSize,
                     onValueChange = { fontSize = it.filter { ch -> ch.isDigit() } },
                     label = { Text("Font Size (7–24 pt)") },
+                    isError = !sizeValid,
+                    supportingText = if (!sizeValid) ({ Text("Enter a font size between 7 and 24 pt") }) else null,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     modifier = Modifier.fillMaxWidth()
@@ -1040,7 +1044,7 @@ fun HeaderFooterDialog(
             }
         },
         confirmButton = {
-            Button(enabled = cfg.hasContent, onClick = { onApply(cfg) }) { Text("Apply") }
+            Button(enabled = cfg.hasContent && sizeValid, onClick = { onApply(cfg) }) { Text("Apply") }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) { Text("Cancel") }
