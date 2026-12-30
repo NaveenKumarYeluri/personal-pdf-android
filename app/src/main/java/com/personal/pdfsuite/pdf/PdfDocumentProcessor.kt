@@ -751,9 +751,9 @@ object PdfDocumentProcessor {
                     try {
                         when (field) {
                             is PDCheckBox -> if (item.isChecked) field.check() else field.unCheck()
-                            is PDTextField -> field.setValue(item.value)
+                            is PDTextField -> field.setValue(LigatureHealer.toWinAnsiSafe(item.value))
                             is PDChoice -> field.setValue(item.value)
-                            else -> field.setValue(item.value)
+                            else -> field.setValue(LigatureHealer.toWinAnsiSafe(item.value))
                         }
                     } catch (_: Exception) {
                         skipped++
