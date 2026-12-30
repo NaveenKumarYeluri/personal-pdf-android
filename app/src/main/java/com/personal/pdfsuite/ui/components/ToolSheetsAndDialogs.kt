@@ -1422,8 +1422,13 @@ fun MergeDialog(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         if (selectedUris.size > 1) {
-                            TextButton(onClick = { selectedUris = emptyList() }) {
-                                Text("Clear All")
+                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                TextButton(onClick = { selectedUris = selectedUris.reversed() }) {
+                                    Text("Reverse")
+                                }
+                                TextButton(onClick = { selectedUris = emptyList() }) {
+                                    Text("Clear All")
+                                }
                             }
                         }
                     }
