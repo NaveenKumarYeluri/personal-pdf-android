@@ -1680,6 +1680,8 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     if (viewModel.pages.size > 1) {
                         add(QuickCommandItem("Reverse Page Order", "Reorder document from last page to first") { viewModel.reversePageOrder() })
                     }
+                    add(QuickCommandItem("Insert Blank Page at Start", "Prepend a blank A4 cover page") { viewModel.insertBlankPageAtStart() })
+                    add(QuickCommandItem("Insert Blank Page at End", "Append a blank A4 page") { viewModel.insertBlankPageAtEnd() })
                     add(QuickCommandItem("Save As...", "Save a copy via Storage Access Framework") { viewModel.prepareSaveAsPrompt() })
                     add(QuickCommandItem("Share PDF", "Send document via Android Share sheet") { viewModel.shareCurrentDocument(context) })
                     if (viewModel.sourceUri != null) {
