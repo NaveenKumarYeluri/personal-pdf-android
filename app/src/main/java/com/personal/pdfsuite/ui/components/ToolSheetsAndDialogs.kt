@@ -2184,6 +2184,18 @@ fun FloatingTextDialog(
                 }
                 @Suppress("DEPRECATION")
                 Slider(value = fontSize.coerceIn(8f, 72f), onValueChange = { fontSize = it }, valueRange = 8f..72f)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(bottom = 6.dp)
+                ) {
+                    listOf(12, 16, 20, 24, 36).forEach { pt ->
+                        FilterChip(
+                            selected = fontSize.toInt() == pt,
+                            onClick = { fontSize = pt.toFloat() },
+                            label = { Text("${pt}pt") }
+                        )
+                    }
+                }
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.horizontalScroll(rememberScrollState())
