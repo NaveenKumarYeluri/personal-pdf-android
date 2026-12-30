@@ -1667,6 +1667,17 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    fun deleteAllSavedSignatures() {
+        val current = savedSignatures.toList()
+        if (current.isEmpty()) return
+        current.forEach { SignatureProcessor.deleteSignature(it) }
+        savedSignatures = SignatureProcessor.listSavedSignatures(appContext)
+        if (toolOptions.activeSignaturePath != null) {
+            toolOptions = toolOptions.copy(activeSignaturePath = null, activeTool = ToolMode.READ)
+        }
+        showMessage("Deleted ${current.size} saved signature${if (current.size == 1) "" else "s"}.")
+    }
+
     // --- Document Operations (Bake, Redact, Organize, Split, Merge, Watermark, Bates, Security, Export, Print, Share) ---
 
     fun findAndReplaceText(

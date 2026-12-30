@@ -1284,6 +1284,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     viewModel.selectSignatureForPlacement(entry)
                 },
                 onDeleteSavedSignature = { viewModel.deleteSavedSignature(it) },
+                onDeleteAllSavedSignatures = { viewModel.deleteAllSavedSignatures() },
                 onDismiss = { showSignatureStudio = false }
             )
         }

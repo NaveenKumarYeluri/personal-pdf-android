@@ -48,6 +48,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -99,6 +100,7 @@ fun SignatureStudioDialog(
     onSaveAndPlaceSignature: (Bitmap, String) -> Unit,
     onSelectSavedSignature: (SavedSignatureEntry) -> Unit,
     onDeleteSavedSignature: (SavedSignatureEntry) -> Unit,
+    onDeleteAllSavedSignatures: () -> Unit = {},
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
@@ -565,6 +567,33 @@ fun SignatureStudioDialog(
                                 )
                             }
                         } else {
+                            var confirmDeleteAll by remember { mutableStateOf(false) }
+                            if (confirmDeleteAll) {
+                                AlertDialog(
+                                    onDismissRequest = { confirmDeleteAll = false },
+                                    title = { Text("Delete All Signatures?") },
+                                    text = { Text("Remove all ${savedSignatures.size} saved signatures from this device?") },
+                                    confirmButton = {
+                                        Button(onClick = {
+                                            confirmDeleteAll = false
+                                            onDeleteAllSavedSignatures()
+                                        }) { Text("Delete All") }
+                                    },
+                                    dismissButton = {
+                                        TextButton(onClick = { confirmDeleteAll = false }) { Text("Cancel") }
+                                    }
+                                )
+                            }
+                            if (savedSignatures.size > 1) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                                    horizontalArrangement = Arrangement.End
+                                ) {
+                                    TextButton(onClick = { confirmDeleteAll = true }) {
+                                        Text("Delete All", color = MaterialTheme.colorScheme.error)
+                                    }
+                                }
+                            }
                             LazyColumn(
                                 modifier = Modifier
                                     .fillMaxWidth()
