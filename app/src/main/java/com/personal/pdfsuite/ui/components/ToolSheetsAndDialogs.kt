@@ -1411,7 +1411,13 @@ fun MergeDialog(
                                 modifier = Modifier.fillMaxWidth(),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Text("${idx + 1}. $name", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                                Text(
+                                    "${idx + 1}. $name",
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.weight(1f),
+                                    style = MaterialTheme.typography.bodySmall
+                                )
                                 IconButton(
                                     enabled = idx > 0,
                                     onClick = {
