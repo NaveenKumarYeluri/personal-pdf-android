@@ -3378,8 +3378,16 @@ private fun AppNavigationDrawerContent(
                                             Icon(Icons.AutoMirrored.Filled.Comment, null, tint = MaterialTheme.colorScheme.primary)
                                         },
                                         trailingContent = {
-                                            IconButton(onClick = { viewModel.deleteAnnotationById(item.id) }) {
-                                                Icon(Icons.Filled.Delete, "Delete annotation", Modifier.size(18.dp))
+                                            val isLocked = item.selectable?.locked == true
+                                            IconButton(
+                                                enabled = !isLocked,
+                                                onClick = { viewModel.deleteAnnotationById(item.id) }
+                                            ) {
+                                                Icon(
+                                                    if (isLocked) Icons.Filled.Lock else Icons.Filled.Delete,
+                                                    if (isLocked) "Locked annotation" else "Delete annotation",
+                                                    Modifier.size(18.dp)
+                                                )
                                             }
                                         },
                                         modifier = Modifier.clickable {
@@ -3406,7 +3414,9 @@ private fun AppNavigationDrawerContent(
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp)
                         )
                         Row(
-                            modifier = Modifier.padding(horizontal = 16.dp),
+                            modifier = Modifier
+                                .padding(horizontal = 16.dp)
+                                .horizontalScroll(rememberScrollState()),
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             ThemeMode.entries.forEach { mode ->
