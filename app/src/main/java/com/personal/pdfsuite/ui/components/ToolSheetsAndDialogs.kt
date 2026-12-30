@@ -3078,25 +3078,42 @@ fun DocumentLinksDialog(
         },
         dismissButton = if (externalCount > 0) {
             {
-                TextButton(
-                    onClick = {
-                        val urls = sorted.mapNotNull { it.uri?.trim()?.takeIf(String::isNotEmpty) }
-                            .distinct()
-                            .joinToString("\n")
-                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-                        if (cm != null && urls.isNotEmpty()) {
-                            cm.setPrimaryClip(ClipData.newPlainText("PDF Web Links", urls))
-                            copiedUri = "__ALL__"
+                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                    TextButton(
+                        onClick = {
+                            val md = sorted.mapNotNull { h ->
+                                val u = h.uri?.trim()?.takeIf(String::isNotEmpty) ?: return@mapNotNull null
+                                "- [Page ${h.pageIndex + 1}]($u)"
+                            }.distinct().joinToString("\n")
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                            if (cm != null && md.isNotEmpty()) {
+                                cm.setPrimaryClip(ClipData.newPlainText("PDF Web Links (Markdown)", md))
+                                copiedUri = "__MD__"
+                            }
                         }
+                    ) {
+                        Text(if (copiedUri == "__MD__") "Copied MD" else "Copy MD")
                     }
-                ) {
-                    Icon(
-                        if (copiedUri == "__ALL__") Icons.Filled.Check else Icons.Filled.ContentCopy,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(Modifier.width(4.dp))
-                    Text(if (copiedUri == "__ALL__") "Copied URLs" else "Copy All URLs")
+                    TextButton(
+                        onClick = {
+                            val urls = sorted.mapNotNull { it.uri?.trim()?.takeIf(String::isNotEmpty) }
+                                .distinct()
+                                .joinToString("\n")
+                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                            if (cm != null && urls.isNotEmpty()) {
+                                cm.setPrimaryClip(ClipData.newPlainText("PDF Web Links", urls))
+                                copiedUri = "__ALL__"
+                            }
+                        }
+                    ) {
+                        Icon(
+                            if (copiedUri == "__ALL__") Icons.Filled.Check else Icons.Filled.ContentCopy,
+                            contentDescription = null,
+                            modifier = Modifier.size(16.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(if (copiedUri == "__ALL__") "Copied URLs" else "Copy All URLs")
+                    }
                 }
             }
         } else null
