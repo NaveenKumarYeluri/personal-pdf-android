@@ -3435,10 +3435,11 @@ fun FindReplaceDialog(
     var replaceText by remember { mutableStateOf("") }
     var caseSensitive by remember { mutableStateOf(false) }
     var wholeWord by remember { mutableStateOf(false) }
-    val matchCount = remember(pageTexts, findText, caseSensitive, wholeWord) {
-        if (findText.isBlank()) 0
-        else PdfTextSearch.searchPages(pageTexts, findText, caseSensitive, wholeWord).sumOf { it.rects.size }
+    val matches = remember(pageTexts, findText, caseSensitive, wholeWord) {
+        if (findText.isBlank()) emptyList()
+        else PdfTextSearch.searchPages(pageTexts, findText, caseSensitive, wholeWord).filter { it.rects.isNotEmpty() }
     }
+    val matchCount = matches.size
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Find & Replace Text") },
@@ -3454,6 +3455,7 @@ fun FindReplaceDialog(
                     onValueChange = { findText = it },
                     label = { Text("Find") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
@@ -3461,6 +3463,10 @@ fun FindReplaceDialog(
                     onValueChange = { replaceText = it },
                     label = { Text("Replace With (blank deletes)") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(
+                        onDone = { if (matchCount > 0) onReplace(findText, replaceText, caseSensitive, wholeWord) }
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
