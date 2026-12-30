@@ -4879,7 +4879,10 @@ fun OverlayPropertiesDialog(
                 if (supportsColor) {
                     Text("Color", style = MaterialTheme.typography.labelLarge)
                     Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.horizontalScroll(rememberScrollState())
+                    ) {
                         ColorSwatches.forEach { argb ->
                             Surface(
                                 modifier = Modifier
