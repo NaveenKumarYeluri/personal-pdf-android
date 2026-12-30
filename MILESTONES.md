@@ -194,6 +194,26 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
   One-tap **Use Filename** action populating the PDF Title field from the sanitized filename without `.pdf`.
 - [x] **MS-072** **Filename Trim & Duplicate-Page Remap Unit Tests** *(Android companion)* (`4749441`) — `app/src/test/java/com/personal/pdfsuite/PdfFileNamesTest.kt`, `PdfOutlineHelperTest.kt`
   Cover trailing whitespace trimming in `stripPdfExtension()` and first-occurrence preservation in `remapForOperations()` for duplicated pages.
+- [x] **MS-073** **Delete All Saved Signatures with Confirm** *(Android companion)* (`82e0d3f`) — `ui/PdfSuiteViewModel.kt`, `ui/components/SignatureStudioDialog.kt`, `ui/PdfSuiteApp.kt`
+  Bulk-clear button and confirmation dialog inside the Signature Studio **Saved** tab when 2+ signatures exist.
+- [x] **MS-074** **Copy Search Hits Chip (`Copy Hits`)** *(Android companion)* (`3e47ffe`) — `ui/PdfSuiteApp.kt`
+  One-tap chip inside `SearchTopPanel` copying all matching `P.N: snippet` entries to the clipboard.
+- [x] **MS-075** **Rotate Current Page ±90° / 180° Quick Commands** *(Android companion)* (`6e1e5e8`) — `ui/PdfSuiteApp.kt`
+  Expose single-page CW, CCW, and 180° rotation actions directly inside the searchable Quick Commands palette.
+- [x] **MS-076** **Duplicate & Export Current Page Quick Commands** *(Android companion)* (`f2a7a4c`) — `ui/PdfSuiteApp.kt`
+  Expose `duplicateCurrentPage()` and `exportCurrentPageAsPdf()` inside Quick Commands for fast single-page actions.
+- [x] **MS-077** **Reset Stamp Rotation (`0°`) Chip** *(Android companion)* (`c3d4f8e`) — `ui/PdfSuiteViewModel.kt`, `ui/PdfSuiteApp.kt`
+  One-tap **`0°`** chip inside `SelectedOverlayBar` when a selected stamp or signature is rotated.
+- [x] **MS-078** **Copy Diagnostics in About Dialog** *(Android companion)* (`22c01ed`) — `ui/components/ToolSheetsAndDialogs.kt`
+  Copy app version, Android release/API level, and device manufacturer/model to the clipboard for troubleshooting.
+- [x] **MS-079** **Resume Latest PDF Hero Button** *(Android companion)* (`eeb65c1`) — `ui/PdfSuiteApp.kt`
+  One-tap **`Resume: <filename> • p. N`** button directly inside the `HomeWelcomeView` hero card when recent documents exist.
+- [x] **MS-080** **`toWinAnsiSingleLine()` Helper in LigatureHealer** *(Android companion)* (`f5d3dc1`) — `pdf/LigatureHealer.kt`
+  Single-line WinAnsi sanitizer stripping `\r`, `\n`, and `\t` and collapsing repeated spaces for PDFBox text measurement and drawing.
+- [x] **MS-081** **Copy Annotation to Next Page (`Next Page`) Chip** *(Android companion)* (`374c710`) — `ui/PdfSuiteViewModel.kt`, `ui/PdfSuiteApp.kt`
+  One-tap chip inside `SelectedOverlayBar` cloning the selected overlay onto the next page (undoable) and jumping there.
+- [x] **MS-082** **`toWinAnsiSingleLine` & `DocumentTextStats` Unit Tests** *(Android companion)* (`e254ffe`) — `app/src/test/java/com/personal/pdfsuite/LigatureHealerTest.kt`, `DocumentAnnotationStateTest.kt`
+  Verify newline/tab stripping and space collapsing in `toWinAnsiSingleLine()` plus blank and 400-word reading time estimates in `DocumentTextStats`.
 
 ---
 

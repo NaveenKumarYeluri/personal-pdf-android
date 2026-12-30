@@ -371,7 +371,34 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `3928123` — **`MS-071`** Add **Use Filename** title auto-fill button in `MetadataDialog`.
 - `4749441` — **`MS-072`** Add unit tests for trailing whitespace in `stripPdfExtension()` and duplicate-page remapping in `remapForOperations()`.
 
-## Audited Code Areas (Up to `2f6ecf3`)
+### 10 Bug Fixes & 10 Features (`MS-073`..`MS-082`)
+*(Following green CI run `52755465109` at `d9da904`.)*
+
+**Bug Fixes:**
+- `16adbd0` — Skip overflow lines past the bottom page edge and strip CR/LF in `PdfDocumentProcessor.drawFloatingText()`.
+- `9abb8d0` — Clamp displayed search match index (`1..matchCount`) in `SearchTopPanel` and disable Zoom Out/In buttons at `60%`/`350%` bounds in `FloatingPageZoomPill`.
+- `ee8407e` — Show an inline error message in `SignatureStudioDialog` when an uploaded image fails to decode.
+- `d4097a7` — Notify the user in `MainActivity` when multiple PDFs are shared via `ACTION_SEND_MULTIPLE`.
+- `dc0548e` — Normalize CRLF/CR line endings before word-wrapping inside `PdfDocumentProcessor.wrapTextLines()`.
+- `34425b7` — Apply `markup.opacity` to `strokingAlphaConstant` for exported underlines and strikethroughs in `PdfDocumentProcessor.drawTextMarkup()`.
+- `cabf967` — Clamp arrowhead wing length proportionally (`<= 0.65 * segLen`) on short arrows in `PdfDocumentProcessor.drawShape()`.
+- `23488e4` — Strip newlines and tabs from stamp labels before calling `getStringWidth()` in `PdfDocumentProcessor.drawStampOrSignature()`.
+- `b6edd03` — Zero the `pfxBytes` buffer in `finally` after `signPdfPkcs12()` completes in `PdfSuiteViewModel.kt`.
+- `14db5c7` — Preserve threaded `note.replies` inside exported PDF sticky note `/Contents` in `PdfDocumentProcessor.addStickyNoteAnnotation()`.
+
+**Features (from [MILESTONES.md](MILESTONES.md)):**
+- `82e0d3f` — **`MS-073`** Add **Delete All** button with confirmation dialog in the Signature Studio **Saved** tab (`deleteAllSavedSignatures()`).
+- `3e47ffe` — **`MS-074`** Add **Copy Hits** chip copying all search snippets in `SearchTopPanel`.
+- `6e1e5e8` — **`MS-075`** Add **Rotate Current Page 90° CW / 90° CCW / 180°** Quick Commands.
+- `f2a7a4c` — **`MS-076`** Add **Duplicate Current Page** and **Export Current Page as PDF** Quick Commands.
+- `c3d4f8e` — **`MS-077`** Add **0°** reset-rotation chip for rotated stamps inside `SelectedOverlayBar` (`resetSelectedStampRotation()`).
+- `22c01ed` — **`MS-078`** Upgrade `AboutDialog` copy button to **Copy Diagnostics** (version, Android release/API, device model).
+- `eeb65c1` — **`MS-079`** Add **Resume Latest PDF** button inside the `HomeWelcomeView` hero card.
+- `f5d3dc1` — **`MS-080`** Add `LigatureHealer.toWinAnsiSingleLine()` helper for single-line PDFBox text measurement/rendering.
+- `374c710` — **`MS-081`** Add **Next Page** chip inside `SelectedOverlayBar` to copy the selected overlay to the next page (`copySelectedOverlayToNextPage()`).
+- `e254ffe` — **`MS-082`** Add unit tests for `toWinAnsiSingleLine()` and `DocumentTextStats` blank/400-word reading time estimates.
+
+## Audited Code Areas (Up to `374c710`)
 - `ui/PdfSuiteApp.kt`: Navigation drawer close/Back/header/tabs (`Outline (N)`, `Notes (N)`), Outline search filter, Notes Show All button, `SelectedOverlayBar`, `HomeWelcomeView` recents header/actions/last-page/Clear Filter, `SearchTopPanel` (with history), `FloatingPageZoomPill`, `TopAppBar` subtitle & Redo button, pinch-zoom guard, snackbar action delivery, Add/Rename Bookmark dialogs, Clear All annotations confirmation.
 - `ui/PdfSuiteViewModel.kt`: **fully audited** core flows (`selectTool`/`selectStamp`/`selectSignatureForPlacement`, `adjustZoom`, `openLinkHotspot`, `closeDocument`, `runSearch`/`searchHistory`, `undo`/`redo`, `eraseNear`, `rotateSelectedOverlay`, `deleteSelectedOverlay`, `deleteAnnotationById`, `bringSelectedToFront`/`sendSelectedToBack`, `saveStickyNote`, `saveFloatingTextBox`, `updateSelectedOverlayProperties`, `addCustomBookmark`/`renameCustomBookmark`/`clearCustomBookmarks`, `applyPageOperations`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptAndExportPdf`, `exportCurrentPagePng`, `exportAllPagesPngZip`, `saveUnencryptedCopy`, `extractPagesAsNewPdf`, `exportCurrentPageAsPdf`, `splitDocument`, `extractAllTextPreview`, `saveExtractedTextAsTxt`, `shareExtractedText`, `shareAnnotationsSummary`, `printCurrentDocument`, `printCurrentPage`, `printPageRange`, `prepareSaveToSourceOrPrompt`, `writePendingFileToUri`, `clearPendingCreateDoc`, `triggerSaveSplitFile`, `dismissSplitResults`, `runBusy`, `loadRecentDocuments`, `clearRecentDocuments`, `getSavedLastPageForUri`, `customStampLabels`, snackbar actions).
 - `ui/components/SignatureStudioDialog.kt`: Draw tab (Undo/Redo/Clear/Save/hint), Type tab (trim/clear), Upload tab (loading state/threshold presets).
