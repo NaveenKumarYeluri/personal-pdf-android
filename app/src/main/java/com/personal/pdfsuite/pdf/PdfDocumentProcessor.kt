@@ -2194,7 +2194,7 @@ object PdfDocumentProcessor {
         cs.setNonStrokingColor(r, g, b)
 
         for ((lineIdx, line) in lines.withIndex()) {
-            val safeLine = LigatureHealer.toWinAnsiSafe(line)
+            val safeLine = LigatureHealer.toWinAnsiSafe(line).replace("\r", "").replace("\n", " ")
             if (safeLine.isEmpty()) continue
             val lineW = font.getStringWidth(safeLine) / 1000f * fontSize
             val offsetX = when (item.align) {
@@ -2203,6 +2203,7 @@ object PdfDocumentProcessor {
                 TextBoxAlign.RIGHT -> max(0f, boxWidthPt - lineW)
             }
             val vy = nr.top * bounds.visualHeightPt + fontSize + lineIdx * lineHeightPt
+            if (vy > bounds.visualHeightPt + fontSize * 0.2f) break
             val vx = nr.left * bounds.visualWidthPt + offsetX
             val pt = PdfCoordinateMapper.normToPdfPoint(
                 (vx / bounds.visualWidthPt).coerceIn(0f, 1f),
