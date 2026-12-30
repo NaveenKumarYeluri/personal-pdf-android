@@ -31,6 +31,7 @@ class PdfFileNamesTest {
     @Test
     fun stripPdfExtension_removesCaseInsensitiveSuffixAndSanitizes() {
         assertEquals("My Report", PdfFileNames.stripPdfExtension("My Report.PDF"))
+        assertEquals("trimmed", PdfFileNames.stripPdfExtension("  trimmed.pdf   "))
         assertEquals("doc", PdfFileNames.stripPdfExtension(".pdf", fallback = "doc"))
         assertEquals("a_b", PdfFileNames.stripPdfExtension("a/b.pdf"))
     }

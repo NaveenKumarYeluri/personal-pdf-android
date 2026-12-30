@@ -119,4 +119,19 @@ class PdfOutlineHelperTest {
         assertEquals(listOf(0, -90, 0), ops.map { it.rotationDelta })
         assertTrue(PdfOutlineHelper.buildRotatePageOps(pageCount = 0, targetPageIndex = 0, deltaDeg = 90).isEmpty())
     }
+
+    @Test
+    fun remapForOperations_keepsFirstOccurrenceWhenPageDuplicated() {
+        val outline = listOf(
+            OutlineNode(id = "a", title = "Target", pageIndex = 1, level = 1)
+        )
+        val ops = listOf(
+            PageOperation(originalIndex = 0),
+            PageOperation(originalIndex = 1),
+            PageOperation(originalIndex = 1, isCopy = true)
+        )
+        val remapped = PdfOutlineHelper.remapForOperations(outline, ops)
+        assertEquals(1, remapped.size)
+        assertEquals(1, remapped.single().pageIndex)
+    }
 }
