@@ -1694,6 +1694,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                         add(QuickCommandItem("Reverse Page Order", "Reorder document from last page to first") { viewModel.reversePageOrder() })
                     }
                     add(QuickCommandItem("Insert Blank Page at Start", "Prepend a blank A4 cover page") { viewModel.insertBlankPageAtStart() })
+                    add(QuickCommandItem("Insert Blank Page Before Current", "Insert a blank A4 page before page ${viewModel.currentPageIndex + 1}") { viewModel.insertBlankPageBeforeCurrent() })
                     add(QuickCommandItem("Insert Blank Page at End", "Append a blank A4 page") { viewModel.insertBlankPageAtEnd() })
                     if (viewModel.currentPageIndex > 0) {
                         add(QuickCommandItem("Move Current Page Earlier", "Swap page ${viewModel.currentPageIndex + 1} with page ${viewModel.currentPageIndex}") { viewModel.moveCurrentPage(-1) })

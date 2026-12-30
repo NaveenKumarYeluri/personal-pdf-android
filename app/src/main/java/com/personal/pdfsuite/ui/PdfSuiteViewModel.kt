@@ -1892,6 +1892,13 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         applyPageOperations(ops, jumpToPageAfter = targetIdx)
     }
 
+    fun insertBlankPageBeforeCurrent() {
+        if (pages.isEmpty()) return
+        val targetIdx = currentPageIndex.coerceIn(0, pages.lastIndex)
+        val ops = PdfOutlineHelper.buildInsertBlankAfterOps(pages.size, targetIdx - 1)
+        applyPageOperations(ops, jumpToPageAfter = targetIdx)
+    }
+
     fun insertBlankPageAtStart() {
         if (pages.isEmpty()) return
         val ops = PdfOutlineHelper.buildInsertBlankAfterOps(pages.size, -1)
