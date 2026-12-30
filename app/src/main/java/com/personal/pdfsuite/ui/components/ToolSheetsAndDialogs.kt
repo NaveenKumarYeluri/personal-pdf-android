@@ -2261,6 +2261,7 @@ fun StickyNoteDialog(
                     value = text,
                     onValueChange = { text = it },
                     label = { Text("Comment") },
+                    supportingText = if (text.isNotEmpty()) ({ Text("${text.length} chars") }) else null,
                     minLines = 3,
                     maxLines = 6,
                     modifier = Modifier.fillMaxWidth()
