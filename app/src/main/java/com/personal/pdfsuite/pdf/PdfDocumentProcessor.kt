@@ -1393,12 +1393,21 @@ object PdfDocumentProcessor {
         PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
             val catalog = doc.documentCatalog
             if (options.stripMetadata) {
+                val info = doc.documentInformation
+                val hasInfo = listOf(
+                    info?.title,
+                    info?.author,
+                    info?.subject,
+                    info?.keywords,
+                    info?.creator,
+                    info?.producer
+                ).any { !it.isNullOrBlank() } || info?.creationDate != null || info?.modificationDate != null
                 doc.documentInformation = com.tom_roush.pdfbox.pdmodel.PDDocumentInformation()
+                if (hasInfo) removedCount++
                 if (catalog?.metadata != null) {
                     catalog.metadata = null
                     removedCount++
                 }
-                removedCount++
             }
             if (options.stripJavaScriptAndActions && catalog != null) {
                 if (catalog.cosObject.containsKey(com.tom_roush.pdfbox.cos.COSName.OPEN_ACTION)) {
