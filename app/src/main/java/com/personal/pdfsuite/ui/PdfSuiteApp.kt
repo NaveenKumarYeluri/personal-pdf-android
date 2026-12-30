@@ -1695,6 +1695,12 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     }
                     add(QuickCommandItem("Insert Blank Page at Start", "Prepend a blank A4 cover page") { viewModel.insertBlankPageAtStart() })
                     add(QuickCommandItem("Insert Blank Page at End", "Append a blank A4 page") { viewModel.insertBlankPageAtEnd() })
+                    if (viewModel.currentPageIndex > 0) {
+                        add(QuickCommandItem("Move Current Page Earlier", "Swap page ${viewModel.currentPageIndex + 1} with page ${viewModel.currentPageIndex}") { viewModel.moveCurrentPage(-1) })
+                    }
+                    if (viewModel.currentPageIndex < viewModel.pages.lastIndex) {
+                        add(QuickCommandItem("Move Current Page Later", "Swap page ${viewModel.currentPageIndex + 1} with page ${viewModel.currentPageIndex + 2}") { viewModel.moveCurrentPage(1) })
+                    }
                     if (viewModel.pages.size > 1) {
                         add(QuickCommandItem("Remove Blank Pages", "Detect and remove empty pages automatically") { viewModel.removeBlankPages() })
                     }

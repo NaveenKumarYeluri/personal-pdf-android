@@ -1905,6 +1905,17 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         applyPageOperations(ops, jumpToPageAfter = targetIdx)
     }
 
+    fun moveCurrentPage(delta: Int) {
+        if (pages.size <= 1) return
+        val from = currentPageIndex.coerceIn(0, pages.lastIndex)
+        val to = from + delta
+        if (to !in pages.indices) return
+        val ops = pages.indices.map { PageOperation(originalIndex = it) }.toMutableList()
+        val moved = ops.removeAt(from)
+        ops.add(to, moved)
+        applyPageOperations(ops, jumpToPageAfter = to)
+    }
+
     fun duplicateCurrentPage() {
         if (pages.isEmpty()) return
         val targetIdx = currentPageIndex + 1
