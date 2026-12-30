@@ -1694,6 +1694,9 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Measure Shapes (2D CSV)", "Calculate calibrated distances/areas and export CSV") { showMeasureDialog = true })
                     add(QuickCommandItem("Mirror / Flip Pages", "Flip pages horizontally or vertically") { showMirrorPagesDialog = true })
                     add(QuickCommandItem("Rotate Multiple Pages", "Rotate all, odd, or even pages by ±90° or 180°") { showRotateAllDialog = true })
+                    add(QuickCommandItem("Rotate Current Page 90° CW", "Rotate page ${viewModel.currentPageIndex + 1} clockwise") { viewModel.rotateCurrentPage(90) })
+                    add(QuickCommandItem("Rotate Current Page 90° CCW", "Rotate page ${viewModel.currentPageIndex + 1} counter-clockwise") { viewModel.rotateCurrentPage(-90) })
+                    add(QuickCommandItem("Rotate Current Page 180°", "Flip upside-down page ${viewModel.currentPageIndex + 1} upright") { viewModel.rotateCurrentPage(180) })
                     if (viewModel.pages.size > 1) {
                         add(QuickCommandItem("Reverse Page Order", "Reorder document from last page to first") { viewModel.reversePageOrder() })
                     }
