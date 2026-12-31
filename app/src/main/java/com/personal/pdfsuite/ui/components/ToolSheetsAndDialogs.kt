@@ -1866,6 +1866,19 @@ fun FormFillerDialog(
                         },
                         label = { Text(if (copiedValues) "Copied" else "Copy Values") }
                     )
+                    val hasAnyFilled = editable.any { f -> !f.isReadOnly && if (f.isCheckBox) f.isChecked else f.value.isNotEmpty() }
+                    FilterChip(
+                        selected = false,
+                        enabled = hasAnyFilled,
+                        onClick = {
+                            editable = editable.map { f ->
+                                if (f.isReadOnly) f
+                                else if (f.isCheckBox) f.copy(isChecked = false, value = "Off")
+                                else f.copy(value = "")
+                            }
+                        },
+                        label = { Text("Clear Values") }
+                    )
                 }
                 if (readOnlyCount > 0 || missingRequiredCount > 0) {
                     val parts = buildList {
