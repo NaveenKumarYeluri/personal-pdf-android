@@ -286,7 +286,10 @@ fun AnnotateBottomSheet(
             Spacer(modifier = Modifier.height(14.dp))
             Text("Color", style = MaterialTheme.typography.labelLarge)
             Spacer(modifier = Modifier.height(6.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.horizontalScroll(rememberScrollState())
+            ) {
                 ColorSwatches.forEach { argb ->
                     Surface(
                         modifier = Modifier
