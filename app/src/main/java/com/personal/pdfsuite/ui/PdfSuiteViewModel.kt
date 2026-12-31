@@ -348,25 +348,29 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun updateStrokeWidth(widthPt: Float) {
+        if (!widthPt.isFinite()) return
         toolOptions = if (toolOptions.activeTool == ToolMode.HIGHLIGHTER) {
-            toolOptions.copy(highlighterWidthPt = widthPt)
+            toolOptions.copy(highlighterWidthPt = widthPt.coerceIn(8f, 36f))
         } else {
-            toolOptions.copy(strokeWidthPt = widthPt)
+            toolOptions.copy(strokeWidthPt = widthPt.coerceIn(1f, 20f))
         }
     }
 
     fun updateOpacity(opacity: Float) {
+        if (!opacity.isFinite()) return
+        val safeOpacity = opacity.coerceIn(0.1f, 1f)
         toolOptions = if (toolOptions.activeTool == ToolMode.HIGHLIGHTER ||
             toolOptions.activeTool == ToolMode.HIGHLIGHT_TEXT
         ) {
-            toolOptions.copy(highlighterOpacity = opacity)
+            toolOptions.copy(highlighterOpacity = safeOpacity)
         } else {
-            toolOptions.copy(opacity = opacity)
+            toolOptions.copy(opacity = safeOpacity)
         }
     }
 
     fun updateFontSettings(fontFamily: String = toolOptions.fontFamily, fontSizePt: Float = toolOptions.fontSizePt) {
-        toolOptions = toolOptions.copy(fontFamily = fontFamily, fontSizePt = fontSizePt)
+        val safeSize = if (fontSizePt.isFinite()) fontSizePt.coerceIn(8f, 72f) else toolOptions.fontSizePt
+        toolOptions = toolOptions.copy(fontFamily = fontFamily, fontSizePt = safeSize)
     }
 
     fun selectStamp(label: String, colorArgb: Long) {
