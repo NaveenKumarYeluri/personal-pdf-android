@@ -314,6 +314,19 @@ fun AnnotateBottomSheet(
                 onValueChange = onUpdateStrokeWidth,
                 valueRange = widthRange
             )
+            val widthPresets = if (toolOptions.activeTool == ToolMode.HIGHLIGHTER) listOf(10, 16, 22, 30) else listOf(2, 4, 8, 12)
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.padding(bottom = 4.dp)
+            ) {
+                widthPresets.forEach { pt ->
+                    FilterChip(
+                        selected = activeWidth.toInt() == pt,
+                        onClick = { onUpdateStrokeWidth(pt.toFloat()) },
+                        label = { Text("${pt}pt") }
+                    )
+                }
+            }
 
             Text("Opacity (${(activeOpacity * 100).toInt()}%)", style = MaterialTheme.typography.labelLarge)
             Slider(
