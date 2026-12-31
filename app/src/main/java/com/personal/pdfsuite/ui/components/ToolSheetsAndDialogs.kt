@@ -2439,12 +2439,16 @@ fun CustomStampDialog(
         onDismissRequest = onDismiss,
         title = { Text("Custom Stamp") },
         text = {
-            Column {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
                     label = { Text("Stamp Label") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(
+                        onDone = { if (text.isNotBlank()) onConfirm(text.trim(), colorArgb) }
+                    ),
                     modifier = Modifier.fillMaxWidth()
                 )
                 FlowRow(
