@@ -325,4 +325,13 @@ class DocumentAnnotationStateTest {
         assertTrue(report.contains("Printing: Allowed"))
         assertTrue(report.contains("Copying Text: Restricted"))
     }
+
+    @Test
+    fun pageBoxMetrics_formatDimensionsConvertsPtToMmAndInches() {
+        val a4 = PageBoxMetrics("MediaBox", widthPt = 595.28f, heightPt = 841.89f, lowerLeftX = 0f, lowerLeftY = 0f)
+        val formatted = a4.formatDimensions()
+        assertTrue(formatted.contains("595.3 × 841.9 pt"))
+        assertTrue(formatted.contains("210.0 × 297.0 mm"))
+        assertTrue(formatted.contains("8.27 × 11.69 in"))
+    }
 }
