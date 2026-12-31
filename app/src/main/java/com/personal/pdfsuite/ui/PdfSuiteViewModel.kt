@@ -1020,10 +1020,15 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun clearCustomBookmarks() {
-        val count = customBookmarks.size
+        val snapshot = customBookmarks
+        val count = snapshot.size
         if (count == 0) return
         customBookmarks = emptyList()
-        showMessage("Cleared $count bookmark${if (count == 1) "" else "s"}")
+        showMessage(
+            "Cleared $count bookmark${if (count == 1) "" else "s"}",
+            actionLabel = "Undo",
+            onAction = { customBookmarks = (customBookmarks + snapshot).distinctBy { it.id }.sortedBy { it.pageIndex } }
+        )
     }
 
     fun applyOutlineEdits(nodes: List<OutlineNode>) {
