@@ -212,29 +212,40 @@ fun OrganizerDialog(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
                             IconButton(onClick = onDismiss) {
                                 Icon(Icons.Filled.Close, contentDescription = "Close")
                             }
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = "Organize Pages",
                                     style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 val blankCount = remember(items) { items.count { it.op.originalIndex == null } }
                                 val blankPart = if (blankCount > 0) " • $blankCount blank" else ""
                                 Text(
                                     text = "${items.size} pages • ${selectedUids.size} selected$blankPart" + if (hasChanges) " • Modified" else " (tap pages to select)",
                                     style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
                         TextButton(onClick = {
                             selectedUids = if (items.isNotEmpty() && selectedUids.size == items.size) emptySet() else items.map { it.uid }.toSet()
                         }) {
-                            Text(if (items.isNotEmpty() && selectedUids.size == items.size) "Deselect" else "Select All")
+                            Text(
+                                if (items.isNotEmpty() && selectedUids.size == items.size) "Deselect" else "Select All",
+                                maxLines = 1,
+                                softWrap = false
+                            )
                         }
                     }
                 }
