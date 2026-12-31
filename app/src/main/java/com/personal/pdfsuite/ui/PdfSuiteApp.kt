@@ -1088,8 +1088,14 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                                     modifier = Modifier.size(18.dp)
                                                 )
                                             }
+                                            val fsLabel = viewModel.pages.getOrNull(viewModel.currentPageIndex)?.displayLabel().orEmpty()
+                                            val fsPageText = if (fsLabel.isNotBlank() && fsLabel != (viewModel.currentPageIndex + 1).toString()) {
+                                                "$fsLabel (${viewModel.currentPageIndex + 1}/${viewModel.pages.size.coerceAtLeast(1)})"
+                                            } else {
+                                                "${viewModel.currentPageIndex + 1} / ${viewModel.pages.size.coerceAtLeast(1)}"
+                                            }
                                             Text(
-                                                text = "${viewModel.currentPageIndex + 1} / ${viewModel.pages.size.coerceAtLeast(1)}",
+                                                text = fsPageText,
                                                 style = MaterialTheme.typography.labelMedium,
                                                 fontWeight = FontWeight.SemiBold,
                                                 modifier = Modifier
