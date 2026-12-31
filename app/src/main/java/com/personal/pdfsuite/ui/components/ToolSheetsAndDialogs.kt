@@ -479,11 +479,27 @@ fun SignEditBottomSheet(
 
             Spacer(modifier = Modifier.height(12.dp))
             HorizontalDivider()
+            val hasForms = formFieldCount > 0
             ListItem(
-                headlineContent = { Text("Fill Interactive Form Fields ($formFieldCount)") },
-                supportingContent = { Text("Edit AcroForm text inputs and checkboxes") },
-                leadingContent = { Icon(Icons.Filled.EditNote, null, tint = MaterialTheme.colorScheme.primary) },
-                modifier = Modifier.clickable(enabled = formFieldCount > 0) {
+                headlineContent = {
+                    Text(
+                        "Fill Interactive Form Fields ($formFieldCount)",
+                        color = if (hasForms) Color.Unspecified else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                },
+                supportingContent = {
+                    Text(
+                        if (hasForms) "Edit AcroForm text inputs and checkboxes" else "No interactive form fields in this PDF"
+                    )
+                },
+                leadingContent = {
+                    Icon(
+                        Icons.Filled.EditNote,
+                        null,
+                        tint = if (hasForms) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                },
+                modifier = Modifier.clickable(enabled = hasForms) {
                     onDismiss(); onOpenFormFiller()
                 }
             )
