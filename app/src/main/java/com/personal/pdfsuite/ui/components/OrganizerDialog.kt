@@ -505,15 +505,15 @@ fun OrganizerDialog(
                                 selectedUids = emptySet()
                             },
                             enabled = hasChanges
-                        ) { Text("Reset") }
+                        ) { Text("Reset", maxLines = 1, softWrap = false) }
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            TextButton(onClick = onDismiss) { Text("Cancel") }
-                            Spacer(modifier = Modifier.width(8.dp))
+                            TextButton(onClick = onDismiss) { Text("Cancel", maxLines = 1, softWrap = false) }
+                            Spacer(modifier = Modifier.width(6.dp))
                             Button(
                                 onClick = { onApply(items.map { it.op }) },
                                 enabled = hasChanges
                             ) {
-                                Text("Apply Page Changes")
+                                Text("Apply", maxLines = 1, softWrap = false)
                             }
                         }
                     }
