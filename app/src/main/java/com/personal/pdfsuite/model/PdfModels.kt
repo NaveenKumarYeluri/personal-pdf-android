@@ -615,7 +615,19 @@ data class DocumentSecurityInfo(
     val canFillInForm: Boolean = true,
     val canExtractForAccessibility: Boolean = true,
     val canAssembleDocument: Boolean = true
-)
+) {
+    fun formatSummary(): String = buildString {
+        appendLine(if (isEncrypted) "Encrypted: Yes ($encryptionFilter, $keyLengthBits-bit, v$encryptionVersion)" else "Encrypted: No")
+        if (isEncrypted) appendLine("Access: ${if (isOwnerUnlocked) "Owner" else "User"}")
+        appendLine("Printing: ${if (canPrint) "Allowed" else "Restricted"}")
+        appendLine("Modifying Content: ${if (canModify) "Allowed" else "Restricted"}")
+        appendLine("Copying Text: ${if (canExtractContent) "Allowed" else "Restricted"}")
+        appendLine("Annotations: ${if (canModifyAnnotations) "Allowed" else "Restricted"}")
+        appendLine("Form Filling: ${if (canFillInForm) "Allowed" else "Restricted"}")
+        appendLine("Accessibility: ${if (canExtractForAccessibility) "Allowed" else "Restricted"}")
+        append("Page Assembly: ${if (canAssembleDocument) "Allowed" else "Restricted"}")
+    }
+}
 
 data class DocumentTextStats(
     val wordCount: Int,
