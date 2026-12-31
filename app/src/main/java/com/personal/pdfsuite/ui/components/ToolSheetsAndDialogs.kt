@@ -4786,6 +4786,8 @@ fun DigitalSignaturesDialog(
     signatures: List<DigitalSignatureInfo>,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
+    var copied by remember(signatures) { mutableStateOf(false) }
     val dateFmt = remember { java.text.SimpleDateFormat("MMM d, yyyy HH:mm", java.util.Locale.getDefault()) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -4848,7 +4850,29 @@ fun DigitalSignaturesDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) { Text("Close") }
-        }
+        },
+        dismissButton = if (signatures.isNotEmpty()) {
+            {
+                TextButton(
+                    onClick = {
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        if (cm != null) {
+                            val report = signatures.mapIndexed { idx, sig ->
+                                buildString {
+                                    appendLine("${idx + 1}. ${sig.signerName.ifBlank { sig.fieldName }} (${sig.fieldName})")
+                                    if (sig.signDateMs != null) appendLine("   Signed: ${dateFmt.format(java.util.Date(sig.signDateMs))}")
+                                    if (sig.reason.isNotBlank()) appendLine("   Reason: ${sig.reason}")
+                                    if (sig.location.isNotBlank()) appendLine("   Location: ${sig.location}")
+                                    append("   ByteRange: ${sig.byteRangeSummary}")
+                                }
+                            }.joinToString("\n")
+                            cm.setPrimaryClip(ClipData.newPlainText("Digital Signatures", report))
+                            copied = true
+                        }
+                    }
+                ) { Text(if (copied) "Copied" else "Copy") }
+            }
+        } else null
     )
 }
 
