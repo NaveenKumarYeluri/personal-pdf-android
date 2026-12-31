@@ -3825,10 +3825,12 @@ fun ResizePagesDialog(
                 )
                 Spacer(Modifier.height(4.dp))
                 PageSizePreset.entries.forEach { preset ->
+                    val wMm = (preset.widthPt * 25.4f / 72f).toInt()
+                    val hMm = (preset.heightPt * 25.4f / 72f).toInt()
                     FilterChip(
                         selected = selected == preset,
                         onClick = { selected = preset },
-                        label = { Text(preset.label) },
+                        label = { Text("${preset.label} ($wMm×$hMm mm)") },
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
