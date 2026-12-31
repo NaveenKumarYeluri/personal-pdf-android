@@ -525,7 +525,19 @@ data class PageBoxMetrics(
     val heightPt: Float,
     val lowerLeftX: Float,
     val lowerLeftY: Float
-)
+) {
+    fun formatDimensions(): String {
+        val wMm = widthPt * 25.4f / 72f
+        val hMm = heightPt * 25.4f / 72f
+        val wIn = widthPt / 72f
+        val hIn = heightPt / 72f
+        return String.format(
+            java.util.Locale.US,
+            "%.1f × %.1f pt (%.1f × %.1f mm • %.2f × %.2f in)",
+            widthPt, heightPt, wMm, hMm, wIn, hIn
+        )
+    }
+}
 
 data class PageBoxesInfo(
     val pageIndex: Int,
