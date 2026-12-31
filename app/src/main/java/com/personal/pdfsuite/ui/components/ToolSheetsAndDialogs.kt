@@ -4854,6 +4854,13 @@ fun PageBoxesDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 HorizontalDivider()
+                if (info.boxes.isEmpty()) {
+                    Text(
+                        "No page box dimensions reported for this page.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 info.boxes.forEach { box ->
                     val wMm = box.widthPt * 25.4f / 72f
                     val hMm = box.heightPt * 25.4f / 72f
