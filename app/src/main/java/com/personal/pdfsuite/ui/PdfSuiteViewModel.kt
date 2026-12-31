@@ -997,6 +997,13 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     fun addCustomBookmark(title: String, pageIndex: Int = currentPageIndex) {
         val clampedPage = pageIndex.coerceIn(0, (pages.size - 1).coerceAtLeast(0))
         val clean = title.trim().ifEmpty { "Bookmark (Page ${clampedPage + 1})" }
+        val exists = customBookmarks.any {
+            it.pageIndex == clampedPage && it.title.equals(clean, ignoreCase = true)
+        }
+        if (exists) {
+            showMessage("Bookmark already exists on page ${clampedPage + 1}")
+            return
+        }
         customBookmarks = (customBookmarks + OutlineNode(
             title = clean,
             pageIndex = clampedPage,
