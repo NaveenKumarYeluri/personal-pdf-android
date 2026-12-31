@@ -451,7 +451,35 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `06a3bc0` — **`MS-101`** Add `DocumentSecurityInfo.formatSummary()` helper in `PdfModels.kt`.
 - `e57e235` — **`MS-102`** Add unit tests for `DocumentSecurityInfo.formatSummary()`.
 
-## Audited Code Areas (Up to `9a85e75`)
+### 10 Bug Fixes & 10 Features (`MS-103`..`MS-112`)
+*(Following green CI run `53051872771` at `3f18944`.)*
+
+**Bug Fixes:**
+- `6439455` — Mute the **Delete** chip icon tint when disabled in `OrganizerDialog`.
+- `7101ecd` — Make `CustomStampDialog` vertically scrollable and add IME **Done** submit.
+- `9d29836` — Prevent Organizer footer buttons (**Reset** / **Cancel** / **Apply**) from wrapping on narrow screens.
+- `71b773f` — Add IME **Done** submit to both range and chunk fields in `SplitDialog`.
+- `2cf8a0a` — Avoid adding duplicate custom bookmarks with the same title on the same page (`PdfSuiteViewModel.kt`).
+- `3fc96af` — Display logical PDF page labels inside the Fullscreen Reader badge (`PdfSuiteApp.kt`).
+- `4cce9cb` — Make the `ColorSwatches` row horizontally scrollable in `CustomStampDialog`.
+- `0299355` — Show snackbar feedback when removing a single custom bookmark (`PdfSuiteViewModel.kt`).
+- `0e5846c` — Weight header title/subtitle with ellipsis in `OrganizerDialog` so **Select All** is never crowded off-screen.
+- `d31cc7d` — Enforce `field.maxLength` in `FormFillerDialog` text inputs.
+- `a1690fa` — Add missing `Icons.Filled.LightMode` import in `PdfSuiteApp.kt`.
+
+**Features (from [MILESTONES.md](MILESTONES.md)):**
+- `ed2626a` — **`MS-103`** Show live `len/maxLength` counter inside `FormFillerDialog`.
+- `0fb695e` — **`MS-104`** Add **Undo** snackbar action when clearing custom bookmarks (`clearCustomBookmarks()`).
+- `36b1b99` — **`MS-105`** Add **Undo** snackbar action when removing a custom bookmark (`removeCustomBookmark()`).
+- `2a6259c` — **`MS-106`** Add **Night Paper Mode** toggle icon inside the Fullscreen Reader pill.
+- `54e1c2c` — **`MS-107`** Add **`Remove Blanks (N)`** chip inside `OrganizerDialog`.
+- `8604ec0` — **`MS-108`** Add **`To Start`** and **`To End`** chips for selected pages in `OrganizerDialog`.
+- `03f01be` — **`MS-109`** Add **`Rest & Last`** preset chip in `SplitDialog`.
+- `c4c4b3a` — **`MS-110`** Add **`Clear Values`** chip in `FormFillerDialog`.
+- `0cd38c9` — **`MS-111`** Add `PageBoxMetrics.formatDimensions()` helper in `PdfModels.kt` (reused in `PageBoxesDialog` via `ef5ea10`).
+- `037c321` — **`MS-112`** Add unit test for `PageBoxMetrics.formatDimensions()`.
+
+## Audited Code Areas (Up to `a1690fa`)
 - `ui/PdfSuiteApp.kt`: Navigation drawer close/Back/header/tabs (`Outline (N)`, `Notes (N)`), Outline search filter, Notes Show All button, `SelectedOverlayBar`, `HomeWelcomeView` recents header/actions/last-page/Clear Filter, `SearchTopPanel` (with history), `FloatingPageZoomPill`, `TopAppBar` subtitle & Redo button, pinch-zoom guard, snackbar action delivery, Add/Rename Bookmark dialogs, Clear All annotations confirmation.
 - `ui/PdfSuiteViewModel.kt`: **fully audited** core flows (`selectTool`/`selectStamp`/`selectSignatureForPlacement`, `adjustZoom`, `openLinkHotspot`, `closeDocument`, `runSearch`/`searchHistory`, `undo`/`redo`, `eraseNear`, `rotateSelectedOverlay`, `deleteSelectedOverlay`, `deleteAnnotationById`, `bringSelectedToFront`/`sendSelectedToBack`, `saveStickyNote`, `saveFloatingTextBox`, `updateSelectedOverlayProperties`, `addCustomBookmark`/`renameCustomBookmark`/`clearCustomBookmarks`, `applyPageOperations`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptAndExportPdf`, `exportCurrentPagePng`, `exportAllPagesPngZip`, `saveUnencryptedCopy`, `extractPagesAsNewPdf`, `exportCurrentPageAsPdf`, `splitDocument`, `extractAllTextPreview`, `saveExtractedTextAsTxt`, `shareExtractedText`, `shareAnnotationsSummary`, `printCurrentDocument`, `printCurrentPage`, `printPageRange`, `prepareSaveToSourceOrPrompt`, `writePendingFileToUri`, `clearPendingCreateDoc`, `triggerSaveSplitFile`, `dismissSplitResults`, `runBusy`, `loadRecentDocuments`, `clearRecentDocuments`, `getSavedLastPageForUri`, `customStampLabels`, snackbar actions).
 - `ui/components/SignatureStudioDialog.kt`: Draw tab (Undo/Redo/Clear/Save/hint), Type tab (trim/clear), Upload tab (loading state/threshold presets).

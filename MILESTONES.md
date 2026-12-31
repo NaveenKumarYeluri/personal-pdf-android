@@ -254,6 +254,26 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
   Reusable formatter reporting encryption state, key length, version, access level, and all 7 permission flags.
 - [x] **MS-102** **`DocumentSecurityInfo.formatSummary` Unit Tests** *(Android companion)* (`e57e235`) — `app/src/test/java/com/personal/pdfsuite/DocumentAnnotationStateTest.kt`
   Verify encryption details, access level, and Allowed/Restricted permission flags in `DocumentSecurityInfo.formatSummary()`.
+- [x] **MS-103** **Form Field `maxLength` Character Counter** *(Android companion)* (`ed2626a`) — `ui/components/ToolSheetsAndDialogs.kt`
+  Display live `len/maxLength` counter inside `FormFillerDialog` supporting text when a text field defines a max length.
+- [x] **MS-104** **Undo Action When Clearing Custom Bookmarks** *(Android companion)* (`0fb695e`) — `ui/PdfSuiteViewModel.kt`
+  Provide an **Undo** snackbar action restoring cleared custom bookmarks sorted by page index.
+- [x] **MS-105** **Undo Action When Removing a Custom Bookmark** *(Android companion)* (`36b1b99`) — `ui/PdfSuiteViewModel.kt`
+  Provide an **Undo** snackbar action restoring an individually deleted custom bookmark.
+- [x] **MS-106** **Night Paper Mode Toggle in Fullscreen Reader Badge** *(Android companion)* (`2a6259c`) — `ui/PdfSuiteApp.kt`
+  Add a compact sun/moon icon inside the Fullscreen Reader pill to toggle dark low-glare reading paper without exiting fullscreen.
+- [x] **MS-107** **Remove Blanks Chip in OrganizerDialog** *(Android companion)* (`54e1c2c`) — `ui/components/OrganizerDialog.kt`
+  One-tap **`Remove Blanks (N)`** chip when blank A4 pages exist and at least one real page remains.
+- [x] **MS-108** **`To Start` & `To End` Chips in OrganizerDialog** *(Android companion)* (`8604ec0`) — `ui/components/OrganizerDialog.kt`
+  Jump selected pages straight to the beginning or end of the document inside the visual Organizer.
+- [x] **MS-109** **`Rest & Last` Preset Chip in SplitDialog** *(Android companion)* (`03f01be`) — `ui/components/ToolSheetsAndDialogs.kt`
+  One-tap preset splitting the last page separately from the rest when `totalPages >= 3`.
+- [x] **MS-110** **`Clear Values` Chip in FormFillerDialog** *(Android companion)* (`c4c4b3a`) — `ui/components/ToolSheetsAndDialogs.kt`
+  One-tap clearing of all editable text and checkbox form fields (complementing **Defaults**).
+- [x] **MS-111** **`PageBoxMetrics.formatDimensions()` Helper** *(Android companion)* (`0cd38c9`, `ef5ea10`) — `model/PdfModels.kt`, `ui/components/ToolSheetsAndDialogs.kt`
+  Reusable `pt`/`mm`/`in` dimension formatter used inside `PageBoxesDialog`.
+- [x] **MS-112** **`PageBoxMetrics.formatDimensions` Unit Test** *(Android companion)* (`037c321`) — `app/src/test/java/com/personal/pdfsuite/DocumentAnnotationStateTest.kt`
+  Verify A4 `pt` to `mm` and `in` formatting in `PageBoxMetrics.formatDimensions()`.
 
 ---
 
