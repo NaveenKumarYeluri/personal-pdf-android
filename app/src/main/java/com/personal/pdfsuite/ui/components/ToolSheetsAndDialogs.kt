@@ -3475,6 +3475,8 @@ fun SecurityInfoDialog(
     onSaveUnencryptedCopy: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
+    var copied by remember(security) { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Security & Permissions") },
@@ -3540,7 +3542,18 @@ fun SecurityInfoDialog(
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Close") }
+            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                TextButton(
+                    onClick = {
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        if (cm != null) {
+                            cm.setPrimaryClip(ClipData.newPlainText("PDF Security Info", security.formatSummary()))
+                            copied = true
+                        }
+                    }
+                ) { Text(if (copied) "Copied" else "Copy") }
+                TextButton(onClick = onDismiss) { Text("Close") }
+            }
         }
     )
 }
