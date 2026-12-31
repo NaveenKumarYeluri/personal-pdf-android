@@ -4857,6 +4857,8 @@ fun PageBoxesDialog(
     info: PageBoxesInfo,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
+    var copied by remember(info) { mutableStateOf(false) }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Page ${info.pageIndex + 1} Boxes") },
@@ -4908,7 +4910,34 @@ fun PageBoxesDialog(
         },
         confirmButton = {
             TextButton(onClick = onDismiss) { Text("Close") }
-        }
+        },
+        dismissButton = if (info.boxes.isNotEmpty()) {
+            {
+                TextButton(
+                    onClick = {
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        if (cm != null) {
+                            val report = buildString {
+                                appendLine("Page ${info.pageIndex + 1} Boxes (Rotation: ${info.rotationDeg}°)")
+                                info.boxes.forEach { box ->
+                                    val wMm = box.widthPt * 25.4f / 72f
+                                    val hMm = box.heightPt * 25.4f / 72f
+                                    appendLine(
+                                        String.format(
+                                            java.util.Locale.US,
+                                            "- %s: %.1f × %.1f pt (%.1f × %.1f mm) at (%.1f, %.1f)",
+                                            box.name, box.widthPt, box.heightPt, wMm, hMm, box.lowerLeftX, box.lowerLeftY
+                                        )
+                                    )
+                                }
+                            }.trimEnd()
+                            cm.setPrimaryClip(ClipData.newPlainText("PDF Page Boxes", report))
+                            copied = true
+                        }
+                    }
+                ) { Text(if (copied) "Copied" else "Copy") }
+            }
+        } else null
     )
 }
 
