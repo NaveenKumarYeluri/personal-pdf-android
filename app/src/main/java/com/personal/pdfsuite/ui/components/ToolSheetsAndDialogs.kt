@@ -1964,6 +1964,8 @@ fun FormFillerDialog(
                                         supportingText = when {
                                             field.isReadOnly -> ({ Text("Read-only field") })
                                             isMissingReq -> ({ Text("Required field") })
+                                            field.maxLength > 0 && field.tooltip.isNotBlank() -> ({ Text("${field.tooltip} (${field.value.length}/${field.maxLength})") })
+                                            field.maxLength > 0 -> ({ Text("${field.value.length}/${field.maxLength} chars") })
                                             field.tooltip.isNotBlank() -> ({ Text(field.tooltip) })
                                             else -> null
                                         },
