@@ -2225,7 +2225,10 @@ private fun HomeWelcomeView(
                 Text(
                     text = "Recent Documents (${recentDocs.size})",
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
                 TextButton(onClick = {
                     if (recentDocs.size >= 4) {
@@ -2284,7 +2287,11 @@ private fun HomeWelcomeView(
                                 supportingContent = {
                                     val sizeLabel = com.personal.pdfsuite.pdf.PdfFileNames.formatFileSize(entry.fileSizeBytes)
                                     val pagePart = if (savedPage0 > 0) " • p. ${savedPage0 + 1}" else ""
-                                    Text("$sizeLabel$pagePart • ${dateFmt.format(Date(entry.lastOpenedMs))}")
+                                    Text(
+                                        "$sizeLabel$pagePart • ${dateFmt.format(Date(entry.lastOpenedMs))}",
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
                                 },
                                 leadingContent = {
                                     var cover by remember(entry.uriString) { mutableStateOf<ImageBitmap?>(null) }
