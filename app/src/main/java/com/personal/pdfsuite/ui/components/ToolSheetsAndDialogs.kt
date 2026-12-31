@@ -1254,6 +1254,12 @@ fun SplitDialog(
                                 label = { Text("First & Rest") }
                             )
                             if (totalPages >= 3) {
+                                val lastRestSpec = "1-${totalPages - 1}, $totalPages-$totalPages"
+                                FilterChip(
+                                    selected = rangeSpec.trim() == lastRestSpec,
+                                    onClick = { rangeSpec = lastRestSpec },
+                                    label = { Text("Rest & Last") }
+                                )
                                 FilterChip(
                                     selected = rangeSpec.trim() == halvesSpec,
                                     onClick = { rangeSpec = halvesSpec },
