@@ -1273,6 +1273,10 @@ fun SplitDialog(
                             )
                         },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(
+                            onDone = { if (canSplit) onSplit(byRanges, rangeSpec, chunkValue ?: 1) }
+                        ),
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
@@ -1308,7 +1312,13 @@ fun SplitDialog(
                                 }
                             )
                         },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                        keyboardOptions = KeyboardOptions(
+                            keyboardType = KeyboardType.Number,
+                            imeAction = ImeAction.Done
+                        ),
+                        keyboardActions = KeyboardActions(
+                            onDone = { if (canSplit) onSplit(byRanges, rangeSpec, chunkValue ?: 1) }
+                        ),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
