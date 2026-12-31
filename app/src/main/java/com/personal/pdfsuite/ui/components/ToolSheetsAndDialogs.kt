@@ -4977,18 +4977,10 @@ fun PageBoxesDialog(
                     )
                 }
                 info.boxes.forEach { box ->
-                    val wMm = box.widthPt * 25.4f / 72f
-                    val hMm = box.heightPt * 25.4f / 72f
-                    val wIn = box.widthPt / 72f
-                    val hIn = box.heightPt / 72f
                     Column {
                         Text(box.name, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                         Text(
-                            String.format(
-                                java.util.Locale.US,
-                                "%.1f × %.1f pt (%.1f × %.1f mm • %.2f × %.2f in)",
-                                box.widthPt, box.heightPt, wMm, hMm, wIn, hIn
-                            ),
+                            box.formatDimensions(),
                             style = MaterialTheme.typography.bodySmall
                         )
                         Text(
