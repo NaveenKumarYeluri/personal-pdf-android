@@ -3300,6 +3300,7 @@ fun PrintPageRangeDialog(
     onPrint: (rangeSpec: String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val safeCurrent = currentPage1Based.coerceIn(1, totalPages.coerceAtLeast(1))
     var rangeSpec by remember { mutableStateOf(if (totalPages > 1) "1-$totalPages" else "1") }
     val preview = remember(rangeSpec, totalPages) {
         try {
@@ -3323,9 +3324,9 @@ fun PrintPageRangeDialog(
                     modifier = Modifier.padding(bottom = 6.dp)
                 ) {
                     FilterChip(
-                        selected = rangeSpec.trim() == "$currentPage1Based",
-                        onClick = { rangeSpec = "$currentPage1Based" },
-                        label = { Text("Current ($currentPage1Based)") }
+                        selected = rangeSpec.trim() == "$safeCurrent",
+                        onClick = { rangeSpec = "$safeCurrent" },
+                        label = { Text("Current ($safeCurrent)") }
                     )
                     if (totalPages >= 2) {
                         val mid = (totalPages + 1) / 2
