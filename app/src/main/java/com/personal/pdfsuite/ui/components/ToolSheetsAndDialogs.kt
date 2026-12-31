@@ -3411,7 +3411,12 @@ fun CommandPaletteDialog(
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Quick Commands") },
+        title = {
+            Text(
+                if (query.isBlank()) "Quick Commands (${commands.size})"
+                else "Quick Commands (${filtered.size}/${commands.size})"
+            )
+        },
         text = {
             Column {
                 OutlinedTextField(
