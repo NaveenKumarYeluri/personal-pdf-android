@@ -3588,6 +3588,26 @@ fun SanitizeDocumentDialog(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    FilterChip(
+                        selected = stripMetadata && !stripJs && !stripAttachments && !stripAnnotations,
+                        onClick = { stripMetadata = true; stripJs = false; stripAttachments = false; stripAnnotations = false },
+                        label = { Text("Metadata Only") }
+                    )
+                    FilterChip(
+                        selected = stripMetadata && stripJs && stripAttachments && !stripAnnotations,
+                        onClick = { stripMetadata = true; stripJs = true; stripAttachments = true; stripAnnotations = false },
+                        label = { Text("Safe Share") }
+                    )
+                    FilterChip(
+                        selected = stripMetadata && stripJs && stripAttachments && stripAnnotations,
+                        onClick = { stripMetadata = true; stripJs = true; stripAttachments = true; stripAnnotations = true },
+                        label = { Text("Strip All") }
+                    )
+                }
                 Spacer(Modifier.height(4.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth().clickable { stripMetadata = !stripMetadata },
