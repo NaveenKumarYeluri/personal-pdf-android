@@ -312,6 +312,16 @@ fun OrganizerDialog(
                                 label = { Text("Reset Rotations") }
                             )
                         }
+                        val blankCardCount = items.count { it.op.originalIndex == null }
+                        if (blankCardCount > 0 && items.size - blankCardCount >= 1) {
+                            AssistChip(
+                                onClick = {
+                                    items = items.filterNot { it.op.originalIndex == null }
+                                    selectedUids = selectedUids.filter { uid -> items.any { it.uid == uid } }.toSet()
+                                },
+                                label = { Text("Remove Blanks ($blankCardCount)") }
+                            )
+                        }
                         AssistChip(
                             onClick = { duplicateSelected() },
                             enabled = selectedUids.isNotEmpty(),
