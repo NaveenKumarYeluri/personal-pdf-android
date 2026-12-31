@@ -329,12 +329,15 @@ fun AnnotateBottomSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     OutlinedButton(
                         enabled = hasPageAnnotations,
                         onClick = { onClearPage(); onDismiss() }
                     ) {
-                        Text("Clear P.$currentPage1Based")
+                        Text("Clear P.$currentPage1Based", maxLines = 1, softWrap = false)
                     }
                     OutlinedButton(
                         enabled = hasAnnotations,
@@ -343,10 +346,11 @@ fun AnnotateBottomSheet(
                     ) {
                         Icon(Icons.Filled.Delete, null, Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("All")
+                        Text("All", maxLines = 1, softWrap = false)
                     }
                 }
-                Button(onClick = onDismiss) { Text("Done") }
+                Spacer(Modifier.width(8.dp))
+                Button(onClick = onDismiss) { Text("Done", maxLines = 1, softWrap = false) }
             }
             Spacer(modifier = Modifier.height(16.dp))
         }
