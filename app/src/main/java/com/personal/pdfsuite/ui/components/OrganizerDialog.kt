@@ -357,11 +357,12 @@ fun OrganizerDialog(
                             enabled = selectedUids.isNotEmpty() && items.size - selectedUids.size >= 1,
                             label = { Text(if (selectedUids.isNotEmpty()) "Delete (${selectedUids.size})" else "Delete") },
                             leadingIcon = {
+                                val canDelete = selectedUids.isNotEmpty() && items.size - selectedUids.size >= 1
                                 Icon(
                                     Icons.Filled.Delete,
                                     null,
                                     Modifier.size(16.dp),
-                                    tint = MaterialTheme.colorScheme.error
+                                    tint = if (canDelete) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         )
