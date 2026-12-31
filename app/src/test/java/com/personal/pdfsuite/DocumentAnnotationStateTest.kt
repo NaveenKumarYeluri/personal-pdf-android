@@ -307,4 +307,22 @@ class DocumentAnnotationStateTest {
         assertFalse(ToolMode.READ.isDragDrawing)
         assertFalse(ToolMode.READ.isTextMarkup)
     }
+
+    @Test
+    fun documentSecurityInfo_formatSummaryReportsEncryptionAndFlags() {
+        val sec = DocumentSecurityInfo(
+            isEncrypted = true,
+            encryptionFilter = "Standard",
+            keyLengthBits = 256,
+            encryptionVersion = 5,
+            isOwnerUnlocked = false,
+            canPrint = true,
+            canExtractContent = false
+        )
+        val report = sec.formatSummary()
+        assertTrue(report.contains("Encrypted: Yes (Standard, 256-bit, v5)"))
+        assertTrue(report.contains("Access: User"))
+        assertTrue(report.contains("Printing: Allowed"))
+        assertTrue(report.contains("Copying Text: Restricted"))
+    }
 }
