@@ -3508,7 +3508,11 @@ fun SecurityInfoDialog(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(label, style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier = Modifier.weight(1f).padding(end = 8.dp)
+                        )
                         Text(
                             if (allowed) "Allowed" else "Restricted",
                             style = MaterialTheme.typography.labelMedium,
