@@ -3356,6 +3356,18 @@ fun PrintPageRangeDialog(
                             onClick = { rangeSpec = "1-$totalPages" },
                             label = { Text("All (1-$totalPages)") }
                         )
+                        val oddSpec = (1..totalPages step 2).joinToString(", ")
+                        val evenSpec = (2..totalPages step 2).joinToString(", ")
+                        FilterChip(
+                            selected = rangeSpec.trim() == oddSpec,
+                            onClick = { rangeSpec = oddSpec },
+                            label = { Text("Odd") }
+                        )
+                        FilterChip(
+                            selected = rangeSpec.trim() == evenSpec,
+                            onClick = { rangeSpec = evenSpec },
+                            label = { Text("Even") }
+                        )
                     }
                 }
                 OutlinedTextField(
