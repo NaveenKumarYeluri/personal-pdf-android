@@ -3414,6 +3414,15 @@ fun CommandPaletteDialog(
                     onValueChange = { query = it },
                     placeholder = { Text("Search actions...") },
                     singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go),
+                    keyboardActions = KeyboardActions(
+                        onGo = {
+                            filtered.firstOrNull()?.let { first ->
+                                onDismiss()
+                                first.action()
+                            }
+                        }
+                    ),
                     trailingIcon = if (query.isNotEmpty()) {
                         {
                             IconButton(onClick = { query = "" }) {
