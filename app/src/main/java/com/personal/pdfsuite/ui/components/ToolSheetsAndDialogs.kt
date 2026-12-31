@@ -2523,7 +2523,10 @@ fun CustomStampDialog(
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.horizontalScroll(rememberScrollState())
+                ) {
                     ColorSwatches.forEach { c ->
                         Surface(
                             modifier = Modifier.size(28.dp).clickable { colorArgb = c },
