@@ -424,7 +424,34 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `9825442` — **`MS-091`** Add `DocumentMetadata.formatSummary()` helper in `PdfModels.kt`.
 - `5bd0083` — **`MS-092`** Add unit tests for `DocumentMetadata.formatSummary()` and `ToolMode` flags.
 
-## Audited Code Areas (Up to `b2e12da`)
+### 10 Bug Fixes & 10 Features (`MS-093`..`MS-102`)
+*(Following green CI run `52847004641` at `c68bd87` — fixed `AnnotationSummaryItem.selectable` Boolean check.)*
+
+**Bug Fixes:**
+- `9934e0b` — Make the `ColorSwatches` row horizontally scrollable in `AnnotateBottomSheet`.
+- `a0d399e` — Guard `updateStrokeWidth()`, `updateOpacity()`, and `updateFontSettings()` against non-finite values and clamp into valid bounds (`PdfSuiteViewModel.kt`).
+- `762cdfb` — Add `weight(1f)` and single-line ellipsis on the Home `Recent Documents` header and card subtitles (`PdfSuiteApp.kt`).
+- `8c400d7` — Mute the disabled **Fill Interactive Form Fields** row and update its subtitle when `formFieldCount == 0` in `SignEditBottomSheet`.
+- `145679d` — Support IME **Go** to execute the first matching command in `CommandPaletteDialog`.
+- `56d185b` — Weight permission labels in `SecurityInfoDialog` so long labels never crowd Allowed/Restricted text.
+- `e2a41eb` — Display an inline error-tinted warning inside `SanitizeDocumentDialog` when removing annotations is checked.
+- `6a8463f` — Clamp `currentPage1Based` into `1..totalPages` inside `PrintPageRangeDialog`.
+- `6565faa` — Show an empty-state message inside `PageBoxesDialog` when no page box dimensions are reported.
+- `a9b11c3` — Make the Clear actions row horizontally scrollable inside `AnnotateBottomSheet` so **Done** stays visible on narrow screens.
+
+**Features (from [MILESTONES.md](MILESTONES.md)):**
+- `ab9c523` — **`MS-093`** Add **Copy** button to `SecurityInfoDialog` using `DocumentSecurityInfo.formatSummary()`.
+- `16fe882` — **`MS-094`** Add **Copy** button to `PageBoxesDialog`.
+- `7d15365` — **`MS-095`** Add **Copy** button to `DigitalSignaturesDialog`.
+- `342d278` — **`MS-096`** Show total / matching command count in `CommandPaletteDialog` title.
+- `c359bc0` — **`MS-097`** Show `mm` dimensions beside page size presets in `ResizePagesDialog`.
+- `9e93f24` — **`MS-098`** Add **Metadata Only**, **Safe Share**, and **Strip All** preset chips in `SanitizeDocumentDialog`.
+- `9c09052` — **`MS-099`** Add **Odd** and **Even** quick chips inside `PrintPageRangeDialog`.
+- `9a85e75` — **`MS-100`** Add quick stroke thickness preset chips inside `AnnotateBottomSheet`.
+- `06a3bc0` — **`MS-101`** Add `DocumentSecurityInfo.formatSummary()` helper in `PdfModels.kt`.
+- `e57e235` — **`MS-102`** Add unit tests for `DocumentSecurityInfo.formatSummary()`.
+
+## Audited Code Areas (Up to `9a85e75`)
 - `ui/PdfSuiteApp.kt`: Navigation drawer close/Back/header/tabs (`Outline (N)`, `Notes (N)`), Outline search filter, Notes Show All button, `SelectedOverlayBar`, `HomeWelcomeView` recents header/actions/last-page/Clear Filter, `SearchTopPanel` (with history), `FloatingPageZoomPill`, `TopAppBar` subtitle & Redo button, pinch-zoom guard, snackbar action delivery, Add/Rename Bookmark dialogs, Clear All annotations confirmation.
 - `ui/PdfSuiteViewModel.kt`: **fully audited** core flows (`selectTool`/`selectStamp`/`selectSignatureForPlacement`, `adjustZoom`, `openLinkHotspot`, `closeDocument`, `runSearch`/`searchHistory`, `undo`/`redo`, `eraseNear`, `rotateSelectedOverlay`, `deleteSelectedOverlay`, `deleteAnnotationById`, `bringSelectedToFront`/`sendSelectedToBack`, `saveStickyNote`, `saveFloatingTextBox`, `updateSelectedOverlayProperties`, `addCustomBookmark`/`renameCustomBookmark`/`clearCustomBookmarks`, `applyPageOperations`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptAndExportPdf`, `exportCurrentPagePng`, `exportAllPagesPngZip`, `saveUnencryptedCopy`, `extractPagesAsNewPdf`, `exportCurrentPageAsPdf`, `splitDocument`, `extractAllTextPreview`, `saveExtractedTextAsTxt`, `shareExtractedText`, `shareAnnotationsSummary`, `printCurrentDocument`, `printCurrentPage`, `printPageRange`, `prepareSaveToSourceOrPrompt`, `writePendingFileToUri`, `clearPendingCreateDoc`, `triggerSaveSplitFile`, `dismissSplitResults`, `runBusy`, `loadRecentDocuments`, `clearRecentDocuments`, `getSavedLastPageForUri`, `customStampLabels`, snackbar actions).
 - `ui/components/SignatureStudioDialog.kt`: Draw tab (Undo/Redo/Clear/Save/hint), Type tab (trim/clear), Upload tab (loading state/threshold presets).

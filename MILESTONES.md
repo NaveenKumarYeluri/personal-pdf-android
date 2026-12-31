@@ -234,6 +234,26 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
   Reusable metadata summary formatter covering title, author, subject, keywords, pages, size, encryption, and text/link stats.
 - [x] **MS-092** **`DocumentMetadata.formatSummary` & `ToolMode` Unit Tests** *(Android companion)* (`5bd0083`) — `app/src/test/java/com/personal/pdfsuite/DocumentAnnotationStateTest.kt`
   Verify metadata summary formatting and `ToolMode.isDragDrawing` / `ToolMode.isTextMarkup` classification flags.
+- [x] **MS-093** **Copy Security Info Button** *(Android companion)* (`ab9c523`) — `ui/components/ToolSheetsAndDialogs.kt`
+  One-tap **Copy** button inside `SecurityInfoDialog` copying `security.formatSummary()` to the clipboard.
+- [x] **MS-094** **Copy Page Boxes Button** *(Android companion)* (`16fe882`) — `ui/components/ToolSheetsAndDialogs.kt`
+  One-tap **Copy** button inside `PageBoxesDialog` copying all box dimensions in `pt`/`mm` and origins.
+- [x] **MS-095** **Copy Digital Signatures Button** *(Android companion)* (`7d15365`) — `ui/components/ToolSheetsAndDialogs.kt`
+  One-tap **Copy** button inside `DigitalSignaturesDialog` copying signer, field, date, reason, location, and ByteRange details.
+- [x] **MS-096** **Matching Count in CommandPaletteDialog** *(Android companion)* (`342d278`) — `ui/components/ToolSheetsAndDialogs.kt`
+  Show live total and filtered counts (`Quick Commands (N)` / `(M/N)`) in the dialog title.
+- [x] **MS-097** **Metric (`mm`) Dimensions in ResizePagesDialog** *(Android companion)* (`c359bc0`) — `ui/components/ToolSheetsAndDialogs.kt`
+  Display exact millimeter dimensions (`W×H mm`) beside every page size preset in `ResizePagesDialog`.
+- [x] **MS-098** **Sanitize Presets (`Metadata Only` / `Safe Share` / `Strip All`)** *(Android companion)* (`9e93f24`) — `ui/components/ToolSheetsAndDialogs.kt`
+  One-tap preset chips inside `SanitizeDocumentDialog` for common privacy cleanup profiles.
+- [x] **MS-099** **`Odd` / `Even` Quick Chips in PrintPageRangeDialog** *(Android companion)* (`9c09052`) — `ui/components/ToolSheetsAndDialogs.kt`
+  One-tap duplex-friendly **`Odd`** and **`Even`** page range chips inside `PrintPageRangeDialog`.
+- [x] **MS-100** **Quick Stroke Thickness Presets in AnnotateBottomSheet** *(Android companion)* (`9a85e75`) — `ui/components/ToolSheetsAndDialogs.kt`
+  One-tap thickness chips (`2`/`4`/`8`/`12 pt` for pen, `10`/`16`/`22`/`30 pt` for highlighter) below the thickness slider.
+- [x] **MS-101** **`DocumentSecurityInfo.formatSummary()` Helper** *(Android companion)* (`06a3bc0`) — `model/PdfModels.kt`
+  Reusable formatter reporting encryption state, key length, version, access level, and all 7 permission flags.
+- [x] **MS-102** **`DocumentSecurityInfo.formatSummary` Unit Tests** *(Android companion)* (`e57e235`) — `app/src/test/java/com/personal/pdfsuite/DocumentAnnotationStateTest.kt`
+  Verify encryption details, access level, and Allowed/Restricted permission flags in `DocumentSecurityInfo.formatSummary()`.
 
 ---
 
