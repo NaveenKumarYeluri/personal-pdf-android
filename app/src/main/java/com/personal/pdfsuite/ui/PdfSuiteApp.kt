@@ -1124,6 +1124,16 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                                 )
                                             }
                                             IconButton(
+                                                onClick = { viewModel.toggleNightPaperMode() },
+                                                modifier = Modifier.size(30.dp)
+                                            ) {
+                                                Icon(
+                                                    if (viewModel.nightPaperMode) Icons.Filled.LightMode else Icons.Filled.DarkMode,
+                                                    contentDescription = "Toggle night paper mode",
+                                                    modifier = Modifier.size(16.dp)
+                                                )
+                                            }
+                                            IconButton(
                                                 onClick = { isFullscreen = false },
                                                 modifier = Modifier.size(32.dp)
                                             ) {
