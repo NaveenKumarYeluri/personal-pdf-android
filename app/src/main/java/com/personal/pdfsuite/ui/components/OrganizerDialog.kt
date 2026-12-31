@@ -277,6 +277,24 @@ fun OrganizerDialog(
                             label = { Text("Move ▶") },
                             leadingIcon = { Icon(Icons.AutoMirrored.Filled.ArrowForward, null, Modifier.size(16.dp)) }
                         )
+                        if (items.size > 2) {
+                            AssistChip(
+                                onClick = {
+                                    val (sel, rest) = items.partition { it.uid in selectedUids }
+                                    items = sel + rest
+                                },
+                                enabled = canMoveLeft,
+                                label = { Text("To Start") }
+                            )
+                            AssistChip(
+                                onClick = {
+                                    val (sel, rest) = items.partition { it.uid in selectedUids }
+                                    items = rest + sel
+                                },
+                                enabled = canMoveRight,
+                                label = { Text("To End") }
+                            )
+                        }
                         AssistChip(
                             onClick = { rotateSelected(-90) },
                             enabled = selectedUids.isNotEmpty(),
