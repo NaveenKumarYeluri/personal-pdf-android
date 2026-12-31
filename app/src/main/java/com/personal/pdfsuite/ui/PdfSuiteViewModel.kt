@@ -1014,7 +1014,9 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun removeCustomBookmark(id: String) {
+        val target = customBookmarks.firstOrNull { it.id == id } ?: return
         customBookmarks = customBookmarks.filterNot { it.id == id }
+        showMessage("Removed bookmark \"${target.title}\"")
     }
 
     fun clearCustomBookmarks() {
