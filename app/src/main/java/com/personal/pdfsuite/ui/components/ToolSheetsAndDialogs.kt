@@ -1953,8 +1953,9 @@ fun FormFillerDialog(
                                     OutlinedTextField(
                                         value = field.value,
                                         onValueChange = { v ->
+                                            val clamped = if (field.maxLength > 0) v.take(field.maxLength) else v
                                             editable = editable.toMutableList().apply {
-                                                set(idx, field.copy(value = v))
+                                                set(idx, field.copy(value = clamped))
                                             }
                                         },
                                         enabled = !field.isReadOnly,
