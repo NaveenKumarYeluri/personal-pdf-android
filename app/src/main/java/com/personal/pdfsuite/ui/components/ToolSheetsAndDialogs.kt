@@ -3594,6 +3594,14 @@ fun SanitizeDocumentDialog(
                     Checkbox(checked = stripAnnotations, onCheckedChange = { stripAnnotations = it })
                     Text("Existing & pending annotations")
                 }
+                if (stripAnnotations) {
+                    Text(
+                        "Warning: removes all PDF comments, highlights, and unsaved annotations.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(top = 4.dp)
+                    )
+                }
             }
         },
         confirmButton = {
