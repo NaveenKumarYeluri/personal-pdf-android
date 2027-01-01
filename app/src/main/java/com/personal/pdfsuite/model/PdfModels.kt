@@ -465,7 +465,8 @@ data class DocumentAnnotationState(
                 }
                 notes.firstOrNull { it.id == item.id }?.replies?.forEach { reply ->
                     val rAuthor = reply.author.trim().ifEmpty { "Note" }
-                    sb.appendLine("      ↳ $rAuthor: ${reply.text}")
+                    val rText = reply.text.replace(Regex("""[\r\n]+"""), " ").trim()
+                    sb.appendLine("      ↳ $rAuthor: $rText")
                 }
             }
         }
