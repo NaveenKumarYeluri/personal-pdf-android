@@ -349,6 +349,18 @@ fun SignatureStudioDialog(
                             valueRange = 3f..16f
                         )
                         Row(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.padding(bottom = 6.dp)
+                        ) {
+                            listOf("Fine" to 4f, "Medium" to 7f, "Bold" to 11f).forEach { (label, valPx) ->
+                                FilterChip(
+                                    selected = kotlin.math.abs(strokeThickness - valPx) < 0.8f,
+                                    onClick = { strokeThickness = valPx },
+                                    label = { Text(label) }
+                                )
+                            }
+                        }
+                        Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
