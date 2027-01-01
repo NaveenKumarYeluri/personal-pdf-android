@@ -3956,8 +3956,10 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
             } catch (_: Exception) {
             }
         }
+        val safePage = pageIndex.coerceAtLeast(0)
+        if (map[uriStr] == safePage) return
         map.remove(uriStr)
-        map[uriStr] = pageIndex.coerceAtLeast(0)
+        map[uriStr] = safePage
         while (map.size > 30) {
             val oldest = map.keys.firstOrNull() ?: break
             map.remove(oldest)
