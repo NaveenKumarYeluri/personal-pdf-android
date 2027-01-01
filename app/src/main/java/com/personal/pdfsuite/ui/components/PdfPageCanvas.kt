@@ -230,7 +230,7 @@ fun PdfPageCanvas(
             }
             Image(
                 bitmap = bmp,
-                contentDescription = "Page ${pageIndex + 1}",
+                contentDescription = "Page ${pageInfo.displayLabel()}",
                 contentScale = ContentScale.FillBounds,
                 colorFilter = nightFilter,
                 modifier = Modifier.fillMaxSize()
@@ -650,7 +650,7 @@ fun PdfPageCanvas(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.Comment,
-                        contentDescription = "Sticky Note",
+                        contentDescription = note.text.trim().take(60).ifEmpty { "Sticky Note" },
                         tint = Color(0xFF422006),
                         modifier = Modifier.size(16.dp)
                     )
