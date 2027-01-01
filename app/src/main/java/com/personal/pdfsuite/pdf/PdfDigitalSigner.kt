@@ -63,12 +63,7 @@ object PdfDigitalSigner {
 
         val signingCert = chain.first()
         val rawDn = signingCert.subjectX500Principal?.name.orEmpty()
-        val cnMatch = Regex("""(?:^|,)\s*CN=((?:\\.|[^,])+)""", RegexOption.IGNORE_CASE).find(rawDn)
-        val signerName = cnMatch?.groupValues?.get(1)
-            ?.replace(Regex("""\\(.)"""), "$1")
-            ?.trim()
-            ?.ifEmpty { alias }
-            ?: alias
+        val signerName = parseSignerNameFromDn(rawDn, fallback = alias)
 
         val sigAlg = when {
             privateKey.algorithm.equals("EC", ignoreCase = true) ||
@@ -115,5 +110,14 @@ object PdfDigitalSigner {
             throw t
         }
         return signerName
+    }
+
+    internal fun parseSignerNameFromDn(rawDn: String, fallback: String): String {
+        val cnMatch = Regex("""(?:^|,)\s*CN=((?:\\.|[^,])+)""", RegexOption.IGNORE_CASE).find(rawDn)
+        return cnMatch?.groupValues?.get(1)
+            ?.replace(Regex("""\\(.)"""), "$1")
+            ?.trim()
+            ?.ifEmpty { fallback }
+            ?: fallback
     }
 }
