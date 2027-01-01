@@ -166,6 +166,9 @@ object PdfTextSearch {
         return counts.toSortedMap()
     }
 
+    fun hasMatchOnPage(matches: List<SearchMatch>, pageIndex: Int): Boolean =
+        matches.any { it.pageIndex == pageIndex }
+
     fun mergeLineRects(rects: List<NormRect>): List<NormRect> {
         if (rects.size <= 1) return rects.map { it.normalized() }
         val sorted = rects.map { it.normalized() }.sortedWith(compareBy<NormRect> { it.top }.thenBy { it.left })
