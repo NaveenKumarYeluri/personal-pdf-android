@@ -294,6 +294,26 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
   Indented Markdown TOC formatter linking `#page-N` for each outline/bookmark node.
 - [x] **MS-122** **`formatTocMarkdown` Unit Test** *(Android companion)* (`4815c76`) — `app/src/test/java/com/personal/pdfsuite/PdfOutlineHelperTest.kt`
   Verify nesting indentation and `#page-N` link formatting in `PdfOutlineHelper.formatTocMarkdown()`.
+- [x] **MS-123** **Undo When Removing a Recent Document** *(Android companion)* (`6905e58`) — `ui/PdfSuiteViewModel.kt`
+  Restore removed recent document entry and saved resume page via snackbar **Undo**.
+- [x] **MS-124** **Copy Button for Recent PDF Names** *(Android companion)* (`a18aad2`) — `ui/PdfSuiteApp.kt`
+  One-tap **Copy** button in the Home **Recent Documents** header when 2+ entries exist.
+- [x] **MS-125** **`NormRect.center()` & `NormRect.area()` Helpers** *(Android companion)* (`3127552`) — `model/PdfModels.kt`
+  Normalized geometry helpers for center point and rectangular area calculations.
+- [x] **MS-126** **`RecentDocumentEntry.formatSubtitle()` Helper** *(Android companion)* (`e8f3ccd`) — `model/PdfModels.kt`
+  Consistent subtitle formatter combining file size, optional resume page, and date string.
+- [x] **MS-127** **`DocumentAnnotationState.lockedCount()` Helper** *(Android companion)* (`b40d8ad`) — `model/PdfModels.kt`
+  Count locked selectable annotations across shapes, notes, text boxes, stamps, and masks.
+- [x] **MS-128** **Bulk Lock/Unlock ViewModel Helper (`setAllOverlaysLocked`)** *(Android companion)* (`7004d57`) — `ui/PdfSuiteViewModel.kt`
+  Lock or unlock all selectable overlays in one undoable state change with **Undo** snackbar action.
+- [x] **MS-129** **`Lock All` & `Unlock All` Buttons in Notes Drawer** *(Android companion)* (`38c4fb5`) — `ui/PdfSuiteApp.kt`
+  One-tap bulk lock/unlock actions inside the drawer **Notes** header strip.
+- [x] **MS-130** **Export PNG & Print Current Page Quick Commands** *(Android companion)* (`4992ce8`) — `ui/PdfSuiteApp.kt`
+  Expose `exportCurrentPagePng()` and `printCurrentPage()` directly inside the searchable Quick Commands palette.
+- [x] **MS-131** **`DocumentAnnotationState.annotatedPageIndices()` Helper** *(Android companion)* (`7614453`) — `model/PdfModels.kt`
+  Return sorted distinct 0-based page indices containing any pending annotation.
+- [x] **MS-132** **Model Geometry, Locking & Subtitle Unit Tests** *(Android companion)* (`ff0dd1e`) — `app/src/test/java/com/personal/pdfsuite/DocumentAnnotationStateTest.kt`
+  Cover inverted `NormRect` `contains`/`intersects`, `center`/`area`, `lockedCount`, `annotatedPageIndices`, and `RecentDocumentEntry.formatSubtitle()`.
 
 ---
 

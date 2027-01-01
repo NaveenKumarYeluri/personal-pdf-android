@@ -506,7 +506,33 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `2f211a0` — **`MS-121`** Add `PdfOutlineHelper.formatTocMarkdown()` helper.
 - `4815c76` — **`MS-122`** Add unit test for `PdfOutlineHelper.formatTocMarkdown()`.
 
-## Audited Code Areas (Up to `897b809`)
+### 10 Bug Fixes & 10 Features (`MS-123`..`MS-132`)
+
+**Bug Fixes:**
+- `7c0ddad` — Delete partial `shareCopy` file if `copyTo()` throws inside `shareCurrentDocument()` (`PdfSuiteViewModel.kt`).
+- `2751743` — Normalize inverted rectangles inside `NormRect.contains()` (`PdfModels.kt`).
+- `a8c940b` — Clamp negative saved last-page indices to `0` in `getSavedLastPage()` (`PdfSuiteViewModel.kt`).
+- `bbbdf3f` — Normalize inverted rectangles inside `NormRect.intersects()` (`PdfModels.kt`).
+- `9a72a70` — Skip redundant `SharedPreferences` writes in `saveLastPageForUri()` when the saved page did not change.
+- `b6ed488` — Trim text box subtitle and fall back to `"Empty text box"` in `summaryItems()` (`PdfModels.kt`).
+- `e51e37d` — Skip toast inside `resetSavedLastPage()` when the saved page is already page 1.
+- `04e2112` — Collapse CR/LF newlines inside sticky note replies in `formatSummaryReport()` (`PdfModels.kt`).
+- `846c8e3` — Wire interactive **Undo** buttons on `clearAllAnnotations()` / `clearCurrentPageAnnotations()` snackbars and clamp `currentPageIndex` in `printCurrentPage()`.
+- `f1a0c66` — Normalize shape rects and trim blank unit label inside `computeShapeMeasurements()` (`PdfModels.kt`).
+
+**Features (from [MILESTONES.md](MILESTONES.md)):**
+- `6905e58` — **`MS-123`** Add **Undo** snackbar action when removing a single recent document (`removeRecentDocument()`).
+- `a18aad2` — **`MS-124`** Add **Copy** button for recent PDF names in Home **Recent Documents** header.
+- `3127552` — **`MS-125`** Add `NormRect.center()` and `NormRect.area()` helpers.
+- `e8f3ccd` — **`MS-126`** Add `RecentDocumentEntry.formatSubtitle()` helper.
+- `b40d8ad` — **`MS-127`** Add `DocumentAnnotationState.lockedCount()` helper.
+- `7004d57` — **`MS-128`** Add `setAllOverlaysLocked(locked)` ViewModel helper with **Undo**.
+- `38c4fb5` — **`MS-129`** Add **Lock All** and **Unlock All** buttons in the drawer **Notes** header strip.
+- `4992ce8` — **`MS-130`** Add **Export Current Page as PNG** and **Print Current Page** to Quick Commands.
+- `7614453` — **`MS-131`** Add `DocumentAnnotationState.annotatedPageIndices()` helper.
+- `ff0dd1e` — **`MS-132`** Add unit tests for inverted `NormRect`, `center`/`area`, `lockedCount`, `annotatedPageIndices`, and `RecentDocumentEntry.formatSubtitle()`.
+
+## Audited Code Areas (Up to `ff0dd1e`)
 - `ui/PdfSuiteApp.kt`: Navigation drawer close/Back/header/tabs (`Outline (N)`, `Notes (N)`), Outline search filter, Notes Show All button, `SelectedOverlayBar`, `HomeWelcomeView` recents header/actions/last-page/Clear Filter, `SearchTopPanel` (with history), `FloatingPageZoomPill`, `TopAppBar` subtitle & Redo button, pinch-zoom guard, snackbar action delivery, Add/Rename Bookmark dialogs, Clear All annotations confirmation.
 - `ui/PdfSuiteViewModel.kt`: **fully audited** core flows (`selectTool`/`selectStamp`/`selectSignatureForPlacement`, `adjustZoom`, `openLinkHotspot`, `closeDocument`, `runSearch`/`searchHistory`, `undo`/`redo`, `eraseNear`, `rotateSelectedOverlay`, `deleteSelectedOverlay`, `deleteAnnotationById`, `bringSelectedToFront`/`sendSelectedToBack`, `saveStickyNote`, `saveFloatingTextBox`, `updateSelectedOverlayProperties`, `addCustomBookmark`/`renameCustomBookmark`/`clearCustomBookmarks`, `applyPageOperations`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptAndExportPdf`, `exportCurrentPagePng`, `exportAllPagesPngZip`, `saveUnencryptedCopy`, `extractPagesAsNewPdf`, `exportCurrentPageAsPdf`, `splitDocument`, `extractAllTextPreview`, `saveExtractedTextAsTxt`, `shareExtractedText`, `shareAnnotationsSummary`, `printCurrentDocument`, `printCurrentPage`, `printPageRange`, `prepareSaveToSourceOrPrompt`, `writePendingFileToUri`, `clearPendingCreateDoc`, `triggerSaveSplitFile`, `dismissSplitResults`, `runBusy`, `loadRecentDocuments`, `clearRecentDocuments`, `getSavedLastPageForUri`, `customStampLabels`, snackbar actions).
 - `ui/components/SignatureStudioDialog.kt`: Draw tab (Undo/Redo/Clear/Save/hint), Type tab (trim/clear), Upload tab (loading state/threshold presets).
