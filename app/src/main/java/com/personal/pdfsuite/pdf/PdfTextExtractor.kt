@@ -239,7 +239,10 @@ object PdfTextExtractor {
             var curr = item
             while (curr != null) {
                 if (!visited.add(curr)) break
-                val title = LigatureHealer.heal(curr.title ?: "").trim().ifEmpty { "Untitled Section" }
+                val title = LigatureHealer.heal(curr.title ?: "")
+                    .replace(Regex("""[\r\n]+"""), " ")
+                    .trim()
+                    .ifEmpty { "Untitled Section" }
                 val destPage = runCatching { curr.findDestinationPage(doc) }.getOrNull()
                 val pageIdx = if (destPage != null) (pageIndexLookup[destPage] ?: 0) else 0
                 result += OutlineNode(
