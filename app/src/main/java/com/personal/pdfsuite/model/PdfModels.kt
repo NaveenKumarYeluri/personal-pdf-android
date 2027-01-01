@@ -94,7 +94,14 @@ enum class ReviewStatus(val label: String) {
     ACCEPTED("Accepted"),
     REJECTED("Rejected"),
     CANCELLED("Cancelled"),
-    COMPLETED("Completed")
+    COMPLETED("Completed");
+
+    fun badgeColorArgb(): Long = when (this) {
+        ACCEPTED, COMPLETED -> 0xFF16A34AL
+        REJECTED -> 0xFFDC2626L
+        CANCELLED -> 0xFF64748BL
+        NONE -> 0x00000000L
+    }
 }
 
 enum class BatesPosition(val key: String, val label: String) {
