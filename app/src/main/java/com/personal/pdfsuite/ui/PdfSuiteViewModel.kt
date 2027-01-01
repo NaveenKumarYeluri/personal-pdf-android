@@ -3870,14 +3870,24 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun removeRecentDocument(uriStr: String) {
+        val removed = recentDocuments.firstOrNull { it.uriString == uriStr } ?: return
+        val savedPage = getSavedLastPage(uriStr)
         val updated = recentDocuments.filterNot { it.uriString == uriStr }
         recentDocuments = updated
         persistRecentDocuments(updated)
         removeSavedLastPage(uriStr)
-        try {
-            recentThumbFile(uriStr).delete()
-        } catch (_: Exception) {
-        }
+        showMessage(
+            "Removed \"${removed.displayName}\"",
+            actionLabel = "Undo",
+            onAction = {
+                val restored = (listOf(removed) + recentDocuments.filterNot { it.uriString == removed.uriString })
+                    .sortedByDescending { it.lastOpenedMs }
+                    .take(8)
+                recentDocuments = restored
+                persistRecentDocuments(restored)
+                if (savedPage > 0) saveLastPageForUri(removed.uriString, savedPage)
+            }
+        )
     }
 
     fun clearRecentDocuments() {
