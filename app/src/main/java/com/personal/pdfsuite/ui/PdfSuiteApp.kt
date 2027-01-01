@@ -72,6 +72,7 @@ import androidx.compose.material.icons.filled.FitScreen
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.FullscreenExit
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -695,6 +696,16 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                             onClick = {
                                                 showOverflowMenu = false
                                                 viewModel.toggleNightPaperMode()
+                                            }
+                                        )
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(if (viewModel.twoUpMode) "Single-Page Scroll" else "Two-Up Spread View")
+                                            },
+                                            leadingIcon = { Icon(Icons.Filled.GridView, null) },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                viewModel.toggleTwoUpMode()
                                             }
                                         )
                                         DropdownMenuItem(
