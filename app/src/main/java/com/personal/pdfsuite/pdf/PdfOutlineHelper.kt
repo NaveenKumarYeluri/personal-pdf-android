@@ -90,4 +90,11 @@ object PdfOutlineHelper {
         }
         return best?.id
     }
+
+    /** Formats outline and bookmark nodes as an indented Markdown table of contents. */
+    fun formatTocMarkdown(nodes: List<OutlineNode>): String =
+        nodes.joinToString("\n") { node ->
+            val indent = "  ".repeat((node.level - 1).coerceIn(0, 5))
+            "$indent- [${node.title}](#page-${node.pageIndex + 1}) *(p. ${node.pageIndex + 1})*"
+        }
 }
