@@ -1128,7 +1128,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         if (annotations.isEmpty) return
         pushState(DocumentAnnotationState())
         selectedOverlayId = null
-        showMessage("Cleared pending annotations (Undo available)")
+        showMessage("Cleared pending annotations", actionLabel = "Undo", onAction = { undo() })
     }
 
     fun clearCurrentPageAnnotations() {
@@ -1139,7 +1139,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         if (sel == null) {
             selectedOverlayId = null
         }
-        showMessage("Cleared page ${pageIdx + 1} annotations (Undo available)")
+        showMessage("Cleared page ${pageIdx + 1} annotations", actionLabel = "Undo", onAction = { undo() })
     }
 
     fun addInkStroke(pageIndex: Int, points: List<NormPoint>) {
@@ -3464,7 +3464,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     fun printCurrentPage(activityContext: Context) {
         val currentFile = workingFile ?: return
         if (pages.isEmpty()) return
-        val pageIdx = currentPageIndex
+        val pageIdx = currentPageIndex.coerceIn(0, pages.lastIndex)
         viewModelScope.launch {
             runBusy("Preparing page ${pageIdx + 1} for printing...") {
                 val burned = bakePendingIfNeeded(currentFile)
