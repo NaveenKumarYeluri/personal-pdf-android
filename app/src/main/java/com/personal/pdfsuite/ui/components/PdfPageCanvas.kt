@@ -903,8 +903,9 @@ private fun DrawScope.drawShapeOverlay(
             val dx = p2.x - p1.x
             val dy = p2.y - p1.y
             if (dx * dx + dy * dy >= 1f) {
+                val segLen = kotlin.math.hypot(dx.toDouble(), dy.toDouble())
                 val angle = atan2(dy.toDouble(), dx.toDouble())
-                val headLen = max(12.0, widthPx * 4.2)
+                val headLen = minOf(max(12.0, widthPx * 4.2), segLen * 0.65)
                 val wing = Math.toRadians(28.0)
                 val a1 = Offset((p2.x - headLen * cos(angle - wing)).toFloat(), (p2.y - headLen * sin(angle - wing)).toFloat())
                 val a2 = Offset((p2.x - headLen * cos(angle + wing)).toFloat(), (p2.y - headLen * sin(angle + wing)).toFloat())
