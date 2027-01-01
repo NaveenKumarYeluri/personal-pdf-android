@@ -1542,6 +1542,23 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         pushState(next)
     }
 
+    fun setAllOverlaysLocked(locked: Boolean) {
+        val next = annotations.copy(
+            shapes = annotations.shapes.map { it.copy(locked = locked) },
+            notes = annotations.notes.map { it.copy(locked = locked) },
+            textBoxes = annotations.textBoxes.map { it.copy(locked = locked) },
+            stamps = annotations.stamps.map { it.copy(locked = locked) },
+            masks = annotations.masks.map { it.copy(locked = locked) }
+        )
+        if (next == annotations) return
+        pushState(next)
+        showMessage(
+            if (locked) "Locked all selectable annotations" else "Unlocked all annotations",
+            actionLabel = "Undo",
+            onAction = { undo() }
+        )
+    }
+
     fun deleteSelectedOverlay() {
         val id = selectedOverlayId ?: return
         val current = findOverlayById(id) ?: return
