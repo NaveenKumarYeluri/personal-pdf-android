@@ -709,6 +709,16 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                             }
                                         )
                                         DropdownMenuItem(
+                                            text = {
+                                                Text(if (viewModel.keepScreenOn) "Allow Screen Sleep" else "Keep Screen On")
+                                            },
+                                            leadingIcon = { Icon(Icons.Filled.Visibility, null) },
+                                            onClick = {
+                                                showOverflowMenu = false
+                                                viewModel.toggleKeepScreenOn()
+                                            }
+                                        )
+                                        DropdownMenuItem(
                                             text = { Text("Bookmark This Page") },
                                             leadingIcon = { Icon(Icons.Filled.BookmarkAdd, null) },
                                             onClick = {
