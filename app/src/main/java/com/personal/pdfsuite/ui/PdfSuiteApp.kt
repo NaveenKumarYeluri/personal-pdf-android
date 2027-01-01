@@ -3379,6 +3379,26 @@ private fun AppNavigationDrawerContent(
                                             )
                                         }
                                     }
+                                    val selectableTotal = remember(viewModel.annotations) {
+                                        viewModel.annotations.shapes.size +
+                                            viewModel.annotations.notes.size +
+                                            viewModel.annotations.textBoxes.size +
+                                            viewModel.annotations.stamps.size +
+                                            viewModel.annotations.masks.size
+                                    }
+                                    val lockedTotal = remember(viewModel.annotations) {
+                                        viewModel.annotations.lockedCount()
+                                    }
+                                    if (lockedTotal > 0) {
+                                        TextButton(onClick = { viewModel.setAllOverlaysLocked(false) }) {
+                                            Text("Unlock All", maxLines = 1, softWrap = false)
+                                        }
+                                    }
+                                    if (selectableTotal > lockedTotal) {
+                                        TextButton(onClick = { viewModel.setAllOverlaysLocked(true) }) {
+                                            Text("Lock All", maxLines = 1, softWrap = false)
+                                        }
+                                    }
                                     TextButton(
                                         onClick = {
                                             if (items.size >= 3) {
