@@ -121,7 +121,7 @@ object LigatureHealer {
             when (ch) {
                 '\u2018', '\u2019' -> sb.append('\'')
                 '\u201C', '\u201D' -> sb.append('"')
-                '\u2013', '\u2014' -> sb.append('-')
+                '\u2010', '\u2011', '\u2012', '\u2013', '\u2014', '\u2212' -> sb.append('-')
                 '\u2026' -> sb.append("...")
                 '\u2022' -> sb.append('*')
                 '\u00A0' -> sb.append(' ')
