@@ -635,25 +635,49 @@ fun PdfPageCanvas(
             val yPx = (note.y * boxHeightPx - halfPx).roundToInt().coerceIn(0, (boxHeightPx - iconPx).coerceAtLeast(0))
             val isSelected = selectedOverlayId == note.id
 
-            Surface(
+            Box(
                 modifier = Modifier
                     .offset { IntOffset(xPx, yPx) }
                     .size(iconSize)
-                    .clickable(enabled = toolOptions.activeTool == ToolMode.READ) {
-                        if (isSelected && !note.locked) onOpenStickyNote(note) else onSelectOverlay(note.id)
-                    },
-                shape = CircleShape,
-                color = Color(note.colorArgb),
-                shadowElevation = 3.dp,
-                border = if (isSelected && !note.locked) BorderStroke(2.dp, Color(0xFF2563EB)) else BorderStroke(1.dp, Color(0xFF854D0E))
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Filled.Comment,
-                        contentDescription = note.text.trim().take(60).ifEmpty { "Sticky Note" },
-                        tint = Color(0xFF422006),
-                        modifier = Modifier.size(16.dp)
-                    )
+                Surface(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clickable(enabled = toolOptions.activeTool == ToolMode.READ) {
+                            if (isSelected && !note.locked) onOpenStickyNote(note) else onSelectOverlay(note.id)
+                        },
+                    shape = CircleShape,
+                    color = Color(note.colorArgb),
+                    shadowElevation = 3.dp,
+                    border = if (isSelected && !note.locked) BorderStroke(2.dp, Color(0xFF2563EB)) else BorderStroke(1.dp, Color(0xFF854D0E))
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Comment,
+                            contentDescription = note.text.trim().take(60).ifEmpty { "Sticky Note" },
+                            tint = Color(0xFF422006),
+                            modifier = Modifier.size(16.dp)
+                        )
+                    }
+                }
+                if (note.replies.isNotEmpty()) {
+                    Surface(
+                        shape = CircleShape,
+                        color = Color(0xFF1D4ED8),
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 4.dp, y = (-4).dp)
+                            .size(14.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = note.replies.size.coerceAtMost(9).toString(),
+                                color = Color.White,
+                                fontSize = 8.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
                 }
             }
         }
