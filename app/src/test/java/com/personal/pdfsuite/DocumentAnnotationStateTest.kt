@@ -334,4 +334,32 @@ class DocumentAnnotationStateTest {
         assertTrue(formatted.contains("210.0 × 297.0 mm"))
         assertTrue(formatted.contains("8.27 × 11.69 in"))
     }
+
+    @Test
+    fun normRect_normalizesInvertedContainsIntersectsAndGeometry() {
+        val inv = NormRect(left = 0.6f, top = 0.8f, right = 0.2f, bottom = 0.4f)
+        assertTrue(inv.contains(0.4f, 0.6f, pad = 0f))
+        assertTrue(inv.intersects(NormRect(0.1f, 0.3f, 0.3f, 0.5f)))
+        assertEquals(0.4f, inv.center().x, 0.001f)
+        assertEquals(0.6f, inv.center().y, 0.001f)
+        assertEquals(0.16f, inv.area(), 0.001f)
+    }
+
+    @Test
+    fun lockedCountAndAnnotatedPageIndices_trackAcrossLayers() {
+        val state = DocumentAnnotationState(
+            notes = listOf(StickyNoteItem(id = "n1", pageIndex = 3, x = 0.5f, y = 0.5f, text = "A", locked = true)),
+            shapes = listOf(ShapeAnnotationItem(id = "s1", pageIndex = 1, type = ShapeType.RECTANGLE, rect = NormRect(0.1f, 0.1f, 0.2f, 0.2f), locked = false)),
+            stamps = listOf(StampOverlayItem(id = "t1", pageIndex = 1, kind = StampKind.TEXT_STAMP, rect = NormRect(0.2f, 0.2f, 0.4f, 0.3f), text = "OK", locked = true))
+        )
+        assertEquals(2, state.lockedCount())
+        assertEquals(listOf(1, 3), state.annotatedPageIndices())
+    }
+
+    @Test
+    fun recentDocumentEntry_formatSubtitleIncludesResumePageOnlyWhenPositive() {
+        val entry = RecentDocumentEntry("content://a", "a.pdf", 0L, 2048L)
+        assertEquals("2 KB • Today", entry.formatSubtitle("2 KB", lastPage0 = 0, dateText = "Today"))
+        assertEquals("2 KB • p. 4 • Today", entry.formatSubtitle("2 KB", lastPage0 = 3, dateText = "Today"))
+    }
 }
