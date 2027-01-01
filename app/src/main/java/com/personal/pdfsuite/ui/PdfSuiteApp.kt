@@ -1679,6 +1679,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 viewModel.canRedo,
                 viewModel.nightPaperMode,
                 viewModel.twoUpMode,
+                viewModel.keepScreenOn,
                 viewModel.isDirty,
                 viewModel.sourceUri,
                 viewModel.pageLinks.size,
@@ -1700,6 +1701,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Fit Page", "Zoom out to see full page height") { viewModel.updatePageFitMode(PageFitMode.FIT_PAGE) })
                     add(QuickCommandItem("Actual Size (100%)", "Set reading scale to 125%") { viewModel.updatePageFitMode(PageFitMode.ACTUAL_SIZE) })
                     add(QuickCommandItem(if (viewModel.twoUpMode) "Single-Page View" else "Two-Up Spread View", "Toggle side-by-side two-page spreads") { viewModel.toggleTwoUpMode() })
+                    add(QuickCommandItem(if (viewModel.keepScreenOn) "Allow Screen Sleep" else "Keep Screen On", "Prevent screen timeout while reading") { viewModel.toggleKeepScreenOn() })
                     if (viewModel.canUndo) add(QuickCommandItem("Undo", "Revert last annotation change") { viewModel.undo() })
                     if (viewModel.canRedo) add(QuickCommandItem("Redo", "Reapply undone annotation change") { viewModel.redo() })
                     add(QuickCommandItem("Visual Page Organizer", "Reorder, rotate, duplicate, blank, extract & delete pages") { showOrganizer = true })
