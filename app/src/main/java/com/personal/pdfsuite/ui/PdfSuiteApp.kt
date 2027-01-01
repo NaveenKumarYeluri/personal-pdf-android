@@ -1107,6 +1107,15 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                                     .clickable { showPageJumpDialog = true }
                                                     .padding(horizontal = 4.dp)
                                             )
+                                            if (viewModel.pages.size > 1) {
+                                                val fsPct = ((viewModel.currentPageIndex + 1) * 100) / viewModel.pages.size
+                                                Text(
+                                                    text = "$fsPct%",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    modifier = Modifier.padding(end = 2.dp)
+                                                )
+                                            }
                                             IconButton(
                                                 onClick = { viewModel.jumpToPage(viewModel.currentPageIndex + 1) },
                                                 enabled = viewModel.currentPageIndex < viewModel.pages.lastIndex,
