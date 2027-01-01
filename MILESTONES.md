@@ -314,6 +314,26 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
   Return sorted distinct 0-based page indices containing any pending annotation.
 - [x] **MS-132** **Model Geometry, Locking & Subtitle Unit Tests** *(Android companion)* (`ff0dd1e`) — `app/src/test/java/com/personal/pdfsuite/DocumentAnnotationStateTest.kt`
   Cover inverted `NormRect` `contains`/`intersects`, `center`/`area`, `lockedCount`, `annotatedPageIndices`, and `RecentDocumentEntry.formatSubtitle()`.
+- [x] **MS-133** **Fullscreen Reading Progress Percentage Badge** *(Android companion)* (`2ecb917`) — `ui/PdfSuiteApp.kt`
+  Show live reading progress percentage inside the Fullscreen Reader badge.
+- [x] **MS-134** **Two-Up Spread View Overflow Menu Toggle** *(Android companion)* (`6833b54`) — `ui/PdfSuiteApp.kt`
+  Toggle between **Two-Up Spread View** and **Single-Page Scroll** directly from the `TopAppBar` overflow menu.
+- [x] **MS-135** **Keep Screen On Overflow Menu Toggle** *(Android companion)* (`38cbbb2`) — `ui/PdfSuiteApp.kt`
+  Toggle **Keep Screen On / Allow Screen Sleep** directly from the `TopAppBar` overflow menu.
+- [x] **MS-136** **Sticky Note Pin Reply Count Badge** *(Android companion)* (`502b544`) — `ui/components/PdfPageCanvas.kt`
+  Render a reply count badge on Sticky Note pins when threaded comment replies exist.
+- [x] **MS-137** **Sticky Note Pin Review Status Dot** *(Android companion)* (`bf707cf`) — `ui/components/PdfPageCanvas.kt`
+  Render a color-coded review status dot on Sticky Note pins.
+- [x] **MS-138** **Keep Screen On Quick Command** *(Android companion)* (`b01c190`) — `ui/PdfSuiteApp.kt`
+  Add **Keep Screen On / Allow Screen Sleep** to the searchable Quick Commands palette with reactive state key.
+- [x] **MS-139** **Jump to Next / Previous Annotated Page** *(Android companion)* (`49816c6`, `d9a7647`) — `ui/PdfSuiteViewModel.kt`, `ui/PdfSuiteApp.kt`
+  Add `jumpToAdjacentAnnotatedPage(forward)` cycling helper and expose **Next / Previous Annotated Page** Quick Commands.
+- [x] **MS-140** **`Next Marked` Button in Notes Drawer Header** *(Android companion)* (`5b36d1f`) — `ui/PdfSuiteApp.kt`
+  Add a single-line **`Next Marked`** quick jump button inside the drawer **Notes** action row when 2+ pages contain annotations.
+- [x] **MS-141** **`ReviewStatus.badgeColorArgb` Helper** *(Android companion)* (`6a113fa`) — `model/PdfModels.kt`
+  Centralize ARGB badge colors for annotation review statuses.
+- [x] **MS-142** **`ReviewStatus.badgeColorArgb` Unit Test** *(Android companion)* (`c2a00c2`) — `app/src/test/java/com/personal/pdfsuite/DocumentAnnotationStateTest.kt`
+  Verify distinct ARGB badge colors across review status enum values.
 
 ---
 

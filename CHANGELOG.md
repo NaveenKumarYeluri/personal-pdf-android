@@ -532,7 +532,33 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `7614453` — **`MS-131`** Add `DocumentAnnotationState.annotatedPageIndices()` helper.
 - `ff0dd1e` — **`MS-132`** Add unit tests for inverted `NormRect`, `center`/`area`, `lockedCount`, `annotatedPageIndices`, and `RecentDocumentEntry.formatSubtitle()`.
 
-## Audited Code Areas (Up to `ff0dd1e`)
+### 10 Bug Fixes & 10 Features (`MS-133`..`MS-142`)
+
+**Bug Fixes:**
+- `cee690a` — Use `Icons.Filled.LightMode` for **Standard Paper Mode** overflow menu item (`PdfSuiteApp.kt`).
+- `19dbbd6` — Clamp text stamp preview font size to box height (`PdfPageCanvas.kt`).
+- `f202b8a` — Include logical page label in **Copy File Info** (`PdfSuiteApp.kt`).
+- `696c0a1` — Invert dark floating text colors by luminance (`< 50f`) in Night Mode (`PdfPageCanvas.kt`).
+- `5b7d92b` — Apply markup opacity to underline and strikethrough previews (`PdfPageCanvas.kt`).
+- `463daf9` — Remove duplicate **Redo** item from overflow menu (`PdfSuiteApp.kt`).
+- `cad32f1` — Clamp short arrow head length (`<= 0.65 * segLen`) on canvas preview (`PdfPageCanvas.kt`).
+- `63d5343` — Reset horizontal scroll when zooming back to fit width (`PdfSuiteApp.kt`).
+- `2823a65` — Use logical page labels and note previews in canvas accessibility descriptions (`PdfPageCanvas.kt`).
+- `f6bc69f` — Floor floating text box preview size at `4px` (`PdfPageCanvas.kt`).
+
+**Features (from [MILESTONES.md](MILESTONES.md)):**
+- `2ecb917` — **`MS-133`** Show reading progress percentage inside the Fullscreen Reader badge.
+- `6833b54` — **`MS-134`** Add **Two-Up Spread View / Single-Page Scroll** toggle in overflow menu (with `GridView` icon import).
+- `38cbbb2` — **`MS-135`** Add **Keep Screen On / Allow Screen Sleep** toggle in overflow menu.
+- `502b544` — **`MS-136`** Show reply count badge on Sticky Note pins.
+- `bf707cf` — **`MS-137`** Show review status dot on Sticky Note pins.
+- `b01c190` — **`MS-138`** Add **Keep Screen On** toggle to Quick Commands palette (with reactive `keepScreenOn` key).
+- `49816c6`, `d9a7647` — **`MS-139`** Add `jumpToAdjacentAnnotatedPage(forward)` helper and **Jump to Next / Previous Annotated Page** Quick Commands.
+- `5b36d1f` — **`MS-140`** Add **`Next Marked`** quick jump button in drawer **Notes** header when 2+ pages are annotated.
+- `6a113fa` — **`MS-141`** Add `ReviewStatus.badgeColorArgb` helper.
+- `c2a00c2` — **`MS-142`** Add `ReviewStatus.badgeColorArgb` unit test.
+
+## Audited Code Areas (Up to `5b36d1f`)
 - `ui/PdfSuiteApp.kt`: Navigation drawer close/Back/header/tabs (`Outline (N)`, `Notes (N)`), Outline search filter, Notes Show All button, `SelectedOverlayBar`, `HomeWelcomeView` recents header/actions/last-page/Clear Filter, `SearchTopPanel` (with history), `FloatingPageZoomPill`, `TopAppBar` subtitle & Redo button, pinch-zoom guard, snackbar action delivery, Add/Rename Bookmark dialogs, Clear All annotations confirmation.
 - `ui/PdfSuiteViewModel.kt`: **fully audited** core flows (`selectTool`/`selectStamp`/`selectSignatureForPlacement`, `adjustZoom`, `openLinkHotspot`, `closeDocument`, `runSearch`/`searchHistory`, `undo`/`redo`, `eraseNear`, `rotateSelectedOverlay`, `deleteSelectedOverlay`, `deleteAnnotationById`, `bringSelectedToFront`/`sendSelectedToBack`, `saveStickyNote`, `saveFloatingTextBox`, `updateSelectedOverlayProperties`, `addCustomBookmark`/`renameCustomBookmark`/`clearCustomBookmarks`, `applyPageOperations`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptAndExportPdf`, `exportCurrentPagePng`, `exportAllPagesPngZip`, `saveUnencryptedCopy`, `extractPagesAsNewPdf`, `exportCurrentPageAsPdf`, `splitDocument`, `extractAllTextPreview`, `saveExtractedTextAsTxt`, `shareExtractedText`, `shareAnnotationsSummary`, `printCurrentDocument`, `printCurrentPage`, `printPageRange`, `prepareSaveToSourceOrPrompt`, `writePendingFileToUri`, `clearPendingCreateDoc`, `triggerSaveSplitFile`, `dismissSplitResults`, `runBusy`, `loadRecentDocuments`, `clearRecentDocuments`, `getSavedLastPageForUri`, `customStampLabels`, snackbar actions).
 - `ui/components/SignatureStudioDialog.kt`: Draw tab (Undo/Redo/Clear/Save/hint), Type tab (trim/clear), Upload tab (loading state/threshold presets).
