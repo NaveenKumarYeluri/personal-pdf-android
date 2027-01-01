@@ -134,4 +134,14 @@ class PdfOutlineHelperTest {
         assertEquals(1, remapped.size)
         assertEquals(1, remapped.single().pageIndex)
     }
+
+    @Test
+    fun formatTocMarkdown_indentsByLevelAndLinksPages() {
+        val nodes = listOf(
+            OutlineNode(id = "1", title = "Intro", pageIndex = 0, level = 1),
+            OutlineNode(id = "2", title = "Details", pageIndex = 3, level = 2)
+        )
+        val md = PdfOutlineHelper.formatTocMarkdown(nodes)
+        assertEquals("- [Intro](#page-1) *(p. 1)*\n  - [Details](#page-4) *(p. 4)*", md)
+    }
 }
