@@ -42,9 +42,9 @@ object SignatureProcessor {
         val argb = if (scaled.config == Bitmap.Config.ARGB_8888 && scaled.isMutable) {
             scaled
         } else {
-            scaled.copy(Bitmap.Config.ARGB_8888, true).also {
-                if (scaled !== source) scaled.recycle()
-            }
+            val copied = scaled.copy(Bitmap.Config.ARGB_8888, true) ?: return scaled
+            if (scaled !== source) scaled.recycle()
+            copied
         }
         val w = argb.width
         val h = argb.height
