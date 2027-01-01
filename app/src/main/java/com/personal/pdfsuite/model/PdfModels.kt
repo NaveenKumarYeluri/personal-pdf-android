@@ -137,12 +137,18 @@ data class NormRect(
         return (n.right - n.left).coerceAtLeast(0f) * (n.bottom - n.top).coerceAtLeast(0f)
     }
 
-    fun normalized(): NormRect = NormRect(
-        left = minOf(left, right).coerceIn(0f, 1f),
-        top = minOf(top, bottom).coerceIn(0f, 1f),
-        right = maxOf(left, right).coerceIn(0f, 1f),
-        bottom = maxOf(top, bottom).coerceIn(0f, 1f)
-    )
+    fun normalized(): NormRect {
+        val l = if (left.isFinite()) left else 0f
+        val t = if (top.isFinite()) top else 0f
+        val r = if (right.isFinite()) right else 0f
+        val b = if (bottom.isFinite()) bottom else 0f
+        return NormRect(
+            left = minOf(l, r).coerceIn(0f, 1f),
+            top = minOf(t, b).coerceIn(0f, 1f),
+            right = maxOf(l, r).coerceIn(0f, 1f),
+            bottom = maxOf(t, b).coerceIn(0f, 1f)
+        )
+    }
 
     fun contains(nx: Float, ny: Float, pad: Float = 0.015f): Boolean {
         val minX = minOf(left, right)
