@@ -3098,6 +3098,19 @@ private fun AppNavigationDrawerContent(
                                     ) {
                                         Text("Copy", maxLines = 1, softWrap = false)
                                     }
+                                    TextButton(
+                                        onClick = {
+                                            val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                                            if (cm != null) {
+                                                val allNodes = viewModel.outline + viewModel.customBookmarks
+                                                val mdText = com.personal.pdfsuite.pdf.PdfOutlineHelper.formatTocMarkdown(allNodes)
+                                                cm.setPrimaryClip(ClipData.newPlainText("Table of Contents (Markdown)", mdText))
+                                                viewModel.showMessage("Copied Markdown outline (${allNodes.size} items)")
+                                            }
+                                        }
+                                    ) {
+                                        Text("Copy MD", maxLines = 1, softWrap = false)
+                                    }
                                 }
                                 if (viewModel.customBookmarks.isNotEmpty()) {
                                     TextButton(onClick = { viewModel.clearCustomBookmarks() }) {
