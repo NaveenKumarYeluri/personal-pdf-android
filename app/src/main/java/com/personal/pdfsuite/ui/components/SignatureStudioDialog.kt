@@ -692,8 +692,12 @@ fun SignatureStudioDialog(
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
+                                                val sizeText = remember(entry.filePath) {
+                                                    val len = java.io.File(entry.filePath).length()
+                                                    com.personal.pdfsuite.pdf.PdfFileNames.formatFileSize(len)
+                                                }
                                                 Text(
-                                                    "Tap to place on page",
+                                                    "Tap to place • $sizeText",
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                                 )
