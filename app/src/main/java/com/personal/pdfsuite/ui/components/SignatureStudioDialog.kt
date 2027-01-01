@@ -77,6 +77,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -740,6 +742,7 @@ private fun SignatureInkColorRow(selected: Long, onSelect: (Long) -> Unit) {
             Surface(
                 modifier = Modifier
                     .size(30.dp)
+                    .semantics { contentDescription = "$label ink" }
                     .clickable { onSelect(argb) },
                 shape = CircleShape,
                 color = Color(argb),
