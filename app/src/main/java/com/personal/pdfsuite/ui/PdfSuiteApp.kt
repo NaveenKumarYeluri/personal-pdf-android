@@ -3495,6 +3495,9 @@ private fun AppNavigationDrawerContent(
                             }
                         }
                         if (hasStatusTags) {
+                            val statusCounts = remember(viewModel.annotations) {
+                                viewModel.annotations.reviewStatusCounts()
+                            }
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
@@ -3508,10 +3511,18 @@ private fun AppNavigationDrawerContent(
                                     label = { Text("Any Status") }
                                 )
                                 ReviewStatus.entries.filter { it != ReviewStatus.NONE }.forEach { st ->
+                                    val count = statusCounts[st] ?: 0
                                     FilterChip(
                                         selected = statusFilter == st,
                                         onClick = { statusFilter = if (statusFilter == st) null else st },
-                                        label = { Text(st.label) }
+                                        leadingIcon = {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(8.dp)
+                                                    .background(Color(st.badgeColorArgb()), CircleShape)
+                                            )
+                                        },
+                                        label = { Text(if (count > 0) "${st.label} ($count)" else st.label) }
                                     )
                                 }
                             }
