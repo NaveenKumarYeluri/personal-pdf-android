@@ -575,7 +575,7 @@ fun PdfPageCanvas(
             val hDp = with(density) { (nr.height * boxHeightPx).toDp() }
             val xPx = (nr.left * boxWidthPx).roundToInt()
             val yPx = (nr.top * boxHeightPx).roundToInt()
-            val fontSp = with(density) { (box.fontSizePt * ptToPxScale).toSp() }
+            val fontSp = with(density) { (box.fontSizePt * ptToPxScale).coerceAtLeast(4f).toSp() }
             val isSelected = selectedOverlayId == box.id
             val fFamily = when {
                 "times" in box.fontFamily.lowercase() || "serif" in box.fontFamily.lowercase() -> FontFamily.Serif
