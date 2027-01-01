@@ -101,11 +101,16 @@ object PdfDigitalSigner {
             signDate = Calendar.getInstance()
         }
 
-        PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
-            doc.addSignature(pdSig, sigInterface)
-            FileOutputStream(outputFile).use { out ->
-                doc.saveIncremental(out)
+        try {
+            PDDocument.load(sourceFile, MemoryUsageSetting.setupTempFileOnly()).use { doc ->
+                doc.addSignature(pdSig, sigInterface)
+                FileOutputStream(outputFile).use { out ->
+                    doc.saveIncremental(out)
+                }
             }
+        } catch (t: Throwable) {
+            outputFile.delete()
+            throw t
         }
         return signerName
     }
