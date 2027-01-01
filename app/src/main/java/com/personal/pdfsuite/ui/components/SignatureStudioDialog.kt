@@ -475,7 +475,7 @@ fun SignatureStudioDialog(
                             horizontalArrangement = Arrangement.End
                         ) {
                             Button(
-                                enabled = typedPreview != null,
+                                enabled = typedName.isNotBlank() && typedPreview != null,
                                 onClick = {
                                     typedPreview?.let { bmp ->
                                         onSaveAndPlaceSignature(bmp, typedName.trim().ifEmpty { "Typed" })
