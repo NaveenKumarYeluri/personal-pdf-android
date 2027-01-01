@@ -362,4 +362,13 @@ class DocumentAnnotationStateTest {
         assertEquals("2 KB • Today", entry.formatSubtitle("2 KB", lastPage0 = 0, dateText = "Today"))
         assertEquals("2 KB • p. 4 • Today", entry.formatSubtitle("2 KB", lastPage0 = 3, dateText = "Today"))
     }
+
+    @Test
+    fun reviewStatus_badgeColorArgbReturnsDistinctStateColors() {
+        assertEquals(0L, ReviewStatus.NONE.badgeColorArgb())
+        assertEquals(0xFF16A34AL, ReviewStatus.ACCEPTED.badgeColorArgb())
+        assertEquals(0xFF16A34AL, ReviewStatus.COMPLETED.badgeColorArgb())
+        assertEquals(0xFFDC2626L, ReviewStatus.REJECTED.badgeColorArgb())
+        assertEquals(0xFF64748BL, ReviewStatus.CANCELLED.badgeColorArgb())
+    }
 }
