@@ -669,7 +669,10 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                                     val sizeStr = com.personal.pdfsuite.pdf.PdfFileNames.formatFileSize(viewModel.metadata.fileSizeBytes)
                                                     val infoText = buildString {
                                                         appendLine("File: ${viewModel.displayName}")
-                                                        appendLine("Pages: ${viewModel.pages.size} (current: ${viewModel.currentPageIndex + 1})")
+                                                        val currPage = viewModel.currentPageIndex + 1
+                                                        val lbl = viewModel.pages.getOrNull(viewModel.currentPageIndex)?.displayLabel().orEmpty()
+                                                        val pageStr = if (lbl.isNotBlank() && lbl != currPage.toString()) "$lbl ($currPage)" else currPage.toString()
+                                                        appendLine("Pages: ${viewModel.pages.size} (current: $pageStr)")
                                                         appendLine("Size: $sizeStr")
                                                         appendLine("Encrypted: ${if (viewModel.wasEncrypted) "Yes" else "No"}")
                                                         viewModel.sourceUri?.let { append("URI: $it") }
