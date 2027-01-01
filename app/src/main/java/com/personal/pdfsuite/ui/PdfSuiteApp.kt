@@ -1685,12 +1685,17 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                 viewModel.pageLinks.size,
                 viewModel.formFields.size,
                 viewModel.outline.size,
-                viewModel.customBookmarks.size
+                viewModel.customBookmarks.size,
+                viewModel.annotations
             ) {
                 buildList {
                     add(QuickCommandItem("Search Text", "Find words or phrases in the document") { viewModel.toggleSearch() })
                     if (viewModel.pages.size > 1) {
                         add(QuickCommandItem("Jump to Page...", "Go to a specific page number") { showPageJumpDialog = true })
+                    }
+                    if (viewModel.annotations.annotatedPageIndices().isNotEmpty()) {
+                        add(QuickCommandItem("Jump to Next Annotated Page", "Cycle forward through pages with pending annotations") { viewModel.jumpToAdjacentAnnotatedPage(true) })
+                        add(QuickCommandItem("Jump to Previous Annotated Page", "Cycle backward through pages with pending annotations") { viewModel.jumpToAdjacentAnnotatedPage(false) })
                     }
                     add(QuickCommandItem("Bookmark This Page", "Add a custom bookmark on page ${viewModel.currentPageIndex + 1}") { showBookmarkPrompt = true })
                     add(QuickCommandItem("Edit Outline Tree", "Reorder, indent/outdent, rename & edit bookmark pages") { showOutlineEditor = true })
