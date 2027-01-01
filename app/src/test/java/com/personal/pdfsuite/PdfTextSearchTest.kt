@@ -3,6 +3,7 @@ package com.personal.pdfsuite.pdf
 import com.personal.pdfsuite.model.NormRect
 import com.personal.pdfsuite.model.TextWordBox
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -108,5 +109,35 @@ class PdfTextSearchTest {
         val matches = PdfTextSearch.searchRegexPages(pages, Regex("""[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}"""))
         assertEquals(1, matches.size)
         assertEquals(1, matches.single().rects.size)
+    }
+
+    @Test
+    fun searchRegexPages_fallsBackToPlainTextWhenWordBoxesEmpty() {
+        val pages = listOf(
+            ExtractedPageText(pageIndex = 3, plainText = "Reach support@example.org for help", words = emptyList())
+        )
+        val matches = PdfTextSearch.searchRegexPages(pages, Regex("""\S+@\S+\.\S+"""))
+        assertEquals(1, matches.size)
+        assertEquals(3, matches.single().pageIndex)
+        assertTrue(matches.single().rects.isEmpty())
+    }
+
+    @Test
+    fun mergeLineRects_normalizesInvertedRectBeforeSorting() {
+        val inverted = NormRect(left = 0.40f, top = 0.25f, right = 0.10f, bottom = 0.20f)
+        val next = NormRect(left = 0.41f, top = 0.20f, right = 0.60f, bottom = 0.25f)
+        val merged = PdfTextSearch.mergeLineRects(listOf(inverted, next))
+        assertEquals(1, merged.size)
+        assertEquals(0.10f, merged.single().left, 0.001f)
+        assertEquals(0.60f, merged.single().right, 0.001f)
+    }
+
+    @Test
+    fun countMatchesByPageAndHasMatchOnPage_summarizeHits() {
+        val matches = PdfTextSearch.searchPages(samplePages(), "PDF")
+        assertEquals(mapOf(0 to 1, 1 to 1), PdfTextSearch.countMatchesByPage(matches))
+        assertTrue(PdfTextSearch.hasMatchOnPage(matches, 0))
+        assertTrue(PdfTextSearch.hasMatchOnPage(matches, 1))
+        assertFalse(PdfTextSearch.hasMatchOnPage(matches, 2))
     }
 }
