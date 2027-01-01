@@ -93,7 +93,16 @@ object PdfTextSearch {
     ): List<SearchMatch> {
         val matches = mutableListOf<SearchMatch>()
         for (page in pages) {
-            if (page.words.isEmpty()) continue
+            if (page.words.isEmpty()) {
+                if (page.plainText.isNotEmpty()) {
+                    for (m in pattern.findAll(page.plainText)) {
+                        if (m.range.last < m.range.first) continue
+                        val snippet = extractSnippet(page.plainText, m.range.first, m.range.last + 1)
+                        matches += SearchMatch(page.pageIndex, snippet, emptyList())
+                    }
+                }
+                continue
+            }
             val joined = StringBuilder()
             val wordSpans = ArrayList<IntRange>(page.words.size)
             for ((idx, word) in page.words.withIndex()) {
