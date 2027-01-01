@@ -1729,6 +1729,8 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                     add(QuickCommandItem("Insert Blank Page at End", "Append a blank A4 page") { viewModel.insertBlankPageAtEnd() })
                     add(QuickCommandItem("Duplicate Current Page", "Insert a copy of page ${viewModel.currentPageIndex + 1} right after it") { viewModel.duplicateCurrentPage() })
                     add(QuickCommandItem("Export Current Page as PDF", "Save page ${viewModel.currentPageIndex + 1} alone as a new PDF") { viewModel.exportCurrentPageAsPdf() })
+                    add(QuickCommandItem("Export Current Page as PNG", "Save page ${viewModel.currentPageIndex + 1} as a high-DPI image") { viewModel.exportCurrentPagePng() })
+                    add(QuickCommandItem("Print Current Page", "Send page ${viewModel.currentPageIndex + 1} to Android Print") { viewModel.printCurrentPage(context) })
                     if (viewModel.currentPageIndex > 0) {
                         add(QuickCommandItem("Move Current Page Earlier", "Swap page ${viewModel.currentPageIndex + 1} with page ${viewModel.currentPageIndex}") { viewModel.moveCurrentPage(-1) })
                     }
