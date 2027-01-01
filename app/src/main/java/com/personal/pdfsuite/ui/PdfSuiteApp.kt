@@ -3403,6 +3403,9 @@ private fun AppNavigationDrawerContent(
                                 val currentPageAnnCount = remember(viewModel.annotations, viewModel.currentPageIndex) {
                                     viewModel.annotations.countOnPage(viewModel.currentPageIndex)
                                 }
+                                val markedPageCount = remember(viewModel.annotations) {
+                                    viewModel.annotations.annotatedPageIndices().size
+                                }
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -3410,6 +3413,11 @@ private fun AppNavigationDrawerContent(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
+                                    if (markedPageCount > 1) {
+                                        TextButton(onClick = { viewModel.jumpToAdjacentAnnotatedPage(true) }) {
+                                            Text("Next Marked", maxLines = 1, softWrap = false)
+                                        }
+                                    }
                                     if (currentPageAnnCount > 0) {
                                         TextButton(onClick = { viewModel.clearCurrentPageAnnotations() }) {
                                             Text(
