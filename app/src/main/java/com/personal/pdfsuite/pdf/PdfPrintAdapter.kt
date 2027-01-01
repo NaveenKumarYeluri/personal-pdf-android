@@ -110,6 +110,7 @@ class PdfPrintAdapter(
             pageCount: Int = PrintDocumentInfo.PAGE_COUNT_UNKNOWN,
             deleteOnFinish: Boolean = false
         ): Boolean {
+            if (!pdfFile.exists() || !pdfFile.isFile || pdfFile.length() <= 0L) return false
             val printManager = context.getSystemService(Context.PRINT_SERVICE) as? PrintManager
                 ?: return false
             val cleanTitle = title.ifBlank { "Personal PDF Document" }
