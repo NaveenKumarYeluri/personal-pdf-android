@@ -3366,9 +3366,16 @@ private fun AppNavigationDrawerContent(
                                 val lockedCount = remember(items, viewModel.annotations) {
                                     items.count { viewModel.findOverlayById(it.id)?.locked == true }
                                 }
+                                val markedPagesCount = remember(viewModel.annotations) {
+                                    viewModel.annotations.countByPage().size
+                                }
+                                val headerParts = buildList {
+                                    add("${items.size}")
+                                    if (markedPagesCount > 1) add("$markedPagesCount pp.")
+                                    if (lockedCount > 0) add("$lockedCount locked")
+                                }.joinToString(" • ")
                                 Text(
-                                    if (lockedCount > 0) "Pending Annotations (${items.size} • $lockedCount locked)"
-                                    else "Pending Annotations (${items.size})",
+                                    "Pending Annotations ($headerParts)",
                                     style = MaterialTheme.typography.labelLarge,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
