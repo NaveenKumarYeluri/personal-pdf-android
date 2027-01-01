@@ -371,4 +371,59 @@ class DocumentAnnotationStateTest {
         assertEquals(0xFFDC2626L, ReviewStatus.REJECTED.badgeColorArgb())
         assertEquals(0xFF64748BL, ReviewStatus.CANCELLED.badgeColorArgb())
     }
+
+    @Test
+    fun normRect_guardsNonFiniteAndReportsAbsoluteSize() {
+        val nonFinite = NormRect(Float.NaN, Float.POSITIVE_INFINITY, 0.5f, 0.25f).normalized()
+        assertEquals(0f, nonFinite.left, 0.001f)
+        assertEquals(0.5f, nonFinite.right, 0.001f)
+        assertEquals(0f, nonFinite.top, 0.001f)
+        assertEquals(0.25f, nonFinite.bottom, 0.001f)
+
+        val inv = NormRect(0.8f, 0.7f, 0.2f, 0.1f)
+        assertEquals(0.6f, inv.width, 0.001f)
+        assertEquals(0.6f, inv.height, 0.001f)
+    }
+
+    @Test
+    fun formatSummaryReport_collapsesMultilineNoteText() {
+        val state = DocumentAnnotationState(
+            notes = listOf(
+                StickyNoteItem(id = "n1", pageIndex = 0, x = 0.2f, y = 0.3f, text = "Line 1\r\nLine 2\nLine 3", author = "QA")
+            )
+        )
+        val report = state.formatSummaryReport("spec.pdf")
+        assertTrue(report.contains("- Sticky Note (QA): Line 1 Line 2 Line 3"))
+    }
+
+    @Test
+    fun pageInfo_orientationLabelAndIsLandscape() {
+        val land = PageInfo(0, 842f, 595f, 0)
+        val port = PageInfo(1, 595f, 842f, 0)
+        val sq = PageInfo(2, 600f, 600f, 0)
+        assertTrue(land.isLandscape)
+        assertEquals("Landscape", land.orientationLabel())
+        assertFalse(port.isLandscape)
+        assertEquals("Portrait", port.orientationLabel())
+        assertFalse(sq.isLandscape)
+        assertEquals("Square", sq.orientationLabel())
+    }
+
+    @Test
+    fun countByPageAndReviewStatusCounts_summarizeState() {
+        val state = DocumentAnnotationState(
+            notes = listOf(
+                StickyNoteItem(id = "n1", pageIndex = 2, x = 0.1f, y = 0.1f, text = "A", reviewStatus = ReviewStatus.ACCEPTED),
+                StickyNoteItem(id = "n2", pageIndex = 2, x = 0.2f, y = 0.2f, text = "B", reviewStatus = ReviewStatus.REJECTED),
+                StickyNoteItem(id = "n3", pageIndex = 0, x = 0.3f, y = 0.3f, text = "C", reviewStatus = ReviewStatus.ACCEPTED),
+                StickyNoteItem(id = "n4", pageIndex = 0, x = 0.4f, y = 0.4f, text = "D", reviewStatus = ReviewStatus.NONE)
+            ),
+            shapes = listOf(
+                ShapeAnnotationItem(id = "s1", pageIndex = 5, type = ShapeType.LINE, rect = NormRect(0.1f, 0.1f, 0.3f, 0.3f))
+            )
+        )
+        assertEquals(mapOf(0 to 2, 2 to 2, 5 to 1), state.countByPage())
+        assertEquals(listOf(0, 2, 5), state.countByPage().keys.toList())
+        assertEquals(mapOf(ReviewStatus.ACCEPTED to 2, ReviewStatus.REJECTED to 1), state.reviewStatusCounts())
+    }
 }
