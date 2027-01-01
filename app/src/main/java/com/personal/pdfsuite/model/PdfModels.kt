@@ -409,7 +409,7 @@ data class DocumentAnnotationState(
             out += AnnotationSummaryItem(it.id, it.pageIndex, title, "Page ${it.pageIndex + 1}", true)
         }
         textBoxes.forEach {
-            out += AnnotationSummaryItem(it.id, it.pageIndex, "Text Box", it.text, true)
+            out += AnnotationSummaryItem(it.id, it.pageIndex, "Text Box", it.text.trim().ifBlank { "Empty text box" }, true)
         }
         shapes.forEach {
             out += AnnotationSummaryItem(it.id, it.pageIndex, "Shape (${it.type.name.lowercase()})", "Page ${it.pageIndex + 1}", true)
