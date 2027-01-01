@@ -3465,8 +3465,10 @@ private fun AppNavigationDrawerContent(
                                             Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         },
                                         supportingContent = {
-                                            val pageLabel = "Page ${item.pageIndex + 1}"
-                                            val detail = item.subtitle.takeIf { it.isNotBlank() && it != pageLabel }
+                                            val rawLabel = viewModel.pages.getOrNull(item.pageIndex)?.displayLabel().orEmpty()
+                                            val phys = (item.pageIndex + 1).toString()
+                                            val pageLabel = if (rawLabel.isNotBlank() && rawLabel != phys) "Page $rawLabel ($phys)" else "Page $phys"
+                                            val detail = item.subtitle.takeIf { it.isNotBlank() && it != "Page $phys" && it != pageLabel }
                                             Text(
                                                 if (detail != null) "$pageLabel • $detail" else pageLabel,
                                                 maxLines = 2,
