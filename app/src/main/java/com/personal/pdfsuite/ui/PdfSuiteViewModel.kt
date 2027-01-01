@@ -3864,6 +3864,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun resetSavedLastPage(uriStr: String) {
+        if (getSavedLastPage(uriStr) <= 0) return
         removeSavedLastPage(uriStr)
         showMessage("Reset saved reading position to page 1")
     }
