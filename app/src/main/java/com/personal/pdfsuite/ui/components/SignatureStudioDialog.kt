@@ -692,6 +692,7 @@ fun SignatureStudioDialog(
 @Composable
 private fun SignatureInkColorRow(selected: Long, onSelect: (Long) -> Unit) {
     Row(
+        modifier = Modifier.horizontalScroll(rememberScrollState()),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp)
     ) {
