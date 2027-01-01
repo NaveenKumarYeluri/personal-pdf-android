@@ -65,12 +65,7 @@ object PdfDigitalSigner {
         val rawDn = signingCert.subjectX500Principal?.name.orEmpty()
         val signerName = parseSignerNameFromDn(rawDn, fallback = alias)
 
-        val sigAlg = when {
-            privateKey.algorithm.equals("EC", ignoreCase = true) ||
-                privateKey.algorithm.equals("ECDSA", ignoreCase = true) -> "SHA256withECDSA"
-            privateKey.algorithm.equals("DSA", ignoreCase = true) -> "SHA256withDSA"
-            else -> "SHA256withRSA"
-        }
+        val sigAlg = resolveSignatureAlgorithm(privateKey.algorithm)
 
         val sigInterface = SignatureInterface { content: InputStream ->
             val data = content.readBytes()
@@ -119,5 +114,12 @@ object PdfDigitalSigner {
             ?.trim()
             ?.ifEmpty { fallback }
             ?: fallback
+    }
+
+    internal fun resolveSignatureAlgorithm(keyAlgorithm: String?): String = when {
+        keyAlgorithm.equals("EC", ignoreCase = true) ||
+            keyAlgorithm.equals("ECDSA", ignoreCase = true) -> "SHA256withECDSA"
+        keyAlgorithm.equals("DSA", ignoreCase = true) -> "SHA256withDSA"
+        else -> "SHA256withRSA"
     }
 }
