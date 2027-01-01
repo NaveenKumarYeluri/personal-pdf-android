@@ -495,13 +495,15 @@ data class DocumentAnnotationState(
             sb.appendLine()
             sb.appendLine("Page ${pageIdx + 1}:")
             for (item in pageItems) {
-                val detail = item.subtitle.takeIf {
-                    it.isNotBlank() && it != "Page ${pageIdx + 1}"
-                }
+                val safeTitle = item.title.replace(Regex("""[\r\n]+"""), " ").trim()
+                val detail = item.subtitle
+                    .replace(Regex("""[\r\n]+"""), " ")
+                    .trim()
+                    .takeIf { it.isNotBlank() && it != "Page ${pageIdx + 1}" }
                 if (detail != null) {
-                    sb.appendLine("  - ${item.title}: $detail")
+                    sb.appendLine("  - $safeTitle: $detail")
                 } else {
-                    sb.appendLine("  - ${item.title}")
+                    sb.appendLine("  - $safeTitle")
                 }
                 notes.firstOrNull { it.id == item.id }?.replies?.forEach { reply ->
                     val rAuthor = reply.author.trim().ifEmpty { "Note" }
