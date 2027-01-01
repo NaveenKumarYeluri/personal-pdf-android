@@ -416,7 +416,9 @@ fun SignatureStudioDialog(
                         Spacer(modifier = Modifier.height(8.dp))
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState())
                         ) {
                             TypedSignatureStyle.entries.forEach { style ->
                                 FilterChip(
