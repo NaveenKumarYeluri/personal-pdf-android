@@ -783,8 +783,10 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun clearSearchHistory() {
+        if (searchHistory.isEmpty()) return
         searchHistory = emptyList()
         prefs.edit().remove("search_history_json").apply()
+        showMessage("Search history cleared")
     }
 
     fun exportSettingsBackup() {
