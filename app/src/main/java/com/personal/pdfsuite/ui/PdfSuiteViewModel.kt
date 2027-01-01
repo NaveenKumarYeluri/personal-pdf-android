@@ -3565,6 +3565,9 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
                         shareDir.mkdirs()
                         baked.copyTo(shareCopy, overwrite = true)
                     }
+                } catch (t: Throwable) {
+                    shareCopy.delete()
+                    throw t
                 } finally {
                     if (baked.absolutePath != currentFile.absolutePath) baked.delete()
                 }
