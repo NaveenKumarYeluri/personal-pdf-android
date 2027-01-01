@@ -933,10 +933,17 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
 
     fun removeCustomStampLabel(label: String) {
         val updated = customStampLabels.filterNot { it.equals(label, ignoreCase = true) }
+        if (updated.size == customStampLabels.size) return
+        val removed = customStampLabels.firstOrNull { it.equals(label, ignoreCase = true) } ?: label
         customStampLabels = updated
         val arr = JSONArray()
         updated.forEach { arr.put(it) }
         prefs.edit().putString("custom_stamps_json", arr.toString()).apply()
+        showMessage(
+            "Removed stamp \"$removed\"",
+            actionLabel = "Undo",
+            onAction = { saveCustomStampLabel(removed) }
+        )
     }
 
     private fun loadCustomStampLabels(): List<String> {
