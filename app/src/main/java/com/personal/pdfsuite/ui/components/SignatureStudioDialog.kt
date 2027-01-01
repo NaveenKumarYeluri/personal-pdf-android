@@ -474,13 +474,31 @@ fun SignatureStudioDialog(
                     }
 
                     2 -> {
-                        OutlinedButton(
-                            onClick = { imagePicker.launch("image/*") },
-                            modifier = Modifier.fillMaxWidth()
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(Icons.Filled.UploadFile, contentDescription = null)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(if (rawUploadBitmap == null) "Choose Photo / Scan of Signature" else "Choose Another Image")
+                            OutlinedButton(
+                                onClick = { imagePicker.launch("image/*") },
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Icon(Icons.Filled.UploadFile, contentDescription = null)
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    if (rawUploadBitmap == null) "Choose Photo / Scan" else "Replace Image",
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            if (rawUploadBitmap != null) {
+                                OutlinedButton(
+                                    onClick = {
+                                        rawUploadBitmap = null
+                                        processedUploadBitmap = null
+                                        uploadError = null
+                                    }
+                                ) { Text("Clear") }
+                            }
                         }
                         uploadError?.let { err ->
                             Text(
