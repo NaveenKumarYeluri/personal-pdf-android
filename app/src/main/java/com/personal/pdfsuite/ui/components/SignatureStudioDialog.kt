@@ -225,7 +225,7 @@ fun SignatureStudioDialog(
                                 selectedTab = idx
                                 if (idx != 2) uploadError = null
                             },
-                            text = { Text(title, maxLines = 1) }
+                            text = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) }
                         )
                     }
                 }
