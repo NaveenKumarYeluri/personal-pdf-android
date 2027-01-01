@@ -124,8 +124,8 @@ data class NormRect(
     val right: Float,
     val bottom: Float
 ) {
-    val width: Float get() = (right - left).coerceAtLeast(0.001f)
-    val height: Float get() = (bottom - top).coerceAtLeast(0.001f)
+    val width: Float get() = kotlin.math.abs(right - left).coerceAtLeast(0.001f)
+    val height: Float get() = kotlin.math.abs(bottom - top).coerceAtLeast(0.001f)
 
     fun center(): NormPoint {
         val n = normalized()
