@@ -219,7 +219,10 @@ fun SignatureStudioDialog(
                     tabs.forEachIndexed { idx, title ->
                         Tab(
                             selected = selectedTab == idx,
-                            onClick = { selectedTab = idx },
+                            onClick = {
+                                selectedTab = idx
+                                if (idx != 2) uploadError = null
+                            },
                             text = { Text(title, maxLines = 1) }
                         )
                     }
@@ -682,7 +685,7 @@ fun SignatureStudioDialog(
 
                 Spacer(modifier = Modifier.height(4.dp))
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text("Cancel") }
+                    TextButton(onClick = onDismiss) { Text(if (selectedTab == 3) "Close" else "Cancel") }
                 }
             }
         }
