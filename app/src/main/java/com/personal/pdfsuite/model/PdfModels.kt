@@ -120,6 +120,16 @@ data class NormRect(
     val width: Float get() = (right - left).coerceAtLeast(0.001f)
     val height: Float get() = (bottom - top).coerceAtLeast(0.001f)
 
+    fun center(): NormPoint {
+        val n = normalized()
+        return NormPoint((n.left + n.right) * 0.5f, (n.top + n.bottom) * 0.5f)
+    }
+
+    fun area(): Float {
+        val n = normalized()
+        return (n.right - n.left).coerceAtLeast(0f) * (n.bottom - n.top).coerceAtLeast(0f)
+    }
+
     fun normalized(): NormRect = NormRect(
         left = minOf(left, right).coerceIn(0f, 1f),
         top = minOf(top, bottom).coerceIn(0f, 1f),
