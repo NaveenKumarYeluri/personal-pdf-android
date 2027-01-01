@@ -255,8 +255,11 @@ object SignatureProcessor {
 
     fun saveSignature(context: Context, bitmap: Bitmap, label: String): SavedSignatureEntry {
         val id = newItemId()
-        val safeLabel = label.trim().ifEmpty { "Signature" }.replace(Regex("""[^a-zA-Z0-9 _-]"""), "")
-        val file = File(signatureDir(context), "sig_${id}_${safeLabel.ifEmpty { "sig" }}.png")
+        val safeLabel = label.trim()
+            .replace(Regex("""[^a-zA-Z0-9 _-]"""), "")
+            .trim()
+            .ifBlank { "Signature" }
+        val file = File(signatureDir(context), "sig_${id}_${safeLabel}.png")
         try {
             FileOutputStream(file).use { out ->
                 check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
@@ -267,7 +270,7 @@ object SignatureProcessor {
             file.delete()
             throw t
         }
-        return SavedSignatureEntry(id = id, label = safeLabel.ifEmpty { "Signature" }, filePath = file.absolutePath)
+        return SavedSignatureEntry(id = id, label = safeLabel, filePath = file.absolutePath)
     }
 
     fun listSavedSignatures(context: Context): List<SavedSignatureEntry> {
