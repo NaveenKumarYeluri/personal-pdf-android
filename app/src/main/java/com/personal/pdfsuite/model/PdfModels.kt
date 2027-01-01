@@ -741,6 +741,12 @@ data class DocumentTextStats(
     val estimatedReadingMinutes: Int
         get() = if (wordCount <= 0) 0 else (wordCount + 199) / 200
 
+    fun formatBadge(): String {
+        if (wordCount <= 0) return "No text"
+        val wordUnit = if (wordCount == 1) "word" else "words"
+        return "$wordCount $wordUnit • ~${estimatedReadingMinutes} min"
+    }
+
     companion object {
         private val WHITESPACE = Regex("""\s+""")
 
