@@ -376,6 +376,18 @@ data class DocumentAnnotationState(
         masks.forEach { add(it.pageIndex) }
     }.sorted()
 
+    fun countByPage(): Map<Int, Int> {
+        val counts = HashMap<Int, Int>()
+        strokes.forEach { counts[it.pageIndex] = (counts[it.pageIndex] ?: 0) + 1 }
+        shapes.forEach { counts[it.pageIndex] = (counts[it.pageIndex] ?: 0) + 1 }
+        markups.forEach { counts[it.pageIndex] = (counts[it.pageIndex] ?: 0) + 1 }
+        notes.forEach { counts[it.pageIndex] = (counts[it.pageIndex] ?: 0) + 1 }
+        textBoxes.forEach { counts[it.pageIndex] = (counts[it.pageIndex] ?: 0) + 1 }
+        stamps.forEach { counts[it.pageIndex] = (counts[it.pageIndex] ?: 0) + 1 }
+        masks.forEach { counts[it.pageIndex] = (counts[it.pageIndex] ?: 0) + 1 }
+        return counts.toSortedMap()
+    }
+
     fun hasAnnotationsOnPage(pageIndex: Int): Boolean =
         strokes.any { it.pageIndex == pageIndex } ||
             shapes.any { it.pageIndex == pageIndex } ||
