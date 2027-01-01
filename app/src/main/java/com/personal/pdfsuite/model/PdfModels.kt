@@ -791,12 +791,13 @@ fun computeShapeMeasurements(
     unitLabel: String
 ): List<ShapeMeasurement> {
     val safeScale = if (unitsPerInch.isFinite() && unitsPerInch > 0f) unitsPerInch else 1f
+    val safeUnit = unitLabel.trim().ifBlank { "in" }
     val out = mutableListOf<ShapeMeasurement>()
     for (shape in shapes) {
         val page = pages.getOrNull(shape.pageIndex)
         val pw = page?.visualWidthPt ?: 595.28f
         val ph = page?.visualHeightPt ?: 841.89f
-        val r = shape.rect
+        val r = shape.rect.normalized()
         val dxIn = (kotlin.math.abs(r.right - r.left) * pw) / 72f
         val dyIn = (kotlin.math.abs(r.bottom - r.top) * ph) / 72f
         val wU = dxIn * safeScale
@@ -804,19 +805,19 @@ fun computeShapeMeasurements(
         when (shape.type) {
             ShapeType.LINE, ShapeType.ARROW -> {
                 val len = kotlin.math.sqrt(wU * wU + hU * hU)
-                out += ShapeMeasurement(shape.pageIndex, if (shape.type == ShapeType.ARROW) "Arrow" else "Line", "Distance", len, null, unitLabel)
+                out += ShapeMeasurement(shape.pageIndex, if (shape.type == ShapeType.ARROW) "Arrow" else "Line", "Distance", len, null, safeUnit)
             }
             ShapeType.RECTANGLE -> {
                 val perim = 2f * (wU + hU)
                 val area = wU * hU
-                out += ShapeMeasurement(shape.pageIndex, "Rectangle", "Perimeter", perim, area, unitLabel)
+                out += ShapeMeasurement(shape.pageIndex, "Rectangle", "Perimeter", perim, area, safeUnit)
             }
             ShapeType.ELLIPSE -> {
                 val a = wU * 0.5f
                 val b = hU * 0.5f
                 val perim = (kotlin.math.PI * (3.0 * (a + b) - kotlin.math.sqrt((3.0 * a + b) * (a + 3.0 * b)))).toFloat()
                 val area = (kotlin.math.PI * a * b).toFloat()
-                out += ShapeMeasurement(shape.pageIndex, "Ellipse", "Perimeter", perim, area, unitLabel)
+                out += ShapeMeasurement(shape.pageIndex, "Ellipse", "Perimeter", perim, area, safeUnit)
             }
         }
     }
