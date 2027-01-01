@@ -2248,6 +2248,18 @@ private fun HomeWelcomeView(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
+                if (recentDocs.size >= 2) {
+                    val ctx = LocalContext.current
+                    TextButton(onClick = {
+                        val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+                        if (cm != null) {
+                            val listText = recentDocs.joinToString("\n") { it.displayName }
+                            cm.setPrimaryClip(ClipData.newPlainText("Recent PDF Names", listText))
+                        }
+                    }) {
+                        Text("Copy")
+                    }
+                }
                 TextButton(onClick = {
                     if (recentDocs.size >= 4) {
                         confirmClearRecents = true
