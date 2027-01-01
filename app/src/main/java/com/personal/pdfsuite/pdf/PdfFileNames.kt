@@ -21,6 +21,14 @@ object PdfFileNames {
         return sanitize(base, fallback)
     }
 
+    fun withSuffix(baseName: String, suffix: String, extension: String = "pdf"): String {
+        val stem = stripPdfExtension(baseName)
+        val cleanSuffix = sanitize(suffix, fallback = "").trim('_')
+        val cleanExt = extension.trim().trimStart('.').ifEmpty { "pdf" }
+        val combined = if (cleanSuffix.isEmpty()) stem else "${stem}_$cleanSuffix"
+        return "$combined.$cleanExt"
+    }
+
     fun formatFileSize(bytes: Long): String {
         if (bytes <= 0L) return "0 B"
         if (bytes < 1024L) return "<1 KB"
