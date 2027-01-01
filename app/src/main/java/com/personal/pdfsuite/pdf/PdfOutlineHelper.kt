@@ -91,6 +91,17 @@ object PdfOutlineHelper {
         return best?.id
     }
 
+    /** Filters outline and bookmark nodes by case-insensitive title match or 1-based page number. */
+    fun filterNodes(nodes: List<OutlineNode>, query: String): List<OutlineNode> {
+        val q = query.trim()
+        if (q.isEmpty()) return nodes
+        val pageQuery = q.removePrefix("p.").removePrefix("p").trim().toIntOrNull()
+        return nodes.filter { node ->
+            node.title.contains(q, ignoreCase = true) ||
+                (pageQuery != null && (node.pageIndex + 1) == pageQuery)
+        }
+    }
+
     /** Formats outline and bookmark nodes as an indented Markdown table of contents. */
     fun formatTocMarkdown(nodes: List<OutlineNode>): String =
         nodes.joinToString("\n") { node ->
