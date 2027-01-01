@@ -3171,10 +3171,10 @@ private fun AppNavigationDrawerContent(
                                             )
                                         },
                                         supportingContent = {
-                                            Text(
-                                                if (isActiveChapter) "Page ${node.pageIndex + 1} • Current"
-                                                else "Page ${node.pageIndex + 1}"
-                                            )
+                                            val nodeLabel = viewModel.pages.getOrNull(node.pageIndex)?.displayLabel().orEmpty()
+                                            val phys = (node.pageIndex + 1).toString()
+                                            val pageStr = if (nodeLabel.isNotBlank() && nodeLabel != phys) "Page $nodeLabel ($phys)" else "Page $phys"
+                                            Text(if (isActiveChapter) "$pageStr • Current" else pageStr)
                                         },
                                         leadingContent = {
                                             Icon(
