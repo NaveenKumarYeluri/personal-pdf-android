@@ -711,6 +711,16 @@ data class DocumentSecurityInfo(
     val canExtractForAccessibility: Boolean = true,
     val canAssembleDocument: Boolean = true
 ) {
+    fun restrictedPermissionLabels(): List<String> = buildList {
+        if (!canPrint) add("Printing")
+        if (!canModify) add("Modifying Content")
+        if (!canExtractContent) add("Copying Text")
+        if (!canModifyAnnotations) add("Annotations")
+        if (!canFillInForm) add("Form Filling")
+        if (!canExtractForAccessibility) add("Accessibility")
+        if (!canAssembleDocument) add("Page Assembly")
+    }
+
     fun formatSummary(): String = buildString {
         appendLine(if (isEncrypted) "Encrypted: Yes ($encryptionFilter, $keyLengthBits-bit, v$encryptionVersion)" else "Encrypted: No")
         if (isEncrypted) appendLine("Access: ${if (isOwnerUnlocked) "Owner" else "User"}")
