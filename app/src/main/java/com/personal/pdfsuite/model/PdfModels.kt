@@ -862,7 +862,12 @@ data class RecentDocumentEntry(
     val displayName: String,
     val lastOpenedMs: Long,
     val fileSizeBytes: Long
-)
+) {
+    fun formatSubtitle(formattedSize: String, lastPage0: Int, dateText: String): String {
+        val pagePart = if (lastPage0 > 0) " • p. ${lastPage0 + 1}" else ""
+        return "$formattedSize$pagePart • $dateText"
+    }
+}
 
 data class SavedSignatureEntry(
     val id: String,
