@@ -334,6 +334,26 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
   Centralize ARGB badge colors for annotation review statuses.
 - [x] **MS-142** **`ReviewStatus.badgeColorArgb` Unit Test** *(Android companion)* (`c2a00c2`) — `app/src/test/java/com/personal/pdfsuite/DocumentAnnotationStateTest.kt`
   Verify distinct ARGB badge colors across review status enum values.
+- [x] **MS-143** **`PageInfo.isLandscape` & `orientationLabel()` Helpers** *(Android companion)* (`7d46c65`) — `model/PdfModels.kt`
+  Classify pages as `Landscape`, `Portrait`, or `Square` consistently across UI and summaries.
+- [x] **MS-144** **`DocumentAnnotationState.countByPage()` Helper** *(Android companion)* (`911b504`) — `model/PdfModels.kt`
+  Return a page-sorted `Map<Int, Int>` summarizing pending annotations per page.
+- [x] **MS-145** **`DocumentAnnotationState.reviewStatusCounts()` Helper** *(Android companion)* (`0b8c3fa`) — `model/PdfModels.kt`
+  Count sticky notes per non-`NONE` `ReviewStatus` for quick review progress badges.
+- [x] **MS-146** **`PdfFileNames.withSuffix()` Export Filename Helper** *(Android companion)* (`fdb18fd`) — `pdf/PdfFileNames.kt`
+  Build consistent sanitized suffixed export filenames (e.g., `report_grayscale.pdf`, `notes_export.md`).
+- [x] **MS-147** **`PdfOutlineHelper.filterNodes()` Helper** *(Android companion)* (`2d33622`) — `pdf/PdfOutlineHelper.kt`
+  Filter outline and bookmark nodes by case-insensitive title or 1-based page number (`5` or `p. 5`).
+- [x] **MS-148** **Outline Search by Title or Page Number** *(Android companion)* (`4ddae53`) — `ui/PdfSuiteApp.kt`
+  Wire `PdfOutlineHelper.filterNodes()` into the drawer **Outline** live filter.
+- [x] **MS-149** **Review Status Filter Chip Color Dots & Live Counts** *(Android companion)* (`75d9896`) — `ui/PdfSuiteApp.kt`
+  Show colored status dots (`badgeColorArgb()`) and live note counts inside drawer **Notes** review status chips.
+- [x] **MS-150** **Annotated Page Count in Notes Drawer Header** *(Android companion)* (`a87e8d6`) — `ui/PdfSuiteApp.kt`
+  Display total marked page count (`N pp.`) alongside annotation and locked counts in the drawer **Notes** header.
+- [x] **MS-151** **PDF Helper Fixes & Feature Unit Tests** *(Android companion)* (`da6a77e`) — `PdfFileNamesTest.kt`, `PdfOutlineHelperTest.kt`, `PdfCoordinateMapperTest.kt`, `LigatureHealerTest.kt`
+  Cover DEL sanitization, `withSuffix`, Markdown bracket/newline escaping, `filterNodes`, `NaN`/`Infinity` coordinate guards, and Unicode hyphens/minus signs.
+- [x] **MS-152** **Model Geometry, Summary Collapse & Count Unit Tests** *(Android companion)* (`18b0768`) — `app/src/test/java/com/personal/pdfsuite/DocumentAnnotationStateTest.kt`
+  Cover `NormRect` non-finite guards, inverted `width`/`height`, multi-line `formatSummaryReport()` collapsing, `PageInfo.orientationLabel()`, `countByPage()`, and `reviewStatusCounts()`.
 
 ---
 

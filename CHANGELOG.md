@@ -558,7 +558,33 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `6a113fa` — **`MS-141`** Add `ReviewStatus.badgeColorArgb` helper.
 - `c2a00c2` — **`MS-142`** Add `ReviewStatus.badgeColorArgb` unit test.
 
-## Audited Code Areas (Up to `5b36d1f`)
+### 10 Bug Fixes & 10 Features (`MS-143`..`MS-152`)
+
+**Bug Fixes:**
+- `a56d345` — Strip DEL control char (`\u007F`) in `PdfFileNames.sanitize()` (`PdfFileNames.kt`).
+- `62889c9` — Escape brackets and collapse newlines in `PdfOutlineHelper.formatTocMarkdown()` (`PdfOutlineHelper.kt`).
+- `ea48f32` — Guard `NaN` and `Infinity` inputs in `PdfCoordinateMapper.normToPdfPoint()` and `pdfToNormPoint()` (`PdfCoordinateMapper.kt`).
+- `14e2552` — Map Unicode hyphens/dashes/minus (`\u2010`, `\u2011`, `\u2012`, `\u2212`) to ASCII `'-'` in `LigatureHealer.toWinAnsiSafe()` (`LigatureHealer.kt`).
+- `83c5d3a` — Reject missing or 0-byte PDF files before launching print spooler in `PdfPrintAdapter.startPrintJob()` (`PdfPrintAdapter.kt`).
+- `5939867` — Guard null `Bitmap.copy(...)` return in `SignatureProcessor.extractSignatureInk()` (`SignatureProcessor.kt`).
+- `8bcc52c` — Guard `NaN` and `Infinity` inside `NormRect.normalized()` (`PdfModels.kt`).
+- `febdad2` — Trim sanitized label before building saved signature PNG filename in `SignatureProcessor.saveSignature()` (`SignatureProcessor.kt`).
+- `0e662df` — Compute absolute `width` and `height` on inverted `NormRect` (`PdfModels.kt`).
+- `c4dab81` — Collapse CR/LF newlines inside `formatSummaryReport()` titles and subtitles (`PdfModels.kt`).
+
+**Features (from [MILESTONES.md](MILESTONES.md)):**
+- `7d46c65` — **`MS-143`** Add `PageInfo.isLandscape` and `orientationLabel()` helpers.
+- `911b504` — **`MS-144`** Add `DocumentAnnotationState.countByPage()` helper.
+- `0b8c3fa` — **`MS-145`** Add `DocumentAnnotationState.reviewStatusCounts()` helper.
+- `fdb18fd` — **`MS-146`** Add `PdfFileNames.withSuffix()` export filename helper.
+- `2d33622` — **`MS-147`** Add `PdfOutlineHelper.filterNodes()` helper matching title or 1-based page number.
+- `4ddae53` — **`MS-148`** Wire `PdfOutlineHelper.filterNodes()` into drawer **Outline** live filter (`"Filter by title or page..."`).
+- `75d9896` — **`MS-149`** Add colored dots and live per-status note counts to drawer **Notes** review status filter chips.
+- `a87e8d6` — **`MS-150`** Show annotated page count (`N pp.`) in drawer **Notes** header.
+- `da6a77e` — **`MS-151`** Add PDF helper unit tests (`PdfFileNamesTest`, `PdfOutlineHelperTest`, `PdfCoordinateMapperTest`, `LigatureHealerTest`).
+- `18b0768` — **`MS-152`** Add model unit tests for `NormRect` guards, summary newline collapsing, orientation labels, `countByPage()`, and `reviewStatusCounts()`.
+
+## Audited Code Areas (Up to `18b0768`)
 - `ui/PdfSuiteApp.kt`: Navigation drawer close/Back/header/tabs (`Outline (N)`, `Notes (N)`), Outline search filter, Notes Show All button, `SelectedOverlayBar`, `HomeWelcomeView` recents header/actions/last-page/Clear Filter, `SearchTopPanel` (with history), `FloatingPageZoomPill`, `TopAppBar` subtitle & Redo button, pinch-zoom guard, snackbar action delivery, Add/Rename Bookmark dialogs, Clear All annotations confirmation.
 - `ui/PdfSuiteViewModel.kt`: **fully audited** core flows (`selectTool`/`selectStamp`/`selectSignatureForPlacement`, `adjustZoom`, `openLinkHotspot`, `closeDocument`, `runSearch`/`searchHistory`, `undo`/`redo`, `eraseNear`, `rotateSelectedOverlay`, `deleteSelectedOverlay`, `deleteAnnotationById`, `bringSelectedToFront`/`sendSelectedToBack`, `saveStickyNote`, `saveFloatingTextBox`, `updateSelectedOverlayProperties`, `addCustomBookmark`/`renameCustomBookmark`/`clearCustomBookmarks`, `applyPageOperations`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptAndExportPdf`, `exportCurrentPagePng`, `exportAllPagesPngZip`, `saveUnencryptedCopy`, `extractPagesAsNewPdf`, `exportCurrentPageAsPdf`, `splitDocument`, `extractAllTextPreview`, `saveExtractedTextAsTxt`, `shareExtractedText`, `shareAnnotationsSummary`, `printCurrentDocument`, `printCurrentPage`, `printPageRange`, `prepareSaveToSourceOrPrompt`, `writePendingFileToUri`, `clearPendingCreateDoc`, `triggerSaveSplitFile`, `dismissSplitResults`, `runBusy`, `loadRecentDocuments`, `clearRecentDocuments`, `getSavedLastPageForUri`, `customStampLabels`, snackbar actions).
 - `ui/components/SignatureStudioDialog.kt`: Draw tab (Undo/Redo/Clear/Save/hint), Type tab (trim/clear), Upload tab (loading state/threshold presets).
