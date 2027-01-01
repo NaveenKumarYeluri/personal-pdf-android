@@ -599,7 +599,11 @@ fun PdfPageCanvas(
                     }
                     .padding(2.dp)
             ) {
-                val textPreviewColor = if (nightPaperMode && (box.colorArgb and 0x00FFFFFFL) == 0x000000L) {
+                val r = ((box.colorArgb shr 16) and 0xFFL).toInt()
+                val g = ((box.colorArgb shr 8) and 0xFFL).toInt()
+                val b = (box.colorArgb and 0xFFL).toInt()
+                val lum = 0.299f * r + 0.587f * g + 0.114f * b
+                val textPreviewColor = if (nightPaperMode && lum < 50f) {
                     Color(0xFFE5E7EB)
                 } else {
                     Color(box.colorArgb)
