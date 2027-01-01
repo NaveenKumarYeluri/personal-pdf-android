@@ -873,6 +873,7 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                     query = viewModel.searchQuery,
                                     caseSensitive = viewModel.searchCaseSensitive,
                                     wholeWord = viewModel.searchWholeWord,
+                                    currentPageIndex = viewModel.currentPageIndex,
                                     matchIndex = viewModel.activeMatchIndex,
                                     matchCount = viewModel.searchMatches.size,
                                     matches = viewModel.searchMatches,
@@ -2407,6 +2408,7 @@ private fun SearchTopPanel(
     query: String,
     caseSensitive: Boolean,
     wholeWord: Boolean,
+    currentPageIndex: Int = -1,
     matchIndex: Int,
     matchCount: Int,
     matches: List<com.personal.pdfsuite.model.SearchMatch>,
@@ -2485,6 +2487,17 @@ private fun SearchTopPanel(
                         },
                         label = { Text(if (copiedMatches) "Copied" else "Copy Hits") }
                     )
+                    if (currentPageIndex >= 0) {
+                        val onPage = remember(matches, currentPageIndex) { matches.count { it.pageIndex == currentPageIndex } }
+                        if (onPage > 0) {
+                            Text(
+                                text = "$onPage on p.${currentPageIndex + 1}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.align(Alignment.CenterVertically).padding(horizontal = 2.dp)
+                            )
+                        }
+                    }
                 } else if (query.isNotBlank()) {
                     Text(
                         text = "No matches",
