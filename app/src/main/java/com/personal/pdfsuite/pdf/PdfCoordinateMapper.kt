@@ -42,8 +42,8 @@ object PdfCoordinateMapper {
      * coordinates inside [bounds], accounting for PDF page /Rotate (0, 90, 180, 270 CW).
      */
     fun normToPdfPoint(nx: Float, ny: Float, bounds: PdfBoxBounds): PdfPoint {
-        val cx = nx.coerceIn(0f, 1f)
-        val cy = ny.coerceIn(0f, 1f)
+        val cx = if (nx.isFinite()) nx.coerceIn(0f, 1f) else 0f
+        val cy = if (ny.isFinite()) ny.coerceIn(0f, 1f) else 0f
         val llx = bounds.lowerLeftX
         val lly = bounds.lowerLeftY
         val w = bounds.width
@@ -88,8 +88,10 @@ object PdfCoordinateMapper {
      * Inverse of [normToPdfPoint]: convert unrotated PDF user-space point into visual normalized [0..1].
      */
     fun pdfToNormPoint(pdfX: Float, pdfY: Float, bounds: PdfBoxBounds): NormPoint {
-        val fx = ((pdfX - bounds.lowerLeftX) / bounds.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
-        val fy = ((pdfY - bounds.lowerLeftY) / bounds.height.coerceAtLeast(1f)).coerceIn(0f, 1f)
+        val rawFx = if (pdfX.isFinite()) (pdfX - bounds.lowerLeftX) / bounds.width.coerceAtLeast(1f) else 0f
+        val rawFy = if (pdfY.isFinite()) (pdfY - bounds.lowerLeftY) / bounds.height.coerceAtLeast(1f) else 0f
+        val fx = if (rawFx.isFinite()) rawFx.coerceIn(0f, 1f) else 0f
+        val fy = if (rawFy.isFinite()) rawFy.coerceIn(0f, 1f) else 0f
         return when (bounds.normalizedRotation) {
             90 -> NormPoint(x = fy, y = fx)
             180 -> NormPoint(x = 1f - fx, y = fy)
