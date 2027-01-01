@@ -232,8 +232,10 @@ fun SignatureStudioDialog(
 
                 when (selectedTab) {
                     0 -> {
+                        val strokeCount = drawStrokes.size + if (currentStroke.isNotEmpty()) 1 else 0
                         Text(
-                            text = "Sign inside the pad below with your finger or stylus",
+                            text = if (strokeCount > 0) "Sign inside the pad below • $strokeCount stroke${if (strokeCount == 1) "" else "s"}"
+                            else "Sign inside the pad below with your finger or stylus",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
