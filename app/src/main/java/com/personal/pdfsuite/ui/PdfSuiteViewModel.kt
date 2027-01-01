@@ -3923,7 +3923,7 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
     private fun getSavedLastPage(uriStr: String): Int {
         val raw = prefs.getString("last_pages_json", null) ?: return 0
         return try {
-            JSONObject(raw).optInt(uriStr, 0)
+            JSONObject(raw).optInt(uriStr, 0).coerceAtLeast(0)
         } catch (_: Exception) {
             0
         }
