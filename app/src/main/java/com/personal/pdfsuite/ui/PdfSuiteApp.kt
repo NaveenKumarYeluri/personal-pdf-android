@@ -3193,8 +3193,7 @@ private fun AppNavigationDrawerContent(
                         val showBookmarksFilter = viewModel.outline.isNotEmpty() && viewModel.customBookmarks.isNotEmpty()
                         val filteredNodes = remember(allNodes, outlineFilter, bookmarksOnly, showBookmarksFilter) {
                             val scoped = if (bookmarksOnly && showBookmarksFilter) allNodes.filter { it.isCustomBookmark } else allNodes
-                            val q = outlineFilter.trim()
-                            if (q.isEmpty()) scoped else scoped.filter { it.title.contains(q, ignoreCase = true) }
+                            com.personal.pdfsuite.pdf.PdfOutlineHelper.filterNodes(scoped, outlineFilter)
                         }
                         val activeNodeId = remember(allNodes, viewModel.currentPageIndex) {
                             com.personal.pdfsuite.pdf.PdfOutlineHelper.findActiveNodeId(allNodes, viewModel.currentPageIndex)
@@ -3222,7 +3221,7 @@ private fun AppNavigationDrawerContent(
                             OutlinedTextField(
                                 value = outlineFilter,
                                 onValueChange = { outlineFilter = it },
-                                placeholder = { Text("Filter outline...") },
+                                placeholder = { Text("Filter by title or page...") },
                                 singleLine = true,
                                 trailingIcon = if (outlineFilter.isNotEmpty()) {
                                     {
