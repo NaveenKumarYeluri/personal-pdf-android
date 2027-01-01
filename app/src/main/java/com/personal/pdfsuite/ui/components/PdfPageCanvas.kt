@@ -679,6 +679,18 @@ fun PdfPageCanvas(
                         }
                     }
                 }
+                val statusColor = note.reviewStatus.badgeColorArgb()
+                if (statusColor != 0L) {
+                    Surface(
+                        shape = CircleShape,
+                        color = Color(statusColor),
+                        border = BorderStroke(1.dp, Color.White),
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .offset(x = 2.dp, y = 2.dp)
+                            .size(9.dp)
+                    ) {}
+                }
             }
         }
 
