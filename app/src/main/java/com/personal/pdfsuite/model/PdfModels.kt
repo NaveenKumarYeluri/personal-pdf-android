@@ -847,7 +847,12 @@ data class CompareDiffReport(
     val addedCount: Int,
     val removedCount: Int,
     val diffs: List<ComparePageDiff>
-)
+) {
+    fun changedPageIndices(): List<Int> = diffs
+        .filter { it.status != PageDiffStatus.IDENTICAL }
+        .map { it.pageIndex }
+        .sorted()
+}
 
 data class OcgLayerItem(
     val name: String,
