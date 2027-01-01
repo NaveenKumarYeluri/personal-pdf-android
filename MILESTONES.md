@@ -354,6 +354,26 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
   Cover DEL sanitization, `withSuffix`, Markdown bracket/newline escaping, `filterNodes`, `NaN`/`Infinity` coordinate guards, and Unicode hyphens/minus signs.
 - [x] **MS-152** **Model Geometry, Summary Collapse & Count Unit Tests** *(Android companion)* (`18b0768`) — `app/src/test/java/com/personal/pdfsuite/DocumentAnnotationStateTest.kt`
   Cover `NormRect` non-finite guards, inverted `width`/`height`, multi-line `formatSummaryReport()` collapsing, `PageInfo.orientationLabel()`, `countByPage()`, and `reviewStatusCounts()`.
+- [x] **MS-153** **`PdfDigitalSigner.parseSignerNameFromDn()` Helper** *(Android companion)* (`6ca18d9`) — `pdf/PdfDigitalSigner.kt`
+  Extract and unit-test CN extraction from X.500 subject DNs (handling escaped commas and blank CN fallback).
+- [x] **MS-154** **`PdfDigitalSigner.resolveSignatureAlgorithm()` Helper** *(Android companion)* (`92212a6`) — `pdf/PdfDigitalSigner.kt`
+  Map EC/ECDSA, DSA, and RSA private key types to SHA-256 signature algorithm names cleanly.
+- [x] **MS-155** **`PdfTextSearch.countMatchesByPage()` Helper** *(Android companion)* (`abb4af8`) — `pdf/PdfTextExtractor.kt`
+  Return a sorted `Map<Int, Int>` summarizing search match counts per page.
+- [x] **MS-156** **`DocumentMetadata.hasEditableFields` Property** *(Android companion)* (`7f3abf3`) — `model/PdfModels.kt`
+  Report whether title, author, subject, or keywords contain any non-blank metadata value.
+- [x] **MS-157** **`DocumentSecurityInfo.restrictedPermissionLabels()` Helper** *(Android companion)* (`ac4d4dc`) — `model/PdfModels.kt`
+  Return human-readable labels for any restricted PDF permission flags.
+- [x] **MS-158** **`CompareDiffReport.changedPageIndices()` Helper** *(Android companion)* (`39f83b5`) — `model/PdfModels.kt`
+  Return sorted 0-based page indices for changed, added, or removed pages in PDF comparisons.
+- [x] **MS-159** **`DocumentTextStats.formatBadge()` Helper** *(Android companion)* (`eed1fa4`) — `model/PdfModels.kt`
+  Format concise word count and estimated reading time badges (e.g., `"450 words • ~3 min"`).
+- [x] **MS-160** **`PdfTextSearch.hasMatchOnPage()` Helper** *(Android companion)* (`4ca5eb9`) — `pdf/PdfTextExtractor.kt`
+  Check efficiently whether any search match falls on a given 0-based page index.
+- [x] **MS-161** **Search Fixes & Hit-Count Unit Tests** *(Android companion)* (`7a4bf02`) — `app/src/test/java/com/personal/pdfsuite/PdfTextSearchTest.kt`
+  Cover regex `plainText` fallback, inverted `mergeLineRects()`, `countMatchesByPage()`, and `hasMatchOnPage()`.
+- [x] **MS-162** **Metadata, Security, Compare, Stats & Signer Unit Tests** *(Android companion)* (`b02b98a`) — `DocumentAnnotationStateTest.kt`, `PdfDigitalSignerTest.kt`
+  Cover `DocumentMetadata` newline collapse & `hasEditableFields`, `restrictedPermissionLabels()`, `changedPageIndices()`, `formatBadge()`, `parseSignerNameFromDn()`, and `resolveSignatureAlgorithm()`.
 
 ---
 

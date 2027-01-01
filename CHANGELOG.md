@@ -584,7 +584,33 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `da6a77e` — **`MS-151`** Add PDF helper unit tests (`PdfFileNamesTest`, `PdfOutlineHelperTest`, `PdfCoordinateMapperTest`, `LigatureHealerTest`).
 - `18b0768` — **`MS-152`** Add model unit tests for `NormRect` guards, summary newline collapsing, orientation labels, `countByPage()`, and `reviewStatusCounts()`.
 
-## Audited Code Areas (Up to `18b0768`)
+### 10 Bug Fixes & 10 Features (`MS-153`..`MS-162`)
+
+**Bug Fixes:**
+- `57b6aa8` — Delete partial `outputFile` when `PdfDigitalSigner.signPdfPkcs12()` throws (`PdfDigitalSigner.kt`).
+- `1d4ef6d` — Fall back to `plainText` snippet matches when `page.words` is empty in `PdfTextSearch.searchRegexPages()` (`PdfTextExtractor.kt`).
+- `a162276` — Use `1f` orientation tolerance in `OrganizerDialog.selectByOrientation()` so square pages are not misclassified as portrait (`OrganizerDialog.kt`).
+- `eccda5e` — Require `typedName.isNotBlank()` alongside `typedPreview != null` before enabling **Save & Place** on `SignatureStudioDialog` **Type** tab (`SignatureStudioDialog.kt`).
+- `e8e83fc` — Collapse CR/LF newlines inside `DocumentMetadata.formatSummary()` values (`PdfModels.kt`).
+- `2bc0160` — Replace non-BouncyCastle `"BC"` security provider inside `PdfDigitalSigner.ensureBouncyCastle()` (`PdfDigitalSigner.kt`).
+- `9a4dcc2` — Normalize inverted `NormRect` items before sorting inside `PdfTextSearch.mergeLineRects()` (`PdfTextExtractor.kt`).
+- `fc532c7` — Add TalkBack `contentDescription` semantics to `SignatureInkColorRow` color swatches (`SignatureStudioDialog.kt`).
+- `8398886` — Collapse CR/LF newlines inside extracted PDF outline titles in `PdfTextExtractor.extractOutline()` (`PdfTextExtractor.kt`).
+- `91439eb` — Ellipsize long tab labels in `SignatureStudioDialog` (`SignatureStudioDialog.kt`).
+
+**Features (from [MILESTONES.md](MILESTONES.md)):**
+- `6ca18d9` — **`MS-153`** Extract `PdfDigitalSigner.parseSignerNameFromDn()` helper.
+- `92212a6` — **`MS-154`** Extract `PdfDigitalSigner.resolveSignatureAlgorithm()` helper.
+- `abb4af8` — **`MS-155`** Add `PdfTextSearch.countMatchesByPage()` helper.
+- `7f3abf3` — **`MS-156`** Add `DocumentMetadata.hasEditableFields` property.
+- `ac4d4dc` — **`MS-157`** Add `DocumentSecurityInfo.restrictedPermissionLabels()` helper.
+- `39f83b5` — **`MS-158`** Add `CompareDiffReport.changedPageIndices()` helper.
+- `eed1fa4` — **`MS-159`** Add `DocumentTextStats.formatBadge()` helper.
+- `4ca5eb9` — **`MS-160`** Add `PdfTextSearch.hasMatchOnPage()` helper.
+- `7a4bf02` — **`MS-161`** Add `PdfTextSearchTest` coverage for regex fallback, inverted `mergeLineRects()`, and page hit counts.
+- `b02b98a` — **`MS-162`** Add model & new `PdfDigitalSignerTest` unit tests.
+
+## Audited Code Areas (Up to `b02b98a`)
 - `ui/PdfSuiteApp.kt`: Navigation drawer close/Back/header/tabs (`Outline (N)`, `Notes (N)`), Outline search filter, Notes Show All button, `SelectedOverlayBar`, `HomeWelcomeView` recents header/actions/last-page/Clear Filter, `SearchTopPanel` (with history), `FloatingPageZoomPill`, `TopAppBar` subtitle & Redo button, pinch-zoom guard, snackbar action delivery, Add/Rename Bookmark dialogs, Clear All annotations confirmation.
 - `ui/PdfSuiteViewModel.kt`: **fully audited** core flows (`selectTool`/`selectStamp`/`selectSignatureForPlacement`, `adjustZoom`, `openLinkHotspot`, `closeDocument`, `runSearch`/`searchHistory`, `undo`/`redo`, `eraseNear`, `rotateSelectedOverlay`, `deleteSelectedOverlay`, `deleteAnnotationById`, `bringSelectedToFront`/`sendSelectedToBack`, `saveStickyNote`, `saveFloatingTextBox`, `updateSelectedOverlayProperties`, `addCustomBookmark`/`renameCustomBookmark`/`clearCustomBookmarks`, `applyPageOperations`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptAndExportPdf`, `exportCurrentPagePng`, `exportAllPagesPngZip`, `saveUnencryptedCopy`, `extractPagesAsNewPdf`, `exportCurrentPageAsPdf`, `splitDocument`, `extractAllTextPreview`, `saveExtractedTextAsTxt`, `shareExtractedText`, `shareAnnotationsSummary`, `printCurrentDocument`, `printCurrentPage`, `printPageRange`, `prepareSaveToSourceOrPrompt`, `writePendingFileToUri`, `clearPendingCreateDoc`, `triggerSaveSplitFile`, `dismissSplitResults`, `runBusy`, `loadRecentDocuments`, `clearRecentDocuments`, `getSavedLastPageForUri`, `customStampLabels`, snackbar actions).
 - `ui/components/SignatureStudioDialog.kt`: Draw tab (Undo/Redo/Clear/Save/hint), Type tab (trim/clear), Upload tab (loading state/threshold presets).
