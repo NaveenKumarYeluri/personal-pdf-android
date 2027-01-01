@@ -135,8 +135,11 @@ data class NormRect(
         return nx >= minX - pad && nx <= maxX + pad && ny >= minY - pad && ny <= maxY + pad
     }
 
-    fun intersects(other: NormRect): Boolean =
-        left <= other.right && right >= other.left && top <= other.bottom && bottom >= other.top
+    fun intersects(other: NormRect): Boolean {
+        val a = normalized()
+        val b = other.normalized()
+        return a.left <= b.right && a.right >= b.left && a.top <= b.bottom && a.bottom >= b.top
+    }
 
     fun offsetClamped(dx: Float, dy: Float): NormRect {
         val norm = normalized()
