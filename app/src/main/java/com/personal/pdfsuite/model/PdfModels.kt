@@ -567,6 +567,12 @@ data class PageInfo(
     val pageLabel: String = ""
 ) {
     val aspectRatio: Float get() = (visualWidthPt / visualHeightPt.coerceAtLeast(1f)).coerceIn(0.2f, 5f)
+    val isLandscape: Boolean get() = visualWidthPt > visualHeightPt + 1f
+    fun orientationLabel(): String = when {
+        visualWidthPt > visualHeightPt + 1f -> "Landscape"
+        visualHeightPt > visualWidthPt + 1f -> "Portrait"
+        else -> "Square"
+    }
     fun displayLabel(): String = pageLabel.trim().ifEmpty { (pageIndex + 1).toString() }
 }
 
