@@ -274,6 +274,26 @@ Do **not** re-implement these capabilities; they already exist in `personal-pdf-
   Reusable `pt`/`mm`/`in` dimension formatter used inside `PageBoxesDialog`.
 - [x] **MS-112** **`PageBoxMetrics.formatDimensions` Unit Test** *(Android companion)* (`037c321`) — `app/src/test/java/com/personal/pdfsuite/DocumentAnnotationStateTest.kt`
   Verify A4 `pt` to `mm` and `in` formatting in `PageBoxMetrics.formatDimensions()`.
+- [x] **MS-113** **Clear Button in Signature Studio Upload Tab** *(Android companion)* (`8144695`) — `ui/components/SignatureStudioDialog.kt`
+  Clear the uploaded photo/scan and preview state cleanly without opening the picker again.
+- [x] **MS-114** **`Fine` / `Medium` / `Bold` Stroke Presets in Draw Tab** *(Android companion)* (`07e9b30`) — `ui/components/SignatureStudioDialog.kt`
+  One-tap stroke thickness preset chips (`4`, `7`, `11 px`) beneath the Signature Studio Draw slider.
+- [x] **MS-115** **PNG File Size on Saved Signature Cards** *(Android companion)* (`bb6fc22`) — `ui/components/SignatureStudioDialog.kt`
+  Display formatted PNG size beside `"Tap to place"` on every card inside the **Saved** tab.
+- [x] **MS-116** **Copy Markdown TOC (`Copy MD`) Button** *(Android companion)* (`abe80f5`) — `ui/PdfSuiteApp.kt`
+  Copy combined PDF outline and custom bookmarks as indented Markdown links via `PdfOutlineHelper.formatTocMarkdown()`.
+- [x] **MS-117** **`Bookmarks` Filter Chip in Outline Drawer** *(Android companion)* (`e565efa`) — `ui/PdfSuiteApp.kt`
+  Toggle between **All** and user **Bookmarks** inside the drawer **Outline** tab when both exist.
+- [x] **MS-118** **Current-Page Hit Count Badge in SearchTopPanel** *(Android companion)* (`b19a29d`) — `ui/PdfSuiteApp.kt`
+  Show `"X on p. N"` right inside the search panel when matches appear on the active page.
+- [x] **MS-119** **Logical PDF Page Labels in Notes Drawer** *(Android companion)* (`897b809`) — `ui/PdfSuiteApp.kt`
+  Display logical page labels (e.g., `Page ii (2)`) in drawer **Notes** item subtitles.
+- [x] **MS-120** **Live Stroke Count in Signature Studio Draw Tab** *(Android companion)* (`4505886`) — `ui/components/SignatureStudioDialog.kt`
+  Show live stroke count in the Draw tab instruction header while signing.
+- [x] **MS-121** **`PdfOutlineHelper.formatTocMarkdown()` Helper** *(Android companion)* (`2f211a0`) — `pdf/PdfOutlineHelper.kt`
+  Indented Markdown TOC formatter linking `#page-N` for each outline/bookmark node.
+- [x] **MS-122** **`formatTocMarkdown` Unit Test** *(Android companion)* (`4815c76`) — `app/src/test/java/com/personal/pdfsuite/PdfOutlineHelperTest.kt`
+  Verify nesting indentation and `#page-N` link formatting in `PdfOutlineHelper.formatTocMarkdown()`.
 
 ---
 

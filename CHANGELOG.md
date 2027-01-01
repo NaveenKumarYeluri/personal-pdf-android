@@ -479,7 +479,34 @@ This document tracks implemented bug fixes, features, and already-audited code a
 - `0cd38c9` — **`MS-111`** Add `PageBoxMetrics.formatDimensions()` helper in `PdfModels.kt` (reused in `PageBoxesDialog` via `ef5ea10`).
 - `037c321` — **`MS-112`** Add unit test for `PageBoxMetrics.formatDimensions()`.
 
-## Audited Code Areas (Up to `a1690fa`)
+### 10 Bug Fixes & 10 Features (`MS-113`..`MS-122`)
+*(Following green CI run `53054628286` at `9f10cfa`.)*
+
+**Bug Fixes:**
+- `baccd73` — Guard zero-sized Draw pad canvas inside `SignatureStudioDialog` drag gestures to avoid `NaN` coordinates.
+- `0a8db29` — Guard empty `clearSearchHistory()` and show snackbar confirmation (`PdfSuiteViewModel.kt`).
+- `f9bb234` — Reset `outlineFilter` when the active document changes (`PdfSuiteApp.kt`).
+- `1369d4a` — Guard no-op `removeCustomStampLabel()` and provide an **Undo** snackbar action (`PdfSuiteViewModel.kt`).
+- `efa3bfa` — Display logical PDF page labels in drawer **Outline** item subtitles (`PdfSuiteApp.kt`).
+- `bcd52a1` — Make `SignatureStudioDialog` body vertically scrollable on compact/landscape phones.
+- `151dd99` — Make typed signature style chips horizontally scrollable in `SignatureStudioDialog`.
+- `6325990` — Truncate long saved signature labels with single-line ellipsis in `SignatureStudioDialog`.
+- `2620474` — Make the ink color swatch row horizontally scrollable in `SignatureStudioDialog`.
+- `eb922a3` — Clear `uploadError` when switching off Upload tab and label the **Saved** tab dismiss button **Close**.
+
+**Features (from [MILESTONES.md](MILESTONES.md)):**
+- `8144695` — **`MS-113`** Add **Clear** button inside the Signature Studio **Upload** tab.
+- `07e9b30` — **`MS-114`** Add **Fine / Medium / Bold** stroke thickness presets (`4`/`7`/`11 px`) in the Draw tab.
+- `bb6fc22` — **`MS-115`** Show formatted PNG file size on each saved signature card.
+- `abe80f5` — **`MS-116`** Add **Copy MD** button in the drawer **Outline** header using `PdfOutlineHelper.formatTocMarkdown()`.
+- `e565efa` — **`MS-117`** Add **`All` / `Bookmarks`** filter chips in the drawer **Outline** tab when both exist.
+- `b19a29d` — **`MS-118`** Show current-page hit count badge (`"X on p. N"`) in `SearchTopPanel`.
+- `897b809` — **`MS-119`** Display logical PDF page labels in drawer **Notes** tab item subtitles.
+- `4505886` — **`MS-120`** Show live stroke count in the Signature Studio Draw tab header.
+- `2f211a0` — **`MS-121`** Add `PdfOutlineHelper.formatTocMarkdown()` helper.
+- `4815c76` — **`MS-122`** Add unit test for `PdfOutlineHelper.formatTocMarkdown()`.
+
+## Audited Code Areas (Up to `897b809`)
 - `ui/PdfSuiteApp.kt`: Navigation drawer close/Back/header/tabs (`Outline (N)`, `Notes (N)`), Outline search filter, Notes Show All button, `SelectedOverlayBar`, `HomeWelcomeView` recents header/actions/last-page/Clear Filter, `SearchTopPanel` (with history), `FloatingPageZoomPill`, `TopAppBar` subtitle & Redo button, pinch-zoom guard, snackbar action delivery, Add/Rename Bookmark dialogs, Clear All annotations confirmation.
 - `ui/PdfSuiteViewModel.kt`: **fully audited** core flows (`selectTool`/`selectStamp`/`selectSignatureForPlacement`, `adjustZoom`, `openLinkHotspot`, `closeDocument`, `runSearch`/`searchHistory`, `undo`/`redo`, `eraseNear`, `rotateSelectedOverlay`, `deleteSelectedOverlay`, `deleteAnnotationById`, `bringSelectedToFront`/`sendSelectedToBack`, `saveStickyNote`, `saveFloatingTextBox`, `updateSelectedOverlayProperties`, `addCustomBookmark`/`renameCustomBookmark`/`clearCustomBookmarks`, `applyPageOperations`, `applyWatermark`, `applyBatesNumbering`, `updateMetadata`, `updateFormFields`, `encryptAndExportPdf`, `exportCurrentPagePng`, `exportAllPagesPngZip`, `saveUnencryptedCopy`, `extractPagesAsNewPdf`, `exportCurrentPageAsPdf`, `splitDocument`, `extractAllTextPreview`, `saveExtractedTextAsTxt`, `shareExtractedText`, `shareAnnotationsSummary`, `printCurrentDocument`, `printCurrentPage`, `printPageRange`, `prepareSaveToSourceOrPrompt`, `writePendingFileToUri`, `clearPendingCreateDoc`, `triggerSaveSplitFile`, `dismissSplitResults`, `runBusy`, `loadRecentDocuments`, `clearRecentDocuments`, `getSavedLastPageForUri`, `customStampLabels`, snackbar actions).
 - `ui/components/SignatureStudioDialog.kt`: Draw tab (Undo/Redo/Clear/Save/hint), Type tab (trim/clear), Upload tab (loading state/threshold presets).
