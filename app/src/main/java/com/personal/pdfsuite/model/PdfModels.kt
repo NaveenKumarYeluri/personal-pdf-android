@@ -339,6 +339,16 @@ data class DocumentAnnotationState(
             stamps.count { it.locked } +
             masks.count { it.locked }
 
+    fun reviewStatusCounts(): Map<ReviewStatus, Int> {
+        val counts = LinkedHashMap<ReviewStatus, Int>()
+        for (note in notes) {
+            if (note.reviewStatus != ReviewStatus.NONE) {
+                counts[note.reviewStatus] = (counts[note.reviewStatus] ?: 0) + 1
+            }
+        }
+        return counts
+    }
+
     fun reorderZOrder(id: String, toFront: Boolean): DocumentAnnotationState = copy(
         shapes = moveZOrder(shapes, id, toFront),
         notes = moveZOrder(notes, id, toFront),
