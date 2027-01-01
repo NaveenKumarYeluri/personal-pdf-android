@@ -183,8 +183,8 @@ fun OrganizerDialog(
             val delta = ((item.op.rotationDelta % 360) + 360) % 360
             val visW = if (delta == 90 || delta == 270) rawH else rawW
             val visH = if (delta == 90 || delta == 270) rawW else rawH
-            val isLand = visW > visH
-            if (isLand == landscape) item.uid else null
+            val isTargetOrientation = if (landscape) visW > visH + 1f else visH > visW + 1f
+            if (isTargetOrientation) item.uid else null
         }.toSet()
     }
 
