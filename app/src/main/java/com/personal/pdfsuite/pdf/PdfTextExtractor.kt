@@ -158,6 +158,14 @@ object PdfTextSearch {
 
     private fun Char.isWordChar(): Boolean = isLetterOrDigit() || this == '_'
 
+    fun countMatchesByPage(matches: List<SearchMatch>): Map<Int, Int> {
+        val counts = HashMap<Int, Int>()
+        for (m in matches) {
+            counts[m.pageIndex] = (counts[m.pageIndex] ?: 0) + 1
+        }
+        return counts.toSortedMap()
+    }
+
     fun mergeLineRects(rects: List<NormRect>): List<NormRect> {
         if (rects.size <= 1) return rects.map { it.normalized() }
         val sorted = rects.map { it.normalized() }.sortedWith(compareBy<NormRect> { it.top }.thenBy { it.left })
