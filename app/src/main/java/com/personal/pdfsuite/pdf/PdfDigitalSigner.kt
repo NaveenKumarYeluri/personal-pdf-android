@@ -24,7 +24,9 @@ import java.util.Calendar
 object PdfDigitalSigner {
 
     private fun ensureBouncyCastle() {
-        if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
+        val existing = Security.getProvider(BouncyCastleProvider.PROVIDER_NAME)
+        if (existing !is BouncyCastleProvider) {
+            Security.removeProvider(BouncyCastleProvider.PROVIDER_NAME)
             Security.addProvider(BouncyCastleProvider())
         }
     }
