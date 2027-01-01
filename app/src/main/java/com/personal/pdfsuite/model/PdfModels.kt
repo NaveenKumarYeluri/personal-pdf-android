@@ -353,6 +353,16 @@ data class DocumentAnnotationState(
             stamps.count { it.pageIndex == pageIndex } +
             masks.count { it.pageIndex == pageIndex }
 
+    fun annotatedPageIndices(): List<Int> = buildSet {
+        strokes.forEach { add(it.pageIndex) }
+        shapes.forEach { add(it.pageIndex) }
+        markups.forEach { add(it.pageIndex) }
+        notes.forEach { add(it.pageIndex) }
+        textBoxes.forEach { add(it.pageIndex) }
+        stamps.forEach { add(it.pageIndex) }
+        masks.forEach { add(it.pageIndex) }
+    }.sorted()
+
     fun hasAnnotationsOnPage(pageIndex: Int): Boolean =
         strokes.any { it.pageIndex == pageIndex } ||
             shapes.any { it.pageIndex == pageIndex } ||
