@@ -238,6 +238,7 @@ fun SignatureStudioDialog(
                                 .pointerInput(Unit) {
                                     detectDragGestures(
                                         onDragStart = { off ->
+                                            if (size.width <= 0 || size.height <= 0) return@detectDragGestures
                                             currentStroke = listOf(
                                                 NormPoint(
                                                     (off.x / size.width).coerceIn(0f, 1f),
@@ -246,6 +247,7 @@ fun SignatureStudioDialog(
                                             )
                                         },
                                         onDrag = { change, _ ->
+                                            if (size.width <= 0 || size.height <= 0) return@detectDragGestures
                                             change.consume()
                                             currentStroke = currentStroke + NormPoint(
                                                 (change.position.x / size.width).coerceIn(0f, 1f),
