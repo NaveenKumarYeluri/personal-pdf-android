@@ -3,7 +3,7 @@ package com.personal.pdfsuite.pdf
 import java.util.Locale
 
 object PdfFileNames {
-    private val ILLEGAL_CHARS = Regex("""[\\/:*?"<>|\u0000-\u001F]""")
+    private val ILLEGAL_CHARS = Regex("""[\\/:*?"<>|\u0000-\u001F\u007F]""")
     private val MULTI_UNDERSCORE = Regex("""_+""")
 
     fun sanitize(raw: String, fallback: String = "document.pdf"): String {
