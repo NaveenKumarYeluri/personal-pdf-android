@@ -933,6 +933,11 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                             // Multi-Page Continuous Viewer + Pinch-to-Zoom
                             Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
                                 val hScroll = rememberScrollState()
+                                LaunchedEffect(viewModel.zoomScale <= 1.02f) {
+                                    if (viewModel.zoomScale <= 1.02f && hScroll.value > 0) {
+                                        hScroll.scrollTo(0)
+                                    }
+                                }
                                 val isDragDrawTool = viewModel.toolOptions.activeTool.isDragDrawing ||
                                     viewModel.toolOptions.activeTool.isTextMarkup
 
