@@ -159,8 +159,8 @@ object PdfTextSearch {
     private fun Char.isWordChar(): Boolean = isLetterOrDigit() || this == '_'
 
     fun mergeLineRects(rects: List<NormRect>): List<NormRect> {
-        if (rects.size <= 1) return rects
-        val sorted = rects.sortedWith(compareBy<NormRect> { it.top }.thenBy { it.left })
+        if (rects.size <= 1) return rects.map { it.normalized() }
+        val sorted = rects.map { it.normalized() }.sortedWith(compareBy<NormRect> { it.top }.thenBy { it.left })
         val out = mutableListOf<NormRect>()
         var current = sorted.first()
         for (i in 1 until sorted.size) {
