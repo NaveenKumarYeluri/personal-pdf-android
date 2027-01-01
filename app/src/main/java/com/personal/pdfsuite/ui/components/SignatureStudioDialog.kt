@@ -653,7 +653,12 @@ fun SignatureStudioDialog(
                                             }
                                             Spacer(modifier = Modifier.width(12.dp))
                                             Column(modifier = Modifier.weight(1f)) {
-                                                Text(entry.label, fontWeight = FontWeight.SemiBold)
+                                                Text(
+                                                    entry.label,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
                                                 Text(
                                                     "Tap to place on page",
                                                     style = MaterialTheme.typography.bodySmall,
