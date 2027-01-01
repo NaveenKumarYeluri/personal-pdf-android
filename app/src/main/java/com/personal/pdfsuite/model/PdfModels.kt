@@ -676,6 +676,9 @@ data class DocumentMetadata(
     val isEncrypted: Boolean = false,
     val fileSizeBytes: Long = 0L
 ) {
+    val hasEditableFields: Boolean
+        get() = title.isNotBlank() || author.isNotBlank() || subject.isNotBlank() || keywords.isNotBlank()
+
     fun formatSummary(
         formattedSize: String,
         wordCount: Int = 0,
