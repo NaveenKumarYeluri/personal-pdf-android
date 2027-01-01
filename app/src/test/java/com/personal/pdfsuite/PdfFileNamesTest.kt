@@ -45,4 +45,17 @@ class PdfFileNamesTest {
         assertEquals("2.5 MB", PdfFileNames.formatFileSize(2_621_440L))
         assertEquals("1.50 GB", PdfFileNames.formatFileSize(1_610_612_736L))
     }
+
+    @Test
+    fun sanitize_stripsDelControlCharacter() {
+        assertEquals("clean_name.pdf", PdfFileNames.sanitize("clean\u007Fname.pdf"))
+    }
+
+    @Test
+    fun withSuffix_buildsSanitizedExportFilename() {
+        assertEquals("Report_grayscale.pdf", PdfFileNames.withSuffix("Report.PDF", "grayscale"))
+        assertEquals("my_doc_split.pdf", PdfFileNames.withSuffix("my:doc.pdf", "split/1".replace("/", "_")))
+        assertEquals("notes_export.md", PdfFileNames.withSuffix("notes.pdf", "export", extension = ".md"))
+        assertEquals("doc.pdf", PdfFileNames.withSuffix(".pdf", "   "))
+    }
 }

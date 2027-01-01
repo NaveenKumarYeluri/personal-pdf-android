@@ -51,4 +51,10 @@ class LigatureHealerTest {
         assertEquals("APPROVED BY JOHN", LigatureHealer.toWinAnsiSingleLine("  APPROVED\r\nBY\t\tJOHN  "))
         assertEquals("Hello - World", LigatureHealer.toWinAnsiSingleLine("Hello\n\u2014\tWorld"))
     }
+
+    @Test
+    fun toWinAnsiSafe_mapsUnicodeHyphensAndMinusSignToAsciiDash() {
+        assertEquals("a-b-c-d", LigatureHealer.toWinAnsiSafe("a\u2010b\u2011c\u2012d"))
+        assertEquals("-42", LigatureHealer.toWinAnsiSafe("\u221242"))
+    }
 }

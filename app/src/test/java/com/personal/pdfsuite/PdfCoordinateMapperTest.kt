@@ -132,4 +132,16 @@ class PdfCoordinateMapperTest {
         }
         assertEquals("Page 15 exceeds document total pages (10).", singleOut.message)
     }
+
+    @Test
+    fun coordinateConversions_guardNaNAndInfinity() {
+        val bounds = PdfBoxBounds(0f, 0f, 600f, 800f, 0)
+        val fromNan = PdfCoordinateMapper.normToPdfPoint(Float.NaN, Float.POSITIVE_INFINITY, bounds)
+        assertEquals(0f, fromNan.x, 0.001f)
+        assertEquals(800f, fromNan.y, 0.001f)
+
+        val toNan = PdfCoordinateMapper.pdfToNormPoint(Float.NaN, Float.NEGATIVE_INFINITY, bounds)
+        assertEquals(0f, toNan.x, 0.001f)
+        assertEquals(1f, toNan.y, 0.001f)
+    }
 }

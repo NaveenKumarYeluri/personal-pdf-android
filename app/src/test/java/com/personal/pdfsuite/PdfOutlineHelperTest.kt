@@ -144,4 +144,26 @@ class PdfOutlineHelperTest {
         val md = PdfOutlineHelper.formatTocMarkdown(nodes)
         assertEquals("- [Intro](#page-1) *(p. 1)*\n  - [Details](#page-4) *(p. 4)*", md)
     }
+
+    @Test
+    fun formatTocMarkdown_escapesBracketsAndCollapsesNewlines() {
+        val nodes = listOf(
+            OutlineNode(id = "1", title = "Part [A]\nOverview", pageIndex = 1, level = 1)
+        )
+        assertEquals("- [Part \\[A\\] Overview](#page-2) *(p. 2)*", PdfOutlineHelper.formatTocMarkdown(nodes))
+    }
+
+    @Test
+    fun filterNodes_matchesTitleOrOneBasedPageNumber() {
+        val nodes = listOf(
+            OutlineNode(id = "1", title = "Introduction", pageIndex = 0, level = 1),
+            OutlineNode(id = "2", title = "Methods", pageIndex = 4, level = 1),
+            OutlineNode(id = "3", title = "Appendix", pageIndex = 9, level = 1)
+        )
+        assertEquals(3, PdfOutlineHelper.filterNodes(nodes, "  ").size)
+        assertEquals(listOf("2"), PdfOutlineHelper.filterNodes(nodes, "meth").map { it.id })
+        assertEquals(listOf("2"), PdfOutlineHelper.filterNodes(nodes, "5").map { it.id })
+        assertEquals(listOf("3"), PdfOutlineHelper.filterNodes(nodes, "p. 10").map { it.id })
+        assertTrue(PdfOutlineHelper.filterNodes(nodes, "missing").isEmpty())
+    }
 }
