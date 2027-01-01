@@ -319,6 +319,13 @@ data class DocumentAnnotationState(
         get() = strokes.size + shapes.size + markups.size + notes.size +
             textBoxes.size + stamps.size + masks.size
 
+    fun lockedCount(): Int =
+        shapes.count { it.locked } +
+            notes.count { it.locked } +
+            textBoxes.count { it.locked } +
+            stamps.count { it.locked } +
+            masks.count { it.locked }
+
     fun reorderZOrder(id: String, toFront: Boolean): DocumentAnnotationState = copy(
         shapes = moveZOrder(shapes, id, toFront),
         notes = moveZOrder(notes, id, toFront),
