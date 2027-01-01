@@ -682,10 +682,11 @@ data class DocumentMetadata(
         charCount: Int = 0,
         linkCount: Int = 0
     ): String = buildString {
-        if (title.isNotBlank()) appendLine("Title: ${title.trim()}")
-        if (author.isNotBlank()) appendLine("Author: ${author.trim()}")
-        if (subject.isNotBlank()) appendLine("Subject: ${subject.trim()}")
-        if (keywords.isNotBlank()) appendLine("Keywords: ${keywords.trim()}")
+        fun cleanLine(v: String): String = v.replace(Regex("""[\r\n]+"""), " ").trim()
+        if (title.isNotBlank()) appendLine("Title: ${cleanLine(title)}")
+        if (author.isNotBlank()) appendLine("Author: ${cleanLine(author)}")
+        if (subject.isNotBlank()) appendLine("Subject: ${cleanLine(subject)}")
+        if (keywords.isNotBlank()) appendLine("Keywords: ${cleanLine(keywords)}")
         appendLine("Pages: $pageCount")
         appendLine("Size: $formattedSize")
         appendLine("Encrypted: ${if (isEncrypted) "Yes" else "No"}")
