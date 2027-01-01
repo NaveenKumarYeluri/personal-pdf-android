@@ -399,6 +399,20 @@ class PdfSuiteViewModel(application: Application) : AndroidViewModel(application
         saveLastPageForUri(sourceUri?.toString(), clamped)
     }
 
+    fun jumpToAdjacentAnnotatedPage(forward: Boolean) {
+        val marked = annotations.annotatedPageIndices()
+        if (marked.isEmpty()) {
+            showMessage("No pending annotations to jump to.")
+            return
+        }
+        val target = if (forward) {
+            marked.firstOrNull { it > currentPageIndex } ?: marked.first()
+        } else {
+            marked.lastOrNull { it < currentPageIndex } ?: marked.last()
+        }
+        jumpToPage(target)
+    }
+
     fun updateVisiblePage(pageIdx: Int) {
         if (!hasDocument || pages.isEmpty() || scrollToPageEvent != null) return
         val clamped = pageIdx.coerceIn(0, pages.lastIndex)
