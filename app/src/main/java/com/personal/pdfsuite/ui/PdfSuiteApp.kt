@@ -731,16 +731,6 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                                 enterFullscreen()
                                             }
                                         )
-                                        if (viewModel.canRedo) {
-                                            DropdownMenuItem(
-                                                text = { Text("Redo") },
-                                                leadingIcon = { Icon(Icons.AutoMirrored.Filled.Redo, null) },
-                                                onClick = {
-                                                    showOverflowMenu = false
-                                                    viewModel.redo()
-                                                }
-                                            )
-                                        }
                                         if (viewModel.sourceUri != null) {
                                             DropdownMenuItem(
                                                 text = { Text("Reload from Source") },
