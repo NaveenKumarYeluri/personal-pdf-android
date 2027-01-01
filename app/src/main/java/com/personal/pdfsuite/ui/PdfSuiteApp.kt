@@ -683,7 +683,12 @@ fun PdfSuiteApp(viewModel: PdfSuiteViewModel) {
                                             text = {
                                                 Text(if (viewModel.nightPaperMode) "Standard Paper Mode" else "Night Paper Mode")
                                             },
-                                            leadingIcon = { Icon(Icons.Filled.DarkMode, null) },
+                                            leadingIcon = {
+                                                Icon(
+                                                    if (viewModel.nightPaperMode) Icons.Filled.LightMode else Icons.Filled.DarkMode,
+                                                    null
+                                                )
+                                            },
                                             onClick = {
                                                 showOverflowMenu = false
                                                 viewModel.toggleNightPaperMode()
