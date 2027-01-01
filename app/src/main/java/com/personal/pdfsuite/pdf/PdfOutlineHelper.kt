@@ -95,6 +95,11 @@ object PdfOutlineHelper {
     fun formatTocMarkdown(nodes: List<OutlineNode>): String =
         nodes.joinToString("\n") { node ->
             val indent = "  ".repeat((node.level - 1).coerceIn(0, 5))
-            "$indent- [${node.title}](#page-${node.pageIndex + 1}) *(p. ${node.pageIndex + 1})*"
+            val safeTitle = node.title
+                .replace(Regex("""[\r\n]+"""), " ")
+                .replace("[", "\\[")
+                .replace("]", "\\]")
+                .trim()
+            "$indent- [$safeTitle](#page-${node.pageIndex + 1}) *(p. ${node.pageIndex + 1})*"
         }
 }
