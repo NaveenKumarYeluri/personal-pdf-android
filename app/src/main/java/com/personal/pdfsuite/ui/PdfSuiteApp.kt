@@ -3108,7 +3108,7 @@ private fun AppNavigationDrawerContent(
                         }
                         HorizontalDivider()
                         val allNodes = viewModel.outline + viewModel.customBookmarks
-                        var outlineFilter by remember { mutableStateOf("") }
+                        var outlineFilter by remember(viewModel.displayName) { mutableStateOf("") }
                         val filteredNodes = remember(allNodes, outlineFilter) {
                             val q = outlineFilter.trim()
                             if (q.isEmpty()) allNodes else allNodes.filter { it.title.contains(q, ignoreCase = true) }
