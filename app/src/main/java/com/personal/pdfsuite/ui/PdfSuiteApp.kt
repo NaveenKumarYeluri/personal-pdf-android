@@ -3122,12 +3122,34 @@ private fun AppNavigationDrawerContent(
                         HorizontalDivider()
                         val allNodes = viewModel.outline + viewModel.customBookmarks
                         var outlineFilter by remember(viewModel.displayName) { mutableStateOf("") }
-                        val filteredNodes = remember(allNodes, outlineFilter) {
+                        var bookmarksOnly by remember(viewModel.displayName) { mutableStateOf(false) }
+                        val showBookmarksFilter = viewModel.outline.isNotEmpty() && viewModel.customBookmarks.isNotEmpty()
+                        val filteredNodes = remember(allNodes, outlineFilter, bookmarksOnly, showBookmarksFilter) {
+                            val scoped = if (bookmarksOnly && showBookmarksFilter) allNodes.filter { it.isCustomBookmark } else allNodes
                             val q = outlineFilter.trim()
-                            if (q.isEmpty()) allNodes else allNodes.filter { it.title.contains(q, ignoreCase = true) }
+                            if (q.isEmpty()) scoped else scoped.filter { it.title.contains(q, ignoreCase = true) }
                         }
                         val activeNodeId = remember(allNodes, viewModel.currentPageIndex) {
                             com.personal.pdfsuite.pdf.PdfOutlineHelper.findActiveNodeId(allNodes, viewModel.currentPageIndex)
+                        }
+                        if (showBookmarksFilter) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                FilterChip(
+                                    selected = !bookmarksOnly,
+                                    onClick = { bookmarksOnly = false },
+                                    label = { Text("All (${allNodes.size})") }
+                                )
+                                FilterChip(
+                                    selected = bookmarksOnly,
+                                    onClick = { bookmarksOnly = true },
+                                    label = { Text("Bookmarks (${viewModel.customBookmarks.size})") }
+                                )
+                            }
                         }
                         if (allNodes.size >= 6) {
                             OutlinedTextField(
