@@ -426,4 +426,48 @@ class DocumentAnnotationStateTest {
         assertEquals(listOf(0, 2, 5), state.countByPage().keys.toList())
         assertEquals(mapOf(ReviewStatus.ACCEPTED to 2, ReviewStatus.REJECTED to 1), state.reviewStatusCounts())
     }
+
+    @Test
+    fun documentMetadata_collapsesNewlinesAndTracksEditableFields() {
+        assertFalse(DocumentMetadata().hasEditableFields)
+        val meta = DocumentMetadata(title = "Annual\r\nReport", author = "QA\nTeam", pageCount = 12)
+        assertTrue(meta.hasEditableFields)
+        val summary = meta.formatSummary("1.2 MB")
+        assertTrue(summary.contains("Title: Annual Report"))
+        assertTrue(summary.contains("Author: QA Team"))
+    }
+
+    @Test
+    fun securityInfo_restrictedPermissionLabelsReportsOnlyDeniedFlags() {
+        val full = DocumentSecurityInfo()
+        assertTrue(full.restrictedPermissionLabels().isEmpty())
+        val restricted = DocumentSecurityInfo(canPrint = false, canExtractContent = false, canAssembleDocument = false)
+        assertEquals(listOf("Printing", "Copying Text", "Page Assembly"), restricted.restrictedPermissionLabels())
+    }
+
+    @Test
+    fun compareDiffReport_changedPageIndicesExcludesIdenticalPages() {
+        val report = CompareDiffReport(
+            otherName = "v2.pdf",
+            currentPageCount = 4,
+            otherPageCount = 4,
+            identicalCount = 2,
+            changedCount = 1,
+            addedCount = 1,
+            removedCount = 0,
+            diffs = listOf(
+                ComparePageDiff(3, PageDiffStatus.ADDED, "", "new"),
+                ComparePageDiff(0, PageDiffStatus.IDENTICAL, "a", "a"),
+                ComparePageDiff(2, PageDiffStatus.CHANGED, "old", "new")
+            )
+        )
+        assertEquals(listOf(2, 3), report.changedPageIndices())
+    }
+
+    @Test
+    fun documentTextStats_formatBadgeHandlesZeroSingleAndMultipleWords() {
+        assertEquals("No text", DocumentTextStats(0, 0).formatBadge())
+        assertEquals("1 word • ~1 min", DocumentTextStats(1, 5).formatBadge())
+        assertEquals("450 words • ~3 min", DocumentTextStats(450, 2200).formatBadge())
+    }
 }
