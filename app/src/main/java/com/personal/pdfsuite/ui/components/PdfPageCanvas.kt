@@ -538,7 +538,8 @@ fun PdfPageCanvas(
             val xPx = (nr.left * boxWidthPx).roundToInt()
             val yPx = (nr.top * boxHeightPx).roundToInt()
             val stampColor = Color(stamp.colorArgb)
-            val fontSp = with(density) { (stamp.fontSizePt * ptToPxScale * 0.72f).toSp() }
+            val maxStampFontPx = (nr.height * boxHeightPx * 0.62f).coerceAtLeast(6f)
+            val fontSp = with(density) { minOf(stamp.fontSizePt * ptToPxScale * 0.72f, maxStampFontPx).toSp() }
 
             Box(
                 modifier = Modifier
