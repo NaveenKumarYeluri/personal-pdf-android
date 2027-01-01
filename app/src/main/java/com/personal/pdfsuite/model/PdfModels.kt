@@ -127,8 +127,13 @@ data class NormRect(
         bottom = maxOf(top, bottom).coerceIn(0f, 1f)
     )
 
-    fun contains(nx: Float, ny: Float, pad: Float = 0.015f): Boolean =
-        nx >= left - pad && nx <= right + pad && ny >= top - pad && ny <= bottom + pad
+    fun contains(nx: Float, ny: Float, pad: Float = 0.015f): Boolean {
+        val minX = minOf(left, right)
+        val maxX = maxOf(left, right)
+        val minY = minOf(top, bottom)
+        val maxY = maxOf(top, bottom)
+        return nx >= minX - pad && nx <= maxX + pad && ny >= minY - pad && ny <= maxY + pad
+    }
 
     fun intersects(other: NormRect): Boolean =
         left <= other.right && right >= other.left && top <= other.bottom && bottom >= other.top
