@@ -807,7 +807,7 @@ private fun DrawScope.drawMarkupOverlay(markup: TextMarkupItem, w: Float, h: Flo
             }
             TextMarkupType.UNDERLINE -> {
                 drawLine(
-                    color = Color(markup.colorArgb),
+                    color = color,
                     start = Offset(nr.left * w, nr.bottom * h),
                     end = Offset(nr.right * w, nr.bottom * h),
                     strokeWidth = 2.dp.toPx()
@@ -816,7 +816,7 @@ private fun DrawScope.drawMarkupOverlay(markup: TextMarkupItem, w: Float, h: Flo
             TextMarkupType.STRIKETHROUGH -> {
                 val y = ((nr.top + nr.bottom) * 0.5f) * h
                 drawLine(
-                    color = Color(markup.colorArgb),
+                    color = color,
                     start = Offset(nr.left * w, y),
                     end = Offset(nr.right * w, y),
                     strokeWidth = 2.dp.toPx()
