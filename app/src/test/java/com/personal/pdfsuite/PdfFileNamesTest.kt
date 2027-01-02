@@ -54,8 +54,8 @@ class PdfFileNamesTest {
     @Test
     fun withSuffix_buildsSanitizedExportFilename() {
         assertEquals("Report_grayscale.pdf", PdfFileNames.withSuffix("Report.PDF", "grayscale"))
-        assertEquals("my_doc_split.pdf", PdfFileNames.withSuffix("my:doc.pdf", "split/1".replace("/", "_")))
+        assertEquals("my_doc_split_1.pdf", PdfFileNames.withSuffix("my:doc.pdf", "split/1"))
         assertEquals("notes_export.md", PdfFileNames.withSuffix("notes.pdf", "export", extension = ".md"))
-        assertEquals("doc.pdf", PdfFileNames.withSuffix(".pdf", "   "))
+        assertEquals("document.pdf", PdfFileNames.withSuffix(".pdf", "   "))
     }
 }
